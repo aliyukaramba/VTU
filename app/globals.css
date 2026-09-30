@@ -48,12 +48,12 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-display), ui-sans-serif, system-ui;
+  font-family: "Space Grotesk", ui-sans-serif, system-ui;
   font-variant-numeric: tabular-nums;
 }
 
 .font-body {
-  font-family: var(--font-body), ui-sans-serif, system-ui;
+  font-family: "Manrope", ui-sans-serif, system-ui;
 }
 
 .glass-card {

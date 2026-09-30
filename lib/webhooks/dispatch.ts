@@ -116,7 +116,7 @@ async function scheduleRetryOrExhaust(deliveryId: string, attemptNumber: number,
     return;
   }
 
-  const backoffMinutes = BACKOFF_MINUTES[Math.min(nextAttempt - 1, BACKOFF_MINUTES.length - 1)];
+  const backoffMinutes = BACKOFF_MINUTES[Math.min(nextAttempt - 1, BACKOFF_MINUTES.length - 1)] ?? 1440;
   await db
     .update(apiWebhookDeliveries)
     .set({

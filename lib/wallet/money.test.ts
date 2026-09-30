@@ -29,7 +29,6 @@ describe("koboToNaira / formatNaira", () => {
   });
 
   it("rejects non-integer kobo", () => {
-    // @ts-expect-error — deliberately passing a non-integer to verify the guard
     expect(() => koboToNaira(100.5)).toThrow();
   });
 });
