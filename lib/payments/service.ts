@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { payments, paymentEvents } from "@/lib/db/schema";
 import { getPaymentProvider, getPrimaryPaymentProviderName, type PaymentProviderName } from "@/lib/payments/router";
-import { creditWalletFromDeposit } from "@/lib/wallet/service";
+import { creditWalletFromDeposit, getOrCreateWallet } from "@/lib/wallet/service";
 import { DuplicateReferenceError } from "@/lib/wallet/errors";
 import { ulid } from "ulid";
 import { env } from "@/lib/env";
@@ -80,50 +80,71 @@ export async function processVerifiedPaymentWebhook(params: {
     throw err;
   }
 
+  return settlePaymentByReference(params.provider, params.providerReference);
+}
+
+export type PaymentSettlementStatus = "SUCCESS" | "FAILED" | "PENDING";
+
+/**
+ * Verifies a payment directly with the gateway and credits the wallet if
+ * (and only if) it was really paid. Shared by the webhook and by the
+ * post-payment callback page, so whichever arrives first does the work
+ * and the other is a safe no-op: the ledger reference `deposit-<id>` is
+ * unique, so a double credit is impossible even if both race.
+ */
+export async function settlePaymentByReference(
+  providerName: PaymentProviderName,
+  providerReference: string
+): Promise<{ credited: boolean; reason: string; status: PaymentSettlementStatus }> {
   const payment = await db.query.payments.findFirst({
-    where: and(eq(payments.provider, params.provider), eq(payments.providerReference, params.providerReference)),
+    where: and(eq(payments.provider, providerName), eq(payments.providerReference, providerReference)),
   });
   if (!payment) {
-    return { credited: false, reason: "no matching payment record for this reference" };
+    return { credited: false, reason: "no matching payment record for this reference", status: "PENDING" };
   }
   if (payment.status === "SUCCESS") {
-    return { credited: false, reason: "payment already marked SUCCESS" };
+    return { credited: false, reason: "payment already marked SUCCESS", status: "SUCCESS" };
   }
 
-  // Re-verify directly against Paystack's API rather than trusting the
-  // webhook payload's own `data.status` field — defends against a
-  // forged or replayed-with-edits payload even if the signature check
-  // upstream had a bug.
-  const provider = getPaymentProvider(params.provider);
-  const verified = await provider.verify(params.providerReference);
+  // Re-verify directly against the gateway's API rather than trusting
+  // any payload we were handed (webhook body or browser query string).
+  const provider = getPaymentProvider(providerName);
+  const verified = await provider.verify(providerReference);
 
-  if (verified.status !== "SUCCESS") {
+  if (verified.status === "PENDING") {
+    // Still processing at the gateway (e.g. bank transfer) — leave it
+    // PENDING so the webhook or a later check can settle it.
+    return { credited: false, reason: "payment still pending at gateway", status: "PENDING" };
+  }
+
+  if (verified.status === "FAILED") {
     await db.update(payments).set({ status: "FAILED" }).where(eq(payments.id, payment.id));
-    return { credited: false, reason: `verify returned ${verified.status}` };
+    return { credited: false, reason: "verify returned FAILED", status: "FAILED" };
   }
 
   if (verified.amountKobo !== payment.amountKobo) {
     // Amount mismatch is a red flag (spec §12) — do NOT credit, leave
     // as PENDING for manual investigation rather than guessing which
     // amount is correct.
-    return { credited: false, reason: "amount mismatch between payment record and gateway verification" };
+    return { credited: false, reason: "amount mismatch between payment record and gateway verification", status: "PENDING" };
   }
 
-  const wallet = await import("@/lib/wallet/service").then((m) => m.getOrCreateWallet("USER", payment.userId));
+  const wallet = await getOrCreateWallet("USER", payment.userId);
 
   try {
     await creditWalletFromDeposit({
       walletId: wallet.id,
       amountKobo: payment.amountKobo,
       reference: `deposit-${payment.id}`,
-      description: `Wallet funding via ${params.provider}`,
-      metadata: { paymentId: payment.id, providerReference: params.providerReference },
+      description: `Wallet funding via ${providerName}`,
+      metadata: { paymentId: payment.id, providerReference },
     });
   } catch (err) {
     if (err instanceof DuplicateReferenceError) {
-      // Ledger entry already exists — this payment was credited by a
-      // previous (perhaps racing) webhook delivery. Not an error.
-      return { credited: false, reason: "wallet already credited for this payment" };
+      // Ledger entry already exists — a racing webhook/callback credited
+      // this payment first. Make sure the payment row reflects that.
+      await db.update(payments).set({ status: "SUCCESS" }).where(eq(payments.id, payment.id));
+      return { credited: false, reason: "wallet already credited for this payment", status: "SUCCESS" };
     }
     throw err;
   }
@@ -134,5 +155,5 @@ export async function processVerifiedPaymentWebhook(params: {
     paymentId: payment.id,
   });
 
-  return { credited: true, reason: "credited" };
+  return { credited: true, reason: "credited", status: "SUCCESS" };
 }
