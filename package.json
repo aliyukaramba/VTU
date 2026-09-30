@@ -9,10 +9,10 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx lib/db/migrate.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local lib/db/migrate.ts",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx lib/db/seed.ts",
-    "db:make-admin": "tsx lib/db/make-admin.ts",
+    "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local lib/db/seed.ts",
+    "db:make-admin": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local lib/db/make-admin.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -10,7 +10,10 @@
  */
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { migrate } from "drizzle-orm/neon-serverless/migrator";
-import { Pool } from "@neondatabase/serverless";
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import ws from "ws";
+
+neonConfig.webSocketConstructor = ws as unknown as typeof WebSocket;
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
