@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
-import { Wifi, Smartphone, Zap, Tv, Gift } from "lucide-react";
+import { Wifi, Gift } from "lucide-react";
 import { db } from "@/lib/db";
 import { transactions, wallets, profiles } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
@@ -11,9 +11,6 @@ import { getUnavailableServices } from "@/lib/settings/service";
 
 const QUICK_ACTIONS = [
   { href: "/data", label: "Data", icon: Wifi },
-  { href: "/airtime", label: "Airtime", icon: Smartphone },
-  { href: "/electricity", label: "Electricity", icon: Zap },
-  { href: "/cable", label: "Cable", icon: Tv },
   { href: "/giveaway", label: "Giveaway", icon: Gift },
 ] as const;
 

@@ -16,7 +16,7 @@ export async function resolveProviderRowId(providerName: string): Promise<string
   if (cached) return cached;
 
   const row = await db.query.providers.findFirst({
-    where: eq(providers.name, providerName as "AMIGO" | "CLUBKONNECT" | "MOCK"),
+    where: eq(providers.name, providerName as "AMIGO"),
   });
   if (!row) {
     throw new Error(`Provider "${providerName}" is not registered in the providers table — run the seed script`);

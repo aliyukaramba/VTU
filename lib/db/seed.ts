@@ -52,16 +52,11 @@ async function seedPermissionsAndRoles() {
 }
 
 async function seedProviders() {
-  // AMIGO is the primary production provider (spec §2). MOCK exists
-  // purely for local dev / integration tests — see
-  // lib/providers/mock/provider.ts — and must never be enabled in an
-  // environment with AMIGO_ENVIRONMENT=live.
+  // AMIGO is the only provider (data plans only).
   await db
     .insert(providers)
     .values([
       { name: "AMIGO", isPrimary: true, isEnabled: true, supportedServices: ["DATA"] },
-      { name: "CLUBKONNECT", isPrimary: false, isEnabled: true, supportedServices: ["AIRTIME", "ELECTRICITY", "CABLE"] },
-      { name: "MOCK", isPrimary: false, isEnabled: process.env.NODE_ENV !== "production", supportedServices: ["DATA", "AIRTIME", "ELECTRICITY", "CABLE"] },
     ])
     .onConflictDoNothing({ target: providers.name });
 }

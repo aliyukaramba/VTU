@@ -13,7 +13,7 @@ import { parseAndDedupeRecipients } from "@/lib/security/phone";
 import { verifyTransactionPin } from "@/lib/auth/pin";
 
 const createSchema = z.object({
-  type: z.enum(["DATA", "AIRTIME"]),
+  type: z.enum(["DATA"]),
   network: z.enum(["MTN", "GLO", "AIRTEL", "9MOBILE"]),
   serviceProductId: z.string().optional(),
   amountPerRecipientNaira: z.number().positive(),

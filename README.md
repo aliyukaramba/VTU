@@ -58,7 +58,7 @@ lib/auth/               NextAuth config, password + transaction-PIN hashing, RBA
 lib/wallet/             Public wallet API (credit/debit/reserve/adjust/transfer)
 lib/ledger/             The ONE place allowed to mutate wallets.balanceKobo
 lib/pricing/            Resolves customer-facing price from provider cost + margin
-lib/providers/          VTUProvider interface + adapters (amigo, mock) + router
+lib/providers/          VTUProvider interface + adapter (amigo only) + router
 lib/payments/           PaymentProvider interface + adapters (paystack)
 lib/transactions/       Orchestration: debit → call provider → resolve outcome
 lib/reconciliation/     Requeries providers for PENDING_RECONCILIATION transactions
@@ -79,7 +79,7 @@ a customer's balance — never a provider, never a frontend calculation.**
 | 3 | Auth / RBAC | Mostly done — see "Known gaps" below |
 | 4 | Wallet + immutable ledger | Done, with tests on the pure money math |
 | 5 | Payment integration | Paystack only; Flutterwave/Moniepoint adapters not written |
-| 6 | Provider abstraction | Done — `VTUProvider` interface + router + Mock provider |
+| 6 | Provider abstraction | Done — `VTUProvider` interface + router (Amigo is the only provider) |
 | 7 | Amigo Data API integration | Done, **with a field-name caveat — see below** |
 | 8 | Data purchase | Done, end-to-end (debit → provider call → success/fail/reconcile) |
 | 9 | Giveaway | Done — preview, atomic fund reservation, batched concurrency-limited processing, per-recipient reconciliation |
@@ -101,17 +101,15 @@ A real gap from the last round: if a serverless invocation dies *between* debiti
 
 One honest residual gap: if the provider genuinely never received the original request, requerying it by `clientReference` may return "not found" rather than a clean FAILED, which the reconciler currently treats as `STILL_PENDING` — it would loop without resolving. Worth adding an explicit "not found after N reconciliation attempts → escalate to admin" path before real volume.
 
-### ClubKonnect adapter — unverified template, same caveat as Amigo
+### Provider scope — Amigo only
 
-`lib/providers/clubkonnect/client.ts` covers airtime/electricity/cable
-(spec §22–24 route these away from Amigo, which is data-only). **No
-ClubKonnect documentation was supplied to me for this project** — the
-endpoint paths, parameter names, and response shapes are a best-effort
-structural template based on the commonly-known public shape of their
-API, not a verified integration. `getBalance()` deliberately returns 0
-with a note rather than fabricating a number. Do not point this at a
-real ClubKonnect account without diffing a real response against the
-types in that file first.
+Amigo is the only provider and sells **data only**. ClubKonnect and the mock
+provider have been removed, and the airtime, electricity and cable pages/API
+routes are disabled (pages redirect to `/dashboard`; APIs return 503). To add
+them back, implement `VTUProvider`, register it in `lib/providers/router.ts`,
+and restore those routes. The `CLUBKONNECT`/`MOCK` values still exist in the
+`provider_name` DB enum (harmless; removing them needs a migration).
+
 
 ### Business API (v1) quick reference
 

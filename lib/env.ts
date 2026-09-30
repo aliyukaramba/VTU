@@ -26,11 +26,6 @@ const envSchema = z.object({
     .transform((v) => v === "true"),
   AMIGO_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
 
-  PRIMARY_DATA_PROVIDER: z.string().default("amigo"),
-  FALLBACK_DATA_PROVIDER: z.string().optional(),
-  PRIMARY_AIRTIME_PROVIDER: z.string().optional(),
-  PRIMARY_ELECTRICITY_PROVIDER: z.string().optional(),
-  PRIMARY_CABLE_PROVIDER: z.string().optional(),
   MAX_CONCURRENT_PROVIDER_REQUESTS: z.coerce.number().int().positive().default(5),
 
   PAYSTACK_SECRET_KEY: z.string().optional(),

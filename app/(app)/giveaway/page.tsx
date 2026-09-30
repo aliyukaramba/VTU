@@ -32,7 +32,7 @@ function GiveawayCreateForm() {
   const searchParams = useSearchParams();
   const groupId = searchParams.get("groupId");
   const [groupName, setGroupName] = useState<string | null>(null);
-  const [type, setType] = useState<"DATA" | "AIRTIME">("AIRTIME");
+  const [type, setType] = useState<"DATA" | "AIRTIME">("DATA");
   const [network, setNetwork] = useState<(typeof NETWORKS)[number]>("MTN");
   const [recipientInput, setRecipientInput] = useState("");
   const [amountPerRecipient, setAmountPerRecipient] = useState<number | "">("");
@@ -142,7 +142,7 @@ function GiveawayCreateForm() {
           )}
 
           <div className="flex gap-2">
-            {(["AIRTIME", "DATA"] as const).map((t) => (
+            {(["DATA"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setType(t)}
