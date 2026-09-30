@@ -1,0 +1,144 @@
+import { eq } from "drizzle-orm";
+import { db, type DbTx } from "@/lib/db";
+import { transactions, transactionEvents } from "@/lib/db/schema";
+import { creditWalletRefund } from "@/lib/wallet/service";
+import { subtractKobo } from "@/lib/wallet/money";
+import { ledgerReferenceForTransaction } from "./reference";
+import { recordAuditLog } from "@/lib/security/audit";
+import { notifyUser } from "@/lib/notifications/service";
+import { formatNaira } from "@/lib/wallet/money";
+
+export interface PurchaseResult {
+  transactionId: string;
+  status: "SUCCESS" | "FAILED" | "PENDING_RECONCILIATION";
+  amountKobo: number;
+  providerMessage: string;
+}
+
+/**
+ * Shared by every single-item purchase engine (data, airtime,
+ * electricity, cable): once a transaction has been debited and a
+ * provider call attempted, these three functions are the only ways it
+ * can end. Giveaway recipients have their own settlement logic
+ * (lib/giveaway/process.ts) since they also touch reservation ledger
+ * entries, not just a plain debit.
+ */
+export async function finalizeSuccess(
+  transactionId: string,
+  amountKobo: number,
+  providerCostKobo: number | null,
+  providerMessage: string
+): Promise<PurchaseResult> {
+  const profitKobo = providerCostKobo != null ? subtractKobo(amountKobo, providerCostKobo) : null;
+
+  const updatedRow = await db.transaction(async (tx: DbTx) => {
+    const [row] = await tx
+      .update(transactions)
+      .set({
+        status: "SUCCESS",
+        providerCostKobo: providerCostKobo ?? undefined,
+        profitKobo: profitKobo ?? undefined,
+        completedAt: new Date().toISOString(),
+      })
+      .where(eq(transactions.id, transactionId))
+      .returning({ userId: transactions.userId, service: transactions.service });
+
+    await tx.insert(transactionEvents).values({
+      transactionId,
+      eventType: "STATUS_CHANGED",
+      fromStatus: "PROCESSING",
+      toStatus: "SUCCESS",
+      actor: "SYSTEM",
+      metadata: { providerMessage },
+    });
+
+    return row;
+  });
+
+  if (updatedRow) {
+    await notifyUser(
+      updatedRow.userId,
+      "Purchase successful",
+      `${updatedRow.service ?? "Your purchase"} — ${formatNaira(amountKobo)} delivered.`,
+      { transactionId }
+    );
+  }
+
+  return { transactionId, status: "SUCCESS", amountKobo, providerMessage };
+}
+
+export async function finalizeFailureWithRefund(
+  transactionId: string,
+  walletId: string,
+  amountKobo: number,
+  providerMessage: string
+): Promise<PurchaseResult> {
+  await creditWalletRefund({
+    walletId,
+    amountKobo,
+    reference: ledgerReferenceForTransaction(transactionId, "refund"),
+    description: "Refund: provider confirmed the purchase failed",
+    relatedTransactionId: transactionId,
+  });
+
+  await db.transaction(async (tx: DbTx) => {
+    await tx
+      .update(transactions)
+      .set({ status: "FAILED", completedAt: new Date().toISOString() })
+      .where(eq(transactions.id, transactionId));
+
+    await tx.insert(transactionEvents).values({
+      transactionId,
+      eventType: "STATUS_CHANGED",
+      fromStatus: "PROCESSING",
+      toStatus: "FAILED",
+      actor: "SYSTEM",
+      metadata: { providerMessage, refunded: true },
+    });
+  });
+
+  const [txnRow] = await db.select({ userId: transactions.userId }).from(transactions).where(eq(transactions.id, transactionId));
+  if (txnRow) {
+    await notifyUser(
+      txnRow.userId,
+      "Purchase failed — refunded",
+      `We couldn't complete this purchase. ${formatNaira(amountKobo)} has been refunded to your wallet.`,
+      { transactionId }
+    );
+  }
+
+  await recordAuditLog({
+    actor: "SYSTEM",
+    action: "TRANSACTION_FAILED_AUTO_REFUNDED",
+    entity: "transaction",
+    entityId: transactionId,
+    metadata: { providerMessage },
+  });
+
+  return { transactionId, status: "FAILED", amountKobo, providerMessage };
+}
+
+export async function markPendingReconciliation(
+  transactionId: string,
+  providerMessage: string
+): Promise<PurchaseResult> {
+  await db.update(transactions).set({ status: "PENDING_RECONCILIATION" }).where(eq(transactions.id, transactionId));
+
+  await db.insert(transactionEvents).values({
+    transactionId,
+    eventType: "STATUS_CHANGED",
+    fromStatus: "PROCESSING",
+    toStatus: "PENDING_RECONCILIATION",
+    actor: "SYSTEM",
+    metadata: { providerMessage },
+  });
+
+  const [row] = await db.select().from(transactions).where(eq(transactions.id, transactionId));
+
+  return {
+    transactionId,
+    status: "PENDING_RECONCILIATION",
+    amountKobo: row?.amountKobo ?? 0,
+    providerMessage,
+  };
+}

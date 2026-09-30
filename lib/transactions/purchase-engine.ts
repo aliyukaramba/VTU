@@ -1,0 +1,129 @@
+import { eq } from "drizzle-orm";
+import { db, type DbTx } from "@/lib/db";
+import { transactions, transactionEvents, providerTransactions } from "@/lib/db/schema";
+import { postLedgerEntry } from "@/lib/ledger/service";
+import { getProviderForService, type ServiceType } from "@/lib/providers/router";
+import { generateClientReference, generateProviderIdempotencyKey, ledgerReferenceForTransaction } from "./reference";
+import { ProviderTimeoutError, ProviderHttpError } from "@/lib/providers/errors";
+import { resolveProviderRowId } from "@/lib/providers/registry-lookup";
+import { assertServiceAvailable } from "@/lib/settings/service";
+import { finalizeSuccess, finalizeFailureWithRefund, markPendingReconciliation, type PurchaseResult } from "./finalize";
+import type { ProviderTransactionResult, VTUProvider } from "@/lib/providers/types";
+
+export interface GenericPurchaseInput {
+  userId: string;
+  walletId: string;
+  businessId?: string;
+  type: "AIRTIME" | "ELECTRICITY" | "CABLE";
+  serviceType: ServiceType; // which provider-router bucket this uses
+  service: string; // e.g. "MTN_AIRTIME", "IKEDC_PREPAID"
+  amountKobo: number; // already resolved by the caller (spec §10 — never trust a client amount)
+  metadata?: Record<string, unknown>;
+  /** Set by the B2B API layer from the caller's `Idempotency-Key` header (spec §28). */
+  idempotencyKeyOverride?: string;
+  /** Given the resolved provider, actually make the purchase call. */
+  callProvider: (provider: VTUProvider, clientReference: string, idempotencyKey: string) => Promise<ProviderTransactionResult>;
+}
+
+/**
+ * The shared engine behind lib/transactions/{airtime,electricity,cable}-
+ * purchase.ts. See data-purchase.ts's doc comment for the full
+ * rationale — this is the exact same shape, parameterized so it
+ * doesn't care which provider method it's calling.
+ */
+export async function executeGenericPurchase(input: GenericPurchaseInput): Promise<PurchaseResult> {
+  if (input.amountKobo <= 0) {
+    throw new Error("Purchase amount must be greater than zero");
+  }
+  // Before anything else: if this throws, no money has moved.
+  await assertServiceAvailable(input.type);
+
+  const clientReference = generateClientReference(input.type);
+
+  const transactionId = await db.transaction(async (tx: DbTx) => {
+    const [txnRow] = await tx
+      .insert(transactions)
+      .values({
+        userId: input.userId,
+        businessId: input.businessId,
+        type: input.type,
+        service: input.service,
+        clientReference,
+        idempotencyKey: input.idempotencyKeyOverride ?? clientReference,
+        amountKobo: input.amountKobo,
+        currency: "NGN",
+        status: "PENDING",
+        metadata: input.metadata,
+      })
+      .returning();
+
+    if (!txnRow) throw new Error("Failed to create transaction row");
+
+    await postLedgerEntry(tx, {
+      walletId: input.walletId,
+      entryType: "DEBIT",
+      amountKobo: input.amountKobo,
+      reference: ledgerReferenceForTransaction(txnRow.id, "debit"),
+      description: `${input.service} purchase`,
+      relatedTransactionId: txnRow.id,
+      metadata: { clientReference },
+    });
+
+    await tx.update(transactions).set({ status: "PROCESSING" }).where(eq(transactions.id, txnRow.id));
+    await tx.insert(transactionEvents).values({
+      transactionId: txnRow.id,
+      eventType: "STATUS_CHANGED",
+      fromStatus: "PENDING",
+      toStatus: "PROCESSING",
+      actor: `USER:${input.userId}`,
+    });
+
+    return txnRow.id;
+  });
+
+  const provider = getProviderForService(input.serviceType);
+  const idempotencyKey = generateProviderIdempotencyKey(input.type.toLowerCase(), transactionId);
+
+  try {
+    const result = await input.callProvider(provider, clientReference, idempotencyKey);
+
+    await db.insert(providerTransactions).values({
+      transactionId,
+      providerId: await resolveProviderRowId(provider.name),
+      providerReference: result.providerReference,
+      clientReference,
+      idempotencyKey,
+      responsePayload: result.raw,
+      succeeded: result.state === "SUCCESS",
+      errorMessage: result.state === "FAILED" ? result.providerMessage : undefined,
+    });
+
+    if (result.state === "SUCCESS") {
+      return finalizeSuccess(transactionId, input.amountKobo, result.providerCostKobo, result.providerMessage);
+    }
+    if (result.state === "FAILED") {
+      return finalizeFailureWithRefund(transactionId, input.walletId, input.amountKobo, result.providerMessage);
+    }
+    return markPendingReconciliation(transactionId, result.providerMessage);
+  } catch (err) {
+    const message =
+      err instanceof ProviderTimeoutError
+        ? "Provider request timed out — awaiting reconciliation"
+        : err instanceof ProviderHttpError
+          ? `Provider HTTP error: ${err.providerMessage}`
+          : err instanceof Error
+            ? err.message
+            : "Unknown provider error";
+
+    await db.insert(providerTransactions).values({
+      transactionId,
+      providerId: await resolveProviderRowId(provider.name),
+      clientReference,
+      idempotencyKey,
+      succeeded: null,
+      errorMessage: message,
+    });
+
+    return markPendingReconciliation(transactionId, message);
+  }
+}

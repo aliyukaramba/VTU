@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import { syncDataPlans } from "@/lib/providers/sync";
+import { pruneHealthLogs } from "@/lib/providers/health";
+
+/** Lower-frequency housekeeping — see frequent/route.ts for why this is fanned into one job. */
+export const maxDuration = 60;
+
+export async function GET(req: Request) {
+  const authHeader = req.headers.get("authorization");
+  const expected = process.env.CRON_SECRET;
+  if (!expected || authHeader !== `Bearer ${expected}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const results: Record<string, unknown> = {};
+  const errors: Record<string, string> = {};
+
+  try {
+    results.syncPlans = await syncDataPlans();
+  } catch (err) {
+    errors.syncPlans = err instanceof Error ? err.message : "Unknown error";
+    console.error("[cron:hourly] syncPlans failed", err);
+  }
+
+  try {
+    await pruneHealthLogs();
+    results.pruneHealthLogs = "ok";
+  } catch (err) {
+    errors.pruneHealthLogs = err instanceof Error ? err.message : "Unknown error";
+  }
+
+  return NextResponse.json({ results, errors: Object.keys(errors).length ? errors : undefined });
+}

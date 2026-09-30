@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0c1d;
+  --bg-elevated: #12132a;
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-strong: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
+
+  --text: #f5f3ff;
+  --text-muted: #9c9bc0;
+  --text-faint: #6c6a94;
+
+  --gold: #ffb020;
+  --gold-soft: rgba(255, 176, 32, 0.16);
+  --emerald: #00c896;
+  --emerald-soft: rgba(0, 200, 150, 0.16);
+  --danger: #ff5470;
+  --danger-soft: rgba(255, 84, 112, 0.16);
+
+  --radius-card: 1.5rem;
+  --radius-pill: 999px;
+
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 20% -10%, #1a1c3f 0%, var(--bg) 45%);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display), ui-sans-serif, system-ui;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-body {
+  font-family: var(--font-body), ui-sans-serif, system-ui;
+}
+
+.glass-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tap-scale {
+    transition: transform 120ms ease;
+  }
+  .tap-scale:active {
+    transform: scale(0.97);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

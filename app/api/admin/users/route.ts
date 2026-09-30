@@ -1,0 +1,28 @@
+import { NextResponse } from "next/server";
+import { desc, eq, ilike, or } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { users, profiles } from "@/lib/db/schema";
+import { withAdminAuth } from "@/lib/auth/admin-route-helper";
+
+export const GET = withAdminAuth("MANAGE_USERS", async (req) => {
+  const q = new URL(req.url).searchParams.get("q")?.trim();
+
+  const rows = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      phoneNumber: users.phoneNumber,
+      status: users.status,
+      accountType: users.accountType,
+      createdAt: users.createdAt,
+      firstName: profiles.firstName,
+      lastName: profiles.lastName,
+    })
+    .from(users)
+    .leftJoin(profiles, eq(profiles.userId, users.id))
+    .where(q ? or(ilike(users.email, `%${q}%`), ilike(users.phoneNumber, `%${q}%`)) : undefined)
+    .orderBy(desc(users.createdAt))
+    .limit(50);
+
+  return NextResponse.json({ data: rows });
+});

@@ -1,0 +1,65 @@
+import { eq } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { transactions } from "@/lib/db/schema";
+import { requirePageSession } from "@/lib/auth/require-page-session";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { GlassCard } from "@/components/ui/GlassCard";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ReceiptActions } from "@/components/receipt/ReceiptActions";
+import { formatNaira } from "@/lib/wallet/money";
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between border-b border-border py-3 text-[14px] last:border-none">
+      <span className="text-ink-muted">{label}</span>
+      <span className="max-w-[60%] text-right font-medium">{value}</span>
+    </div>
+  );
+}
+
+export default async function ReceiptPage({ params }: { params: { id: string } }) {
+  const session = await requirePageSession();
+
+  const txn = await db.query.transactions.findFirst({ where: eq(transactions.id, params.id) });
+  if (!txn || txn.userId !== session.user.id) notFound();
+
+  const metadata = (txn.metadata ?? {}) as Record<string, unknown>;
+  const summary = `${txn.service ?? txn.type} — ${formatNaira(txn.amountKobo)} — ${txn.status}\nRef: ${txn.clientReference}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Receipt" backHref="/activity" />
+
+      <GlassCard className="text-center">
+        <p className="text-[13px] text-ink-muted">{txn.status === "SUCCESS" ? "Amount delivered" : "Amount"}</p>
+        <p className="font-display mt-1 text-[32px] font-semibold">{formatNaira(txn.amountKobo)}</p>
+        <div className="mt-3 flex justify-center">
+          <StatusBadge status={txn.status} />
+        </div>
+      </GlassCard>
+
+      <GlassCard>
+        <Row label="Transaction ID" value={txn.id} />
+        <Row label="Date" value={new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })} />
+        <Row label="Service" value={txn.service ?? txn.type} />
+        {typeof metadata.network === "string" && <Row label="Network" value={metadata.network} />}
+        {typeof metadata.meterNumber === "string" && <Row label="Meter number" value={metadata.meterNumber} />}
+        {typeof metadata.smartcardNumber === "string" && <Row label="Smartcard number" value={metadata.smartcardNumber} />}
+        <Row label="Reference" value={txn.clientReference} />
+        {txn.providerReference && <Row label="Provider reference" value={txn.providerReference} />}
+      </GlassCard>
+
+      {txn.status === "PENDING_RECONCILIATION" && (
+        <p className="text-[13px] text-gold">
+          We&apos;re still confirming this with the network provider. Your wallet is only affected once we know the outcome.
+        </p>
+      )}
+      {txn.status === "FAILED" && (
+        <p className="text-[13px] text-ink-muted">This purchase wasn&apos;t completed and your wallet was refunded.</p>
+      )}
+
+      <ReceiptActions summary={summary} />
+    </div>
+  );
+}

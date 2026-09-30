@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test
+        env:
+          # lib/env.ts validates at import time — these dummy values let
+          # modules that import it load during typecheck/test without a
+          # real database or provider credentials. See .env.test, which
+          # vitest.setup.ts loads automatically for the test step; the
+          # typecheck step needs its own copy since tsc doesn't run
+          # vitest's setup file.
+          DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXTAUTH_SECRET: ci-secret-at-least-32-characters-long
+          JWT_SIGNING_SECRET: ci-secret-at-least-32-characters-long
+          PIN_HASH_PEPPER: ci-pepper-value
+          ENCRYPTION_KEY: dGVzdC1rZXktMzItYnl0ZXMtbG9uZy1mb3ItdGVzdHM=
+          AMIGO_API_KEY: ci-amigo-key
+          PAYSTACK_SECRET_KEY: sk_test_ci_dummy_key
+
+      - name: Build
+        run: npm run build
+        env:
+          DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXTAUTH_SECRET: ci-secret-at-least-32-characters-long
+          JWT_SIGNING_SECRET: ci-secret-at-least-32-characters-long
+          PIN_HASH_PEPPER: ci-pepper-value
+          ENCRYPTION_KEY: dGVzdC1rZXktMzItYnl0ZXMtbG9uZy1mb3ItdGVzdHM=
+          AMIGO_API_KEY: ci-amigo-key
+          PAYSTACK_SECRET_KEY: sk_test_ci_dummy_key
+
+# NOTE: this workflow has never actually been run (no network access in
+# the environment this was built in — see README). The step names and
+# npm scripts match package.json exactly, but treat the first real run
+# as the actual test of whether this is correct.

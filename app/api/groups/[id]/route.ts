@@ -1,0 +1,63 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { eq } from "drizzle-orm";
+import { requireSession } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { recipientGroups, recipientGroupMembers } from "@/lib/db/schema";
+
+async function loadOwnedGroup(groupId: string, userId: string) {
+  const group = await db.query.recipientGroups.findFirst({ where: eq(recipientGroups.id, groupId) });
+  if (!group || group.userId !== userId) return null;
+  return group;
+}
+
+export async function GET(_req: Request, { params }: { params: { id: string } }) {
+  let session;
+  try {
+    session = await requireSession();
+  } catch {
+    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+  }
+
+  const group = await loadOwnedGroup(params.id, session.user.id);
+  if (!group) return NextResponse.json({ error: "Group not found" }, { status: 404 });
+
+  const members = await db.select().from(recipientGroupMembers).where(eq(recipientGroupMembers.groupId, group.id));
+  return NextResponse.json({ ...group, members });
+}
+
+const renameSchema = z.object({ name: z.string().min(1).max(100) });
+
+export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  let session;
+  try {
+    session = await requireSession();
+  } catch {
+    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+  }
+
+  const group = await loadOwnedGroup(params.id, session.user.id);
+  if (!group) return NextResponse.json({ error: "Group not found" }, { status: 404 });
+
+  const body = await req.json().catch(() => null);
+  const parsed = renameSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+
+  await db.update(recipientGroups).set({ name: parsed.data.name }).where(eq(recipientGroups.id, group.id));
+  return NextResponse.json({ renamed: true });
+}
+
+export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+  let session;
+  try {
+    session = await requireSession();
+  } catch {
+    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+  }
+
+  const group = await loadOwnedGroup(params.id, session.user.id);
+  if (!group) return NextResponse.json({ error: "Group not found" }, { status: 404 });
+
+  await db.delete(recipientGroups).where(eq(recipientGroups.id, group.id));
+  return NextResponse.json({ deleted: true });
+}

@@ -1,0 +1,42 @@
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { profiles, users } from "@/lib/db/schema";
+import { requirePageSession } from "@/lib/auth/require-page-session";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { GlassCard } from "@/components/ui/GlassCard";
+import { PinForm } from "@/components/settings/PinForm";
+
+export default async function SettingsPage() {
+  const session = await requirePageSession();
+
+  const [user, profile] = await Promise.all([
+    db.query.users.findFirst({ where: eq(users.id, session.user.id) }),
+    db.query.profiles.findFirst({ where: eq(profiles.userId, session.user.id) }),
+  ]);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Settings" backHref="/more" />
+
+      <GlassCard>
+        <p className="text-[13px] text-ink-muted">Name</p>
+        <p className="mt-1 text-[15px] font-medium">
+          {profile?.firstName} {profile?.lastName}
+        </p>
+        <div className="mt-3 border-t border-border pt-3">
+          <p className="text-[13px] text-ink-muted">Email</p>
+          <p className="mt-1 text-[15px] font-medium">{user?.email}</p>
+        </div>
+        <div className="mt-3 border-t border-border pt-3">
+          <p className="text-[13px] text-ink-muted">Phone</p>
+          <p className="mt-1 text-[15px] font-medium">{user?.phoneNumber}</p>
+        </div>
+      </GlassCard>
+
+      <div>
+        <h2 className="font-display mb-3 text-[16px] font-semibold">Transaction PIN</h2>
+        <PinForm hasPinSet={!!user?.transactionPinHash} />
+      </div>
+    </div>
+  );
+}

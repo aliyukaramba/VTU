@@ -1,0 +1,30 @@
+name: Scheduled jobs
+
+# Replaces Vercel cron (Hobby plan only allows once-per-day crons and fails
+# the deployment otherwise). Requires repo secrets: APP_URL, CRON_SECRET.
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # frequent
+    - cron: "0 * * * *"     # hourly
+  workflow_dispatch:
+
+jobs:
+  frequent:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '*/5 * * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/internal/cron/frequent
+        run: |
+          curl --fail --show-error --silent --max-time 120 \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/internal/cron/frequent"
+
+  hourly:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 * * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/internal/cron/hourly
+        run: |
+          curl --fail --show-error --silent --max-time 120 \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/internal/cron/hourly"
