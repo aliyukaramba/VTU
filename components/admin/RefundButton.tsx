@@ -33,7 +33,7 @@ export function RefundButton({ transactionId }: { transactionId: string }) {
   }
 
   return (
-    <GlassCard className="flex flex-col gap-3 border-gold/30">
+    <GlassCard className="flex flex-col gap-3 border-accent/30">
       <label className="text-[13px] text-ink-muted">Issue a manual refund</label>
       <input
         value={reason}

@@ -134,7 +134,7 @@ function GiveawayCreateForm() {
           </div>
 
           {groupName ? (
-            <p className="text-[13px] text-gold">Loaded from &ldquo;{groupName}&rdquo;</p>
+            <p className="text-[13px] text-accent">Loaded from &ldquo;{groupName}&rdquo;</p>
           ) : (
             <Link href="/groups" className="text-[13px] text-ink-muted underline">
               Use a saved group instead
@@ -148,7 +148,7 @@ function GiveawayCreateForm() {
                 onClick={() => setType(t)}
                 className={clsx(
                   "tap-scale flex-1 rounded-pill border px-4 py-2.5 text-[13px] font-medium",
-                  type === t ? "border-gold bg-gold-soft text-gold" : "border-border-strong text-ink-muted"
+                  type === t ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
                 )}
               >
                 {t === "DATA" ? "Data" : "Airtime"}
@@ -163,7 +163,7 @@ function GiveawayCreateForm() {
                 onClick={() => setNetwork(n)}
                 className={clsx(
                   "tap-scale shrink-0 rounded-pill border px-4 py-2 text-[13px] font-medium",
-                  network === n ? "border-gold bg-gold-soft text-gold" : "border-border-strong text-ink-muted"
+                  network === n ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
                 )}
               >
                 {n}
@@ -190,11 +190,11 @@ function GiveawayCreateForm() {
                   onClick={() => setSelectedPlan(plan)}
                   className={clsx(
                     "tap-scale glass-card flex flex-col items-start px-4 py-3.5 text-left",
-                    selectedPlan?.id === plan.id && "border-gold"
+                    selectedPlan?.id === plan.id && "border-accent"
                   )}
                 >
                   <span className="font-display text-[16px] font-semibold">{plan.capacity}</span>
-                  <span className="mt-1 text-[13px] text-gold">{formatNaira(plan.priceKobo)} each</span>
+                  <span className="mt-1 text-[13px] text-accent">{formatNaira(plan.priceKobo)} each</span>
                 </button>
               ))}
             </div>

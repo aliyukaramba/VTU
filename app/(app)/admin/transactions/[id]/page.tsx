@@ -73,7 +73,7 @@ export default async function AdminTransactionDetailPage({ params }: { params: {
             <GlassCard key={a.id} className="text-[12.5px]">
               <div className="flex justify-between">
                 <span>Attempt {a.attemptNumber}</span>
-                <span className={a.succeeded ? "text-emerald" : a.succeeded === false ? "text-danger" : "text-gold"}>
+                <span className={a.succeeded ? "text-emerald" : a.succeeded === false ? "text-danger" : "text-warn"}>
                   {a.succeeded === true ? "Succeeded" : a.succeeded === false ? "Failed" : "Unresolved"}
                 </span>
               </div>

@@ -74,7 +74,7 @@ export default function DataPurchasePage() {
             onClick={() => setNetwork(n)}
             className={clsx(
               "tap-scale shrink-0 rounded-pill border px-4 py-2 text-[13px] font-medium",
-              network === n ? "border-gold bg-gold-soft text-gold" : "border-border-strong text-ink-muted"
+              network === n ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
             )}
           >
             {n}
@@ -89,12 +89,12 @@ export default function DataPurchasePage() {
             onClick={() => setSelectedPlan(plan)}
             className={clsx(
               "tap-scale glass-card flex flex-col items-start gap-1 px-4 py-3.5 text-left",
-              selectedPlan?.id === plan.id && "border-gold"
+              selectedPlan?.id === plan.id && "border-accent"
             )}
           >
             <span className="font-display text-[16px] font-semibold">{plan.capacity}</span>
             <span className="text-[12px] text-ink-faint">{plan.validity}</span>
-            <span className="mt-1 text-[14px] font-medium text-gold">{formatNaira(plan.priceKobo)}</span>
+            <span className="mt-1 text-[14px] font-medium text-accent">{formatNaira(plan.priceKobo)}</span>
           </button>
         ))}
         {plans.length === 0 && (

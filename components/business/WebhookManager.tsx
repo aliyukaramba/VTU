@@ -63,8 +63,8 @@ export function WebhookManager({ businessId, clientId }: { businessId: string; c
       <p className="text-[12px] text-ink-muted">Webhooks</p>
 
       {secret && (
-        <div className="rounded-2xl border border-gold p-3">
-          <p className="text-[12px] text-gold">Copy this signing secret now — it won&apos;t be shown again</p>
+        <div className="rounded-2xl border border-accent p-3">
+          <p className="text-[12px] text-accent">Copy this signing secret now — it won&apos;t be shown again</p>
           <p className="mt-1 break-all font-mono text-[12px]">{secret}</p>
           <button onClick={() => setSecret(null)} className="mt-2 text-[12px] text-ink-muted">
             Done

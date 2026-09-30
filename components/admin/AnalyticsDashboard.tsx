@@ -57,7 +57,7 @@ export function AnalyticsDashboard() {
             onClick={() => setRange(key)}
             className={clsx(
               "tap-scale shrink-0 rounded-pill border px-3.5 py-1.5 text-[13px]",
-              range === key ? "border-gold bg-gold-soft text-gold" : "border-border-strong text-ink-muted"
+              range === key ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
             )}
           >
             {label}

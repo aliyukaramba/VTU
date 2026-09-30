@@ -16,7 +16,7 @@ export default function ContactPage() {
           The fastest way to get help is a support ticket from inside the app — you can attach the exact
           transaction, and we can see its full provider history.
         </p>
-        <Link href="/support" className="mt-4 inline-block text-[14px] text-gold">
+        <Link href="/support" className="mt-4 inline-block text-[14px] text-accent">
           Open Support →
         </Link>
       </GlassCard>

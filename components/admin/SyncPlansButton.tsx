@@ -21,7 +21,7 @@ export function SyncPlansButton() {
 
   return (
     <div className="text-right">
-      <button onClick={handleSync} disabled={state === "loading"} className="text-[13px] text-gold">
+      <button onClick={handleSync} disabled={state === "loading"} className="text-[13px] text-accent">
         {state === "loading" ? "Syncing…" : "Sync plans"}
       </button>
       {typeof state === "object" && <p className="mt-1 max-w-[180px] text-[11px] text-ink-faint">{state.message}</p>}

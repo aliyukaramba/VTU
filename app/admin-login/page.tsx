@@ -1,0 +1,99 @@
+"use client";
+
+import { Suspense, useState } from "react";
+import { signIn, signOut } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
+import { GlassCard } from "@/components/ui/GlassCard";
+import { Button } from "@/components/ui/Button";
+import { AdminAuthShell } from "@/components/auth/AdminAuthShell";
+
+function AdminLoginForm() {
+  const params = useSearchParams();
+  const rawNext = params.get("next") ?? "";
+  // Only ever return to an admin page — never an arbitrary URL.
+  const next = /^\/admin(\/[A-Za-z0-9\-_/]*)?$/.test(rawNext) ? rawNext : "/admin";
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    const result = await signIn("credentials", { email, password, redirect: false });
+    if (!result || result.error) {
+      setError(
+        !result || result.error === "CredentialsSignin"
+          ? "Incorrect email or password."
+          : result.error === "Configuration"
+            ? "Server auth is misconfigured (check NEXTAUTH_SECRET / NEXTAUTH_URL)."
+            : result.error
+      );
+      setLoading(false);
+      return;
+    }
+
+    // Signed in — but only staff may stay in this area.
+    const check = await fetch("/api/admin/auth/check").then((r) => r.json()).catch(() => null);
+    if (!check?.admin) {
+      await signOut({ redirect: false });
+      setError("This account doesn't have admin access. Use the regular sign-in instead.");
+      setLoading(false);
+      return;
+    }
+
+    window.location.assign(next);
+  }
+
+  return (
+    <AdminAuthShell title="Admin sign in" subtitle="Staff access only. Customers sign in on the main page.">
+      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+        <GlassCard className="flex flex-col gap-4">
+          <div>
+            <label htmlFor="email" className="text-[13px] text-ink-muted">Work email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-1 w-full bg-transparent text-[16px] text-ink outline-none"
+              placeholder="you@company.com"
+            />
+          </div>
+          <div className="border-t border-border pt-4">
+            <label htmlFor="password" className="text-[13px] text-ink-muted">Password</label>
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1 w-full bg-transparent text-[16px] text-ink outline-none"
+              placeholder="••••••••••••"
+            />
+          </div>
+        </GlassCard>
+
+        {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
+
+        <Button type="submit" fullWidth disabled={loading}>
+          {loading ? "Signing in…" : "Sign in to admin"}
+        </Button>
+      </form>
+    </AdminAuthShell>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense>
+      <AdminLoginForm />
+    </Suspense>
+  );
+}

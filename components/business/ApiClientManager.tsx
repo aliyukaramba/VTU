@@ -74,8 +74,8 @@ export function ApiClientManager({ businessId, initialClients }: { businessId: s
   return (
     <div className="flex flex-col gap-3">
       {revealedKey && (
-        <GlassCard className="border-gold">
-          <p className="text-[13px] font-medium text-gold">Copy this key now — it won&apos;t be shown again</p>
+        <GlassCard className="border-accent">
+          <p className="text-[13px] font-medium text-accent">Copy this key now — it won&apos;t be shown again</p>
           <p className="mt-2 break-all font-mono text-[13px]">{revealedKey}</p>
           <Button variant="secondary" className="mt-3" onClick={() => setRevealedKey(null)}>
             Done

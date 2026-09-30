@@ -55,7 +55,7 @@ export function TeamManager({ businessId }: { businessId: string }) {
             <p className="text-[14px] font-medium">{m.email}</p>
             <p className="text-[12px] text-ink-faint">{m.role}</p>
           </div>
-          {!m.acceptedAt && <span className="text-[11px] text-gold">Pending</span>}
+          {!m.acceptedAt && <span className="text-[11px] text-warn">Pending</span>}
         </GlassCard>
       ))}
 

@@ -27,7 +27,7 @@ export default async function NotificationsPage() {
       ) : (
         <div className="flex flex-col gap-2">
           {rows.map((n) => (
-            <GlassCard key={n.id} className={n.readAt ? "opacity-70" : "border-gold/40"}>
+            <GlassCard key={n.id} className={n.readAt ? "opacity-70" : "border-accent/40"}>
               <p className="text-[14px] font-medium">{n.title}</p>
               <p className="mt-1 text-[13px] text-ink-muted">{n.body}</p>
               <p className="mt-2 text-[11px] text-ink-faint">

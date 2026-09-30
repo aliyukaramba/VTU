@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Gift, Wifi, Zap } from "lucide-react";
 import { getCurrentSession } from "@/lib/auth/session";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { IconTile } from "@/components/ui/IconTile";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
@@ -35,7 +36,7 @@ export default async function LandingPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <section className="pt-16 pb-12">
-        <h1 className="font-display max-w-[640px] text-[44px] font-semibold leading-[1.05] tracking-tight">
+        <h1 className="font-display max-w-[640px] text-[44px] font-bold leading-[1.05] tracking-tight">
           Send data or airtime to everyone at once.
         </h1>
         <p className="mt-5 max-w-[520px] text-[17px] text-ink-muted">
@@ -43,10 +44,10 @@ export default async function LandingPage() {
           every recipient. Also: data, airtime, electricity and cable, from one wallet.
         </p>
         <div className="mt-8 flex gap-3">
-          <Link href="/signup" className="rounded-pill bg-gold px-6 py-3.5 text-[15px] font-semibold text-bg">
+          <Link href="/signup" className="rounded-pill bg-accent px-6 py-3.5 text-[15px] font-semibold text-white">
             Create account
           </Link>
-          <Link href="/services" className="rounded-pill border border-border-strong px-6 py-3.5 text-[15px] text-ink">
+          <Link href="/services" className="rounded-pill bg-white px-6 py-3.5 text-[15px] font-semibold text-ink shadow-card">
             See services
           </Link>
         </div>
@@ -54,19 +55,19 @@ export default async function LandingPage() {
 
       <section className="grid gap-4 md:grid-cols-3">
         <GlassCard>
-          <Gift className="text-gold" />
+          <IconTile icon={Gift} tone="rose" />
           <h2 className="font-display mt-3 text-[18px] font-semibold">Giveaway</h2>
           <p className="mt-1 text-[14px] text-ink-muted">
             Duplicates removed, numbers checked, failed sends refunded automatically.
           </p>
         </GlassCard>
         <GlassCard>
-          <Wifi className="text-gold" />
+          <IconTile icon={Wifi} tone="blue" />
           <h2 className="font-display mt-3 text-[18px] font-semibold">Data &amp; airtime</h2>
           <p className="mt-1 text-[14px] text-ink-muted">MTN, Glo, Airtel and 9mobile from one balance.</p>
         </GlassCard>
         <GlassCard>
-          <Zap className="text-gold" />
+          <IconTile icon={Zap} tone="amber" />
           <h2 className="font-display mt-3 text-[18px] font-semibold">Bills</h2>
           <p className="mt-1 text-[14px] text-ink-muted">Electricity tokens and cable subscriptions without the queue.</p>
         </GlassCard>

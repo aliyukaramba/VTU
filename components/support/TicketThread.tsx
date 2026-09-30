@@ -62,7 +62,7 @@ export function TicketThread({
             key={m.id}
             className={clsx(
               "glass-card max-w-[85%] px-4 py-3 text-[14px]",
-              isMine ? "self-end border-gold/30" : "self-start"
+              isMine ? "self-end border-accent/30" : "self-start"
             )}
           >
             <p>{m.body}</p>

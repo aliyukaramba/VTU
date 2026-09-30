@@ -68,7 +68,7 @@ export function GiveawayProgress({ giveawayId, initialStatus, recipientCount, to
 
   return (
     <GlassCard className="text-center">
-      <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-2 border-gold border-t-transparent" />
+      <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-2 border-accent border-t-transparent" />
       <p className="font-display text-[16px] font-semibold">Sending to your recipients…</p>
       <p className="mt-1 text-[13px] text-ink-muted">
         {processedSoFar} of {recipientCount} processed

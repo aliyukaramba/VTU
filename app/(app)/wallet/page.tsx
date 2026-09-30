@@ -25,7 +25,7 @@ export default async function WalletPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Wallet" />
 
-      <GlassCard className="bg-gradient-to-br from-white/10 to-transparent">
+      <GlassCard className="bg-gradient-to-br from-tint-blue to-white">
         <p className="text-[13px] text-ink-muted">Available balance</p>
         <p className="font-display mt-1 text-[32px] font-semibold tracking-tight">{formatNaira(wallet?.balanceKobo ?? 0)}</p>
         <div className="mt-4 flex gap-3">

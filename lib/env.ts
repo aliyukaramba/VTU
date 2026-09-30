@@ -37,6 +37,12 @@ const envSchema = z.object({
 
   WEBHOOK_SIGNING_SECRET: z.string().optional(),
 
+  // Admin self-registration (/admin-signup). Disabled unless a long invite
+  // code is set. The role is capped below SUPER_ADMIN on purpose: the first
+  // super admin always comes from `npm run db:make-admin`.
+  ADMIN_SIGNUP_CODE: z.string().min(24).optional(),
+  ADMIN_SIGNUP_ROLE: z.enum(["SUPPORT_AGENT", "RISK_ANALYST", "FINANCE_ADMIN"]).default("SUPPORT_AGENT"),
+
   MAINTENANCE_MODE: z
     .string()
     .default("false")

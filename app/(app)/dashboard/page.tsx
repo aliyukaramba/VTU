@@ -1,18 +1,21 @@
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
-import { Wifi, Gift } from "lucide-react";
+import { Wifi, Gift, Users, Star, Plus, ArrowUpRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { transactions, wallets, profiles } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { formatNaira } from "@/lib/wallet/money";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { IconTile, type TileTone } from "@/components/ui/IconTile";
 import { getUnavailableServices } from "@/lib/settings/service";
 
-const QUICK_ACTIONS = [
-  { href: "/data", label: "Data", icon: Wifi },
-  { href: "/giveaway", label: "Giveaway", icon: Gift },
-] as const;
+const QUICK_ACTIONS: { href: string; label: string; icon: typeof Wifi; tone: TileTone }[] = [
+  { href: "/data", label: "Data", icon: Wifi, tone: "blue" },
+  { href: "/giveaway", label: "Giveaway", icon: Gift, tone: "rose" },
+  { href: "/groups", label: "Groups", icon: Users, tone: "violet" },
+  { href: "/favorites", label: "Favorites", icon: Star, tone: "amber" },
+];
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -43,8 +46,8 @@ export default async function DashboardPage() {
       </p>
 
       {unavailable.length > 0 && (
-        <GlassCard className="border-gold/40 py-3">
-          <p className="text-[13px] text-gold">
+        <GlassCard className="border-warn/40 py-3">
+          <p className="text-[13px] text-warn">
             {unavailable.length === 5
               ? unavailable[0]?.message
               : `Temporarily unavailable: ${unavailable.map((u) => u.service.charAt(0) + u.service.slice(1).toLowerCase()).join(", ")}.`}
@@ -52,38 +55,44 @@ export default async function DashboardPage() {
         </GlassCard>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-5">
-      <GlassCard className="relative overflow-hidden bg-gradient-to-br from-white/10 to-transparent lg:col-span-3">
-        <p className="text-[13px] text-ink-muted">Wallet balance</p>
-        <p className="font-display mt-1 text-[34px] font-semibold tracking-tight">
-          {formatNaira(wallet?.balanceKobo ?? 0)}
-        </p>
-        {(wallet?.reservedKobo ?? 0) > 0 && (
-          <p className="mt-1 text-[13px] text-ink-faint">
-            {formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active Giveaway
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#2f6bff] to-[#6f8bff] p-6 text-white shadow-float lg:col-span-3">
+          <div aria-hidden="true" className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/15" />
+          <div aria-hidden="true" className="absolute -bottom-16 right-10 h-40 w-40 rounded-full bg-white/10" />
+          <p className="relative text-[13px] text-white/80">Wallet balance</p>
+          <p className="font-display relative mt-1 text-[36px] font-bold tracking-tight">
+            {formatNaira(wallet?.balanceKobo ?? 0)}
           </p>
-        )}
-        <Link href="/wallet/fund" className="tap-scale mt-4 inline-block rounded-pill bg-gold px-5 py-2.5 text-[14px] font-semibold text-bg">
-          Fund wallet
-        </Link>
-      </GlassCard>
-
-      <div className="grid grid-cols-5 gap-2 lg:col-span-2 lg:grid-cols-2 lg:content-center lg:gap-4">
-        {QUICK_ACTIONS.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} className="tap-scale flex flex-col items-center gap-2">
-            <span className="glass-card flex h-14 w-14 items-center justify-center rounded-full lg:h-16 lg:w-16">
-              <Icon size={20} className="text-ink" />
-            </span>
-            <span className="text-[11px] text-ink-muted lg:text-[13px]">{label}</span>
+          {(wallet?.reservedKobo ?? 0) > 0 && (
+            <p className="relative mt-1 text-[13px] text-white/75">
+              {formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active Giveaway
+            </p>
+          )}
+          <Link
+            href="/wallet/fund"
+            className="tap-scale relative mt-5 inline-flex items-center gap-1.5 rounded-pill bg-white px-4 py-2.5 text-[14px] font-semibold text-accent"
+          >
+            <Plus size={16} strokeWidth={2.4} />
+            Fund wallet
           </Link>
-        ))}
-      </div>
+        </div>
+
+        <GlassCard className="lg:col-span-2 lg:flex lg:flex-col lg:justify-center">
+          <div className="grid grid-cols-4 gap-2 lg:grid-cols-2 lg:gap-4">
+            {QUICK_ACTIONS.map(({ href, label, icon, tone }) => (
+              <Link key={href} href={href} className="tap-scale flex flex-col items-center gap-2 py-1">
+                <IconTile icon={icon} tone={tone} size="lg" />
+                <span className="text-[12px] font-medium text-ink-muted">{label}</span>
+              </Link>
+            ))}
+          </div>
+        </GlassCard>
       </div>
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-[17px] font-semibold">Recent activity</h2>
-          <Link href="/activity" className="text-[13px] text-ink-muted">
+          <h2 className="font-display text-[18px] font-bold">Recent activity</h2>
+          <Link href="/activity" className="text-[14px] font-medium text-accent">
             See all
           </Link>
         </div>
@@ -93,19 +102,20 @@ export default async function DashboardPage() {
             Nothing here yet — your purchases will show up as soon as you make one.
           </GlassCard>
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="glass-card divide-y divide-border overflow-hidden">
             {recentTxns.map((txn) => (
               <Link
                 key={txn.id}
                 href={`/activity/${txn.id}`}
-                className="tap-scale glass-card flex items-center justify-between px-4 py-3.5"
+                className="tap-scale flex items-center gap-3 px-4 py-3.5 active:bg-black/5"
               >
-                <div>
-                  <p className="text-[14px] font-medium">{txn.service ?? txn.type}</p>
+                <IconTile icon={ArrowUpRight} tone="sky" size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold">{txn.service ?? txn.type}</p>
                   <p className="text-[12px] text-ink-faint">{new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[14px] font-medium">-{formatNaira(txn.amountKobo)}</p>
+                <div className="flex flex-col items-end gap-1">
+                  <p className="text-[14px] font-semibold">-{formatNaira(txn.amountKobo)}</p>
                   <StatusBadge status={txn.status} />
                 </div>
               </Link>

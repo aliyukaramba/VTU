@@ -18,25 +18,33 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 z-40 mx-auto flex max-w-[420px] lg:hidden items-center justify-between gap-1 rounded-pill border border-border bg-bg-elevated/80 px-2 py-2 backdrop-blur-2xl"
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)", left: "16px", right: "16px" }}
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/80 backdrop-blur-xl lg:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      {ITEMS.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || (href !== "/dashboard" && pathname?.startsWith(href));
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={clsx(
-              "tap-scale flex flex-1 flex-col items-center gap-1 rounded-pill py-2 text-[11px] font-medium",
-              active ? "text-gold" : "text-ink-faint"
-            )}
-          >
-            <Icon size={20} strokeWidth={active ? 2.4 : 1.8} />
-            {label}
-          </Link>
-        );
-      })}
+      <div className="mx-auto flex max-w-[480px] items-stretch justify-between px-2 pt-1.5 pb-1.5">
+        {ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href || (href !== "/dashboard" && pathname?.startsWith(href));
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className="tap-scale flex flex-1 flex-col items-center gap-0.5 py-1 text-[10.5px] font-medium"
+            >
+              <span
+                className={clsx(
+                  "flex h-8 w-14 items-center justify-center rounded-pill transition-colors",
+                  active ? "bg-accent-soft text-accent" : "text-ink-faint"
+                )}
+              >
+                <Icon size={21} strokeWidth={active ? 2.2 : 1.8} />
+              </span>
+              <span className={active ? "text-accent" : "text-ink-faint"}>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

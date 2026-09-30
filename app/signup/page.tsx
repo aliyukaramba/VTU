@@ -119,7 +119,7 @@ export default function SignupPage() {
 
       <p className="mt-6 text-center text-[13px] text-ink-muted">
         Already have an account?{" "}
-        <Link href="/login" className="text-gold">
+        <Link href="/login" className="text-accent">
           Sign in
         </Link>
       </p>

@@ -58,7 +58,7 @@ export default async function AdminOverviewPage() {
                 <span className="text-[14px] font-medium">{p.name}</span>
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    p.latestHealth?.status === "HEALTHY" ? "bg-emerald" : p.latestHealth?.status === "DEGRADED" ? "bg-gold" : "bg-danger"
+                    p.latestHealth?.status === "HEALTHY" ? "bg-emerald" : p.latestHealth?.status === "DEGRADED" ? "bg-warn" : "bg-danger"
                   }`}
                 />
               </div>

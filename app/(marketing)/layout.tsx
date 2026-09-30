@@ -4,14 +4,14 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
   return (
     <div className="mx-auto min-h-screen max-w-[960px] px-6">
       <header className="flex items-center justify-between py-6">
-        <Link href="/" className="font-display text-[18px] font-semibold text-gold">
+        <Link href="/" className="font-display text-[18px] font-semibold text-accent">
           ₦ Bills
         </Link>
         <nav className="flex items-center gap-5 text-[14px] text-ink-muted">
           <Link href="/services">Services</Link>
           <Link href="/pricing">Pricing</Link>
           <Link href="/about">About</Link>
-          <Link href="/login" className="rounded-pill bg-gold px-4 py-2 font-semibold text-bg">
+          <Link href="/login" className="rounded-pill bg-accent px-4 py-2 font-semibold text-white">
             Sign in
           </Link>
         </nav>

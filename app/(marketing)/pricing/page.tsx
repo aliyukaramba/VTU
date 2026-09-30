@@ -22,7 +22,7 @@ export default function PricingPage() {
           checkout. Business and API accounts get their own pricing tiers.
         </p>
       </GlassCard>
-      <Link href="/signup" className="mt-6 inline-block rounded-pill bg-gold px-6 py-3 text-[15px] font-semibold text-bg">
+      <Link href="/signup" className="mt-6 inline-block rounded-pill bg-accent px-6 py-3 text-[15px] font-semibold text-white">
         Create an account to see live prices
       </Link>
     </div>

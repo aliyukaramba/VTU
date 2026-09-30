@@ -32,7 +32,7 @@ export default async function BusinessPage() {
         <div className="flex flex-col gap-2">
           <h2 className="font-display text-[15px] font-semibold">Pending invitations</h2>
           {pendingBusinesses.map((b) => (
-            <div key={b.id} className="glass-card flex items-center justify-between border-gold/40 px-4 py-3.5">
+            <div key={b.id} className="glass-card flex items-center justify-between border-accent/40 px-4 py-3.5">
               <span className="text-[14px] font-medium">{b.name}</span>
               <AcceptInviteButton businessId={b.id} />
             </div>

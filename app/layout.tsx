@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
+const sans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Data, airtime & bills, sorted",
@@ -11,13 +17,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0c1d",
+  themeColor: "#f2f4f8",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="font-display">
-      <body className="font-body">{children}</body>
+    <html lang="en" className={`${sans.variable} font-sans`}>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }

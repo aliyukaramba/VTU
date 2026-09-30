@@ -71,7 +71,7 @@ function CallbackContent() {
       <GlassCard className="flex flex-col items-center gap-3 py-10 text-center">
         {outcome === "checking" && (
           <>
-            <Loader2 size={40} className="animate-spin text-gold" />
+            <Loader2 size={40} className="animate-spin text-accent" />
             <p className="font-display text-[18px] font-semibold">Confirming your payment…</p>
             <p className="text-[13px] text-ink-muted">Please don&apos;t close this page.</p>
           </>
@@ -97,7 +97,7 @@ function CallbackContent() {
 
         {outcome === "PENDING" && (
           <>
-            <Loader2 size={44} className="text-gold" />
+            <Loader2 size={44} className="text-accent" />
             <p className="font-display text-[18px] font-semibold">Still processing</p>
             <p className="text-[14px] text-ink-muted">
               Your bank hasn&apos;t confirmed yet. Your wallet will be credited automatically as soon as it does.
@@ -118,7 +118,7 @@ function CallbackContent() {
 
       {outcome !== "checking" && (
         <div className="flex flex-col gap-3">
-          <Link href="/wallet" className="tap-scale rounded-pill bg-gold px-5 py-3.5 text-center text-[15px] font-semibold text-bg">
+          <Link href="/wallet" className="tap-scale rounded-pill bg-accent px-5 py-3.5 text-center text-[15px] font-semibold text-white">
             Go to wallet
           </Link>
           {outcome === "FAILED" && (

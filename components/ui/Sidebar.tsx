@@ -52,8 +52,8 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
         key={href}
         href={href}
         className={clsx(
-          "flex items-center gap-3 rounded-pill px-4 py-2.5 text-[14px] font-medium transition-colors",
-          active ? "bg-gold-soft text-gold" : "text-ink-muted hover:bg-surface hover:text-ink"
+          "flex items-center gap-3 rounded-xl px-4 py-2.5 text-[14px] font-medium transition-colors",
+          active ? "bg-accent-soft text-accent" : "text-ink-muted hover:bg-black/5 hover:text-ink"
         )}
       >
         <Icon size={18} strokeWidth={active ? 2.4 : 1.8} />
@@ -63,20 +63,20 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
   };
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-bg-elevated/60 px-4 py-6 backdrop-blur-2xl lg:flex">
-      <Link href="/dashboard" className="font-display mb-8 px-4 text-[20px] font-semibold text-gold">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-white/80 px-4 py-6 backdrop-blur-xl lg:flex">
+      <Link href="/dashboard" className="font-display mb-8 px-4 text-[20px] font-semibold text-accent">
         ₦ Bills
       </Link>
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto no-scrollbar">
         {MAIN.map(renderLink)}
 
-        <p className="mb-1 mt-6 px-4 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">More</p>
+        <p className="mb-1 mt-6 px-4 text-[12px] font-semibold text-ink-faint">More</p>
         {MORE.map(renderLink)}
 
         {isAdmin && (
           <>
-            <p className="mb-1 mt-6 px-4 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Admin</p>
+            <p className="mb-1 mt-6 px-4 text-[12px] font-semibold text-ink-faint">Admin</p>
             {renderLink({ href: "/admin", label: "Admin panel", icon: ShieldCheck })}
           </>
         )}

@@ -4,6 +4,8 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      fontFamily: { sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"] },
+      boxShadow: { card: "var(--shadow-card)", float: "var(--shadow-float)" },
       colors: {
         bg: "var(--bg)",
         "bg-elevated": "var(--bg-elevated)",
@@ -14,8 +16,14 @@ const config: Config = {
         ink: "var(--text)",
         "ink-muted": "var(--text-muted)",
         "ink-faint": "var(--text-faint)",
-        gold: "var(--gold)",
-        "gold-soft": "var(--gold-soft)",
+        accent: "var(--accent)",
+        "accent-soft": "var(--accent-soft)",
+        warn: "var(--warn)",
+        "warn-soft": "var(--warn-soft)",
+        tint: {
+          blue: "var(--tint-blue)", violet: "var(--tint-violet)", mint: "var(--tint-mint)",
+          amber: "var(--tint-amber)", rose: "var(--tint-rose)", sky: "var(--tint-sky)",
+        },
         emerald: "var(--emerald)",
         "emerald-soft": "var(--emerald-soft)",
         danger: "var(--danger)",
@@ -23,6 +31,7 @@ const config: Config = {
       },
       borderRadius: {
         card: "var(--radius-card)",
+        tile: "var(--radius-tile)",
         pill: "var(--radius-pill)",
       },
     },

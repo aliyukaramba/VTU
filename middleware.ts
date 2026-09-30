@@ -13,7 +13,17 @@ import { NextResponse } from "next/server";
 export default withAuth(
   function middleware(req) {
     const isMaintenanceMode = process.env.MAINTENANCE_MODE === "true";
-    const isAdminPath = req.nextUrl.pathname.startsWith("/admin");
+    const pathname = req.nextUrl.pathname;
+    const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+
+    // Admin pages have their own sign-in screen. The session check is done
+    // here (the `authorized` callback below lets admin paths through so this
+    // branch can pick the redirect target).
+    if (isAdminPath && !req.nextauth.token) {
+      const url = new URL("/admin-login", req.url);
+      url.searchParams.set("next", pathname);
+      return NextResponse.redirect(url);
+    }
 
     if (isMaintenanceMode && !isAdminPath) {
       return NextResponse.rewrite(new URL("/maintenance", req.url));
@@ -23,7 +33,11 @@ export default withAuth(
   },
   {
     callbacks: {
-      authorized: ({ token }) => !!token,
+      authorized: ({ token, req }) => {
+        const p = req.nextUrl.pathname;
+        if (p === "/admin" || p.startsWith("/admin/")) return true; // handled above
+        return !!token;
+      },
     },
     pages: {
       signIn: "/login",

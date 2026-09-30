@@ -38,7 +38,7 @@ export default async function AdminPricingPage() {
                 <span className="text-[12px] text-ink-faint">cost {formatNaira(p.providerCostKobo)}</span>
               </div>
               <p className="mt-1 text-[12px] text-ink-faint">
-                {p.status !== "ACTIVE" && <span className="text-gold">{p.status.toLowerCase()} · </span>}
+                {p.status !== "ACTIVE" && <span className="text-warn">{p.status.toLowerCase()} · </span>}
                 {rule ? `selling at ${formatNaira(rule.consumerPriceKobo)}` : "not yet priced — can't be sold"}
               </p>
               <PricingForm serviceProductId={p.id} providerCostKobo={p.providerCostKobo} />

@@ -51,7 +51,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
       </GlassCard>
 
       {txn.status === "PENDING_RECONCILIATION" && (
-        <p className="text-[13px] text-gold">
+        <p className="text-[13px] text-accent">
           We&apos;re still confirming this with the network provider. Your wallet is only affected once we know the outcome.
         </p>
       )}
