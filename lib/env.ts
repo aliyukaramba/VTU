@@ -89,9 +89,11 @@ function loadEnv(): Env {
     if (retry.success) return retry.data;
   }
 
-  console.error("Invalid environment configuration:", parsed.error.flatten().fieldErrors);
+  const fieldErrors = parsed.error.flatten().fieldErrors;
+  console.error("Invalid environment configuration:", fieldErrors);
+  // Names only (never values) so the cause is visible in Vercel's runtime logs.
   throw new Error(
-    "Invalid or missing environment variables — see the list above and check .env.example"
+    `Invalid or missing environment variables: ${Object.keys(fieldErrors).join(", ")} — check .env.example`
   );
 }
 

@@ -32,6 +32,14 @@ const nextConfig = {
     // Bundling `ws` breaks its guarded require("bufferutil") and every DB
     // query then dies with "TypeError: t.mask is not a function".
     serverComponentsExternalPackages: ["argon2", "ws", "bufferutil", "utf-8-validate"],
+    // argon2 loads its prebuilt .node binary dynamically via node-gyp-build, which
+    // Next's static file tracing can't see — without this the serverless function
+    // ships without the binary ("No native build was found ... argon2").
+    outputFileTracingIncludes: {
+      "/": ["./node_modules/argon2/**/*", "./node_modules/node-gyp-build/**/*"],
+      "/*": ["./node_modules/argon2/**/*", "./node_modules/node-gyp-build/**/*"],
+      "/**/*": ["./node_modules/argon2/**/*", "./node_modules/node-gyp-build/**/*"],
+    },
   },
   webpack: (config, { isServer }) => {
     if (isServer) {
