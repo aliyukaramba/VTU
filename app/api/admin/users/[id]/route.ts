@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { profiles, transactions, users, wallets } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 
+export const dynamic = "force-dynamic";
+
 export const GET = withAdminAuth<{ id: string }>("MANAGE_USERS", async (_req, _session, { params }) => {
   const user = await db.query.users.findFirst({ where: eq(users.id, params.id) });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });

@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { favorites } from "@/lib/db/schema";
 import { normalizeNigerianPhone } from "@/lib/security/phone";
 
+export const dynamic = "force-dynamic";
+
 const KINDS = ["PHONE", "DATA_PLAN", "METER", "CABLE_ACCOUNT"] as const;
 
 export async function GET() {

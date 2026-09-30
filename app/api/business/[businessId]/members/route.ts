@@ -8,6 +8,8 @@ import { businessMembers, users } from "@/lib/db/schema";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(_req: Request, { params }: { params: { businessId: string } }) {
   let session;
   try {

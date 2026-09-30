@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { businesses } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 
+export const dynamic = "force-dynamic";
+
 export const GET = withAdminAuth("MANAGE_USERS", async (req) => {
   const q = new URL(req.url).searchParams.get("q")?.trim();
   const rows = await db

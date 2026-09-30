@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { transactionEvents, transactions, walletLedger, providerTransactions } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 
+export const dynamic = "force-dynamic";
+
 export const GET = withAdminAuth<{ id: string }>("VIEW_ALL_TRANSACTIONS", async (_req, _session, { params }) => {
   const txn = await db.query.transactions.findFirst({ where: eq(transactions.id, params.id) });
   if (!txn) return NextResponse.json({ error: "Transaction not found" }, { status: 404 });

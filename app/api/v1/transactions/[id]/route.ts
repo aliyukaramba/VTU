@@ -5,6 +5,8 @@ import { transactions } from "@/lib/db/schema";
 import { authenticateApiRequest, recordApiUsage, ApiAuthError } from "@/lib/security/api-auth";
 import { BUSINESS_PERMISSIONS } from "@/lib/auth/rbac";
 
+export const dynamic = "force-dynamic";
+
 /**
  * Deliberately NOT built on withApiAuth (which assumes no path params) —
  * kept as a standalone handler so the ownership check (spec §65: a

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { getSettings, settingsSchema, updateSettings, type SettingsPatch } from "@/lib/settings/service";
 
+export const dynamic = "force-dynamic";
+
 export const GET = withAdminAuth("MANAGE_SETTINGS", async () => {
   return NextResponse.json(await getSettings());
 });

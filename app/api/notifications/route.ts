@@ -4,6 +4,8 @@ import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { notifications } from "@/lib/db/schema";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   let session;
   try {

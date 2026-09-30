@@ -9,6 +9,8 @@ import { apiClients, apiWebhooks } from "@/lib/db/schema";
 import { encryptSecret, packEncryptedPayload } from "@/lib/security/encryption";
 import { recordAuditLog } from "@/lib/security/audit";
 
+export const dynamic = "force-dynamic";
+
 const EVENTS = ["transaction.success", "transaction.failed", "transaction.pending", "transaction.refunded", "wallet.low_balance"] as const;
 
 /**

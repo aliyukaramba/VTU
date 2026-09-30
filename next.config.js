@@ -28,7 +28,21 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: {
-    serverComponentsExternalPackages: ["argon2"],
+    // Native / optional-dependency packages must NOT be bundled by webpack.
+    // Bundling `ws` breaks its guarded require("bufferutil") and every DB
+    // query then dies with "TypeError: t.mask is not a function".
+    serverComponentsExternalPackages: ["argon2", "ws", "bufferutil", "utf-8-validate"],
+  },
+  webpack: (config, { isServer }) => {
+    if (isServer) {
+      // ws's optional native accelerators: leave as runtime requires (ws falls
+      // back to pure JS when they're absent).
+      config.externals = [
+        ...(Array.isArray(config.externals) ? config.externals : [config.externals].filter(Boolean)),
+        { bufferutil: "commonjs bufferutil", "utf-8-validate": "commonjs utf-8-validate" },
+      ];
+    }
+    return config;
   },
   async headers() {
     return [

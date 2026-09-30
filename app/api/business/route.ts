@@ -7,6 +7,8 @@ import { businesses, businessMembers } from "@/lib/db/schema";
 import { getOrCreateWallet } from "@/lib/wallet/service";
 import { recordAuditLog } from "@/lib/security/audit";
 
+export const dynamic = "force-dynamic";
+
 const schema = z.object({
   name: z.string().min(2).max(120),
   supportEmail: z.string().email().optional(),

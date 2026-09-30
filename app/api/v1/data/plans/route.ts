@@ -5,6 +5,8 @@ import { serviceProducts } from "@/lib/db/schema";
 import { resolvePrice } from "@/lib/pricing/service";
 import { authenticateApiRequest, recordApiUsage, ApiAuthError } from "@/lib/security/api-auth";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: Request) {
   const start = Date.now();
   let statusCode = 200;

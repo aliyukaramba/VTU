@@ -5,6 +5,8 @@ import { providers, providerHealthLogs } from "@/lib/db/schema";
 import { requireAdminSession, ForbiddenError } from "@/lib/auth/rbac";
 import { UnauthenticatedError } from "@/lib/auth/session";
 
+export const dynamic = "force-dynamic";
+
 /**
  * Spec §31: "Admin must be able to see: status, wallet balance,
  * success rate, average response time, failed/pending transactions,

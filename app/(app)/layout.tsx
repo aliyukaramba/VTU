@@ -1,6 +1,8 @@
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { BottomNav } from "@/components/ui/BottomNav";
 
+export const dynamic = "force-dynamic";
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await requirePageSession();
 

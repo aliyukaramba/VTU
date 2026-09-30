@@ -8,6 +8,8 @@ import { requestWithdrawal, WithdrawalError } from "@/lib/wallet/withdrawals";
 import { InsufficientFundsError, WalletFrozenError } from "@/lib/wallet/errors";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
 
+export const dynamic = "force-dynamic";
+
 async function userWallet(userId: string) {
   return db.query.wallets.findFirst({ where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, userId)) });
 }

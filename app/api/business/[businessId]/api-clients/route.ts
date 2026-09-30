@@ -7,6 +7,8 @@ import { db } from "@/lib/db";
 import { apiClients } from "@/lib/db/schema";
 import { recordAuditLog } from "@/lib/security/audit";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(_req: Request, { params }: { params: { businessId: string } }) {
   let session;
   try {

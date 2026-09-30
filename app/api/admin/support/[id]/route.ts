@@ -7,6 +7,8 @@ import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
 
+export const dynamic = "force-dynamic";
+
 export const GET = withAdminAuth<{ id: string }>("VIEW_ALL_TRANSACTIONS", async (_req, _session, { params }) => {
   const ticket = await db.query.supportTickets.findFirst({ where: eq(supportTickets.id, params.id) });
   if (!ticket) return NextResponse.json({ error: "Ticket not found" }, { status: 404 });

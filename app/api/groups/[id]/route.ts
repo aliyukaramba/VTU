@@ -5,6 +5,8 @@ import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { recipientGroups, recipientGroupMembers } from "@/lib/db/schema";
 
+export const dynamic = "force-dynamic";
+
 async function loadOwnedGroup(groupId: string, userId: string) {
   const group = await db.query.recipientGroups.findFirst({ where: eq(recipientGroups.id, groupId) });
   if (!group || group.userId !== userId) return null;

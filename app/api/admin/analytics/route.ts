@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { apiUsage, giveaways, refunds, transactions } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 
+export const dynamic = "force-dynamic";
+
 const RANGE_DAYS: Record<string, number | null> = { today: 0, "7d": 7, "30d": 30, "90d": 90, all: null };
 
 export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {

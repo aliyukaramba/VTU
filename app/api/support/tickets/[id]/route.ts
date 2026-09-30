@@ -4,6 +4,8 @@ import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { supportTickets, supportTicketMessages } from "@/lib/db/schema";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   let session;
   try {

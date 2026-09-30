@@ -9,6 +9,8 @@ import { giveaways } from "@/lib/db/schema";
 import { inArray } from "drizzle-orm";
 import { processGiveawayBatch } from "@/lib/giveaway/process";
 
+export const dynamic = "force-dynamic";
+
 /**
  * Everything that needs to run every few minutes, fanned into ONE
  * endpoint. It is triggered every 5 minutes by

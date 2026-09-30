@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { transactions } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 
+export const dynamic = "force-dynamic";
+
 const PAGE_SIZE = 50;
 
 export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {

@@ -5,6 +5,8 @@ import { serviceProducts } from "@/lib/db/schema";
 import { resolvePrice } from "@/lib/pricing/service";
 import { requireSession } from "@/lib/auth/session";
 
+export const dynamic = "force-dynamic";
+
 /**
  * cable packages don't have a dedicated "provider" column (network is
  * DATA-specific) — DSTV/GOTV/STARTIMES is stored in metadata.cableProvider

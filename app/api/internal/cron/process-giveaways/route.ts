@@ -5,6 +5,8 @@ import { giveaways } from "@/lib/db/schema";
 import { processGiveawayBatch } from "@/lib/giveaway/process";
 import { recoverStaleProcessingGiveawayRecipients } from "@/lib/reconciliation/stale";
 
+export const dynamic = "force-dynamic";
+
 export const maxDuration = 60; // standalone entry point for an external scheduler — see app/api/internal/cron/frequent for the Vercel-native default
 
 /**

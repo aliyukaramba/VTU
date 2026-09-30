@@ -21,6 +21,13 @@ neonConfig.webSocketConstructor = ws as unknown as typeof WebSocket;
 
 const pool = new Pool({ connectionString: env.DATABASE_URL });
 
+// An idle-client connection error (DB restart, network blip, or an unreachable
+// placeholder DB during `next build`) is emitted as an 'error' event. With no
+// listener Node treats it as an uncaught exception and kills the process/worker.
+pool.on("error", (err) => {
+  console.error("[db] pool error:", err.message);
+});
+
 export const db = drizzle(pool, { schema });
 
 export type Database = typeof db;

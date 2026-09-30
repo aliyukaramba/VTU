@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { syncDataPlans } from "@/lib/providers/sync";
 import { pruneHealthLogs } from "@/lib/providers/health";
 
+export const dynamic = "force-dynamic";
+
 /** Lower-frequency housekeeping — see frequent/route.ts for why this is fanned into one job. */
 export const maxDuration = 60;
 

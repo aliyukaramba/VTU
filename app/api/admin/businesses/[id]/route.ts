@@ -6,6 +6,8 @@ import { apiClients, businessMembers, businesses, users, wallets } from "@/lib/d
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
 
+export const dynamic = "force-dynamic";
+
 export const GET = withAdminAuth<{ id: string }>("MANAGE_USERS", async (_req, _session, { params }) => {
   const business = await db.query.businesses.findFirst({ where: eq(businesses.id, params.id) });
   if (!business) return NextResponse.json({ error: "Business not found" }, { status: 404 });

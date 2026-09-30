@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { supportTickets } from "@/lib/db/schema";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   let session;
   try {

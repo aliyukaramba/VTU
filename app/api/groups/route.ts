@@ -5,6 +5,8 @@ import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { recipientGroups, recipientGroupMembers } from "@/lib/db/schema";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   let session;
   try {

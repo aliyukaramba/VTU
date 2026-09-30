@@ -6,6 +6,8 @@ import { riskEvents } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
 
+export const dynamic = "force-dynamic";
+
 export const GET = withAdminAuth("MANAGE_RISK", async (req) => {
   const url = new URL(req.url);
   const unresolvedOnly = url.searchParams.get("unresolved") !== "false";
