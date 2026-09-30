@@ -1,0 +1,90 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { clsx } from "clsx";
+import {
+  Home,
+  Wifi,
+  Gift,
+  Wallet,
+  Clock,
+  Users,
+  Star,
+  Bell,
+  LifeBuoy,
+  Settings,
+  Building2,
+  Code2,
+  ShieldCheck,
+} from "lucide-react";
+import { SignOutButton } from "@/components/auth/SignOutButton";
+
+const MAIN = [
+  { href: "/dashboard", label: "Home", icon: Home },
+  { href: "/data", label: "Buy data", icon: Wifi },
+  { href: "/giveaway", label: "Giveaway", icon: Gift },
+  { href: "/wallet", label: "Wallet", icon: Wallet },
+  { href: "/activity", label: "Activity", icon: Clock },
+] as const;
+
+const MORE = [
+  { href: "/groups", label: "Saved groups", icon: Users },
+  { href: "/favorites", label: "Favorites", icon: Star },
+  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/business", label: "Business mode", icon: Building2 },
+  { href: "/developers", label: "Developer API", icon: Code2 },
+  { href: "/support", label: "Support", icon: LifeBuoy },
+  { href: "/settings", label: "Settings", icon: Settings },
+] as const;
+
+/** Desktop-only (lg+) navigation. Phones/tablets keep the BottomNav. */
+export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
+  const pathname = usePathname();
+
+  const isActive = (href: string) =>
+    pathname === href || (href !== "/dashboard" && !!pathname?.startsWith(href));
+
+  const renderLink = ({ href, label, icon: Icon }: { href: string; label: string; icon: typeof Home }) => {
+    const active = isActive(href);
+    return (
+      <Link
+        key={href}
+        href={href}
+        className={clsx(
+          "flex items-center gap-3 rounded-pill px-4 py-2.5 text-[14px] font-medium transition-colors",
+          active ? "bg-gold-soft text-gold" : "text-ink-muted hover:bg-surface hover:text-ink"
+        )}
+      >
+        <Icon size={18} strokeWidth={active ? 2.4 : 1.8} />
+        {label}
+      </Link>
+    );
+  };
+
+  return (
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-bg-elevated/60 px-4 py-6 backdrop-blur-2xl lg:flex">
+      <Link href="/dashboard" className="font-display mb-8 px-4 text-[20px] font-semibold text-gold">
+        ₦ Bills
+      </Link>
+
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto no-scrollbar">
+        {MAIN.map(renderLink)}
+
+        <p className="mb-1 mt-6 px-4 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">More</p>
+        {MORE.map(renderLink)}
+
+        {isAdmin && (
+          <>
+            <p className="mb-1 mt-6 px-4 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">Admin</p>
+            {renderLink({ href: "/admin", label: "Admin panel", icon: ShieldCheck })}
+          </>
+        )}
+      </nav>
+
+      <div className="mt-4 border-t border-border pt-4">
+        <SignOutButton />
+      </div>
+    </aside>
+  );
+}

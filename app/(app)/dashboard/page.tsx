@@ -52,7 +52,8 @@ export default async function DashboardPage() {
         </GlassCard>
       )}
 
-      <GlassCard className="relative overflow-hidden bg-gradient-to-br from-white/10 to-transparent">
+      <div className="grid gap-6 lg:grid-cols-5">
+      <GlassCard className="relative overflow-hidden bg-gradient-to-br from-white/10 to-transparent lg:col-span-3">
         <p className="text-[13px] text-ink-muted">Wallet balance</p>
         <p className="font-display mt-1 text-[34px] font-semibold tracking-tight">
           {formatNaira(wallet?.balanceKobo ?? 0)}
@@ -67,15 +68,16 @@ export default async function DashboardPage() {
         </Link>
       </GlassCard>
 
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-5 gap-2 lg:col-span-2 lg:grid-cols-2 lg:content-center lg:gap-4">
         {QUICK_ACTIONS.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} className="tap-scale flex flex-col items-center gap-2">
-            <span className="glass-card flex h-14 w-14 items-center justify-center rounded-full">
+            <span className="glass-card flex h-14 w-14 items-center justify-center rounded-full lg:h-16 lg:w-16">
               <Icon size={20} className="text-ink" />
             </span>
-            <span className="text-[11px] text-ink-muted">{label}</span>
+            <span className="text-[11px] text-ink-muted lg:text-[13px]">{label}</span>
           </Link>
         ))}
+      </div>
       </div>
 
       <section>

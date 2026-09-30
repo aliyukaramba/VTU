@@ -18,7 +18,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 z-40 mx-auto flex max-w-[420px] items-center justify-between gap-1 rounded-pill border border-border bg-bg-elevated/80 px-2 py-2 backdrop-blur-2xl"
+      className="fixed inset-x-0 z-40 mx-auto flex max-w-[420px] lg:hidden items-center justify-between gap-1 rounded-pill border border-border bg-bg-elevated/80 px-2 py-2 backdrop-blur-2xl"
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)", left: "16px", right: "16px" }}
     >
       {ITEMS.map(({ href, label, icon: Icon }) => {
