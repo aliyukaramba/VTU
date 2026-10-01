@@ -5,7 +5,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     <div className="mx-auto min-h-screen max-w-[960px] px-6">
       <header className="flex items-center justify-between py-6">
         <Link href="/" className="font-display text-[18px] font-semibold text-accent">
-          ₦ Bills
+          SC Flow
         </Link>
         <nav className="flex items-center gap-5 text-[14px] text-ink-muted">
           <Link href="/services">Services</Link>
