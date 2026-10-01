@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import {
@@ -64,8 +65,8 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-white/80 px-4 py-6 backdrop-blur-xl lg:flex">
-      <Link href="/dashboard" className="font-display mb-8 px-4 text-[20px] font-semibold text-accent">
-        ₦ Bills
+      <Link href="/dashboard" aria-label="Home" className="mb-8 flex min-h-12 items-center px-4">
+        <Image src="/brand/logo.svg" alt="Your brand logo" width={180} height={50} priority className="h-auto w-[180px] max-w-full" />
       </Link>
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto no-scrollbar">

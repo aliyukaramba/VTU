@@ -56,7 +56,7 @@ export default async function DashboardPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#2f6bff] to-[#6f8bff] p-6 text-white shadow-float lg:col-span-3">
+        <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#16bac6] p-6 text-white shadow-float lg:col-span-3">
           <div aria-hidden="true" className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/15" />
           <div aria-hidden="true" className="absolute -bottom-16 right-10 h-40 w-40 rounded-full bg-white/10" />
           <p className="relative text-[13px] text-white/80">Wallet balance</p>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="100" viewBox="0 0 360 100" role="img" aria-labelledby="title desc">
+  <title id="title">Brand logo placeholder</title>
+  <desc id="desc">Replace this file with your own SVG logo. Recommended canvas: 360 by 100 pixels.</desc>
+  <g fill="none" stroke="#16BAC6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 34 C15 12 48 12 61 29 C75 47 45 69 25 56"/>
+    <path d="M85 65 C85 87 52 87 39 70 C25 52 55 30 75 43"/>
+  </g>
+  <text x="112" y="57" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="700" fill="#123F78">YOUR BRAND</text>
+  <text x="114" y="80" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#747A80">REPLACE WITH YOUR LOGO</text>
+</svg>

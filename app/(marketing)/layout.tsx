@@ -1,11 +1,12 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto min-h-screen max-w-[960px] px-6">
       <header className="flex items-center justify-between py-6">
-        <Link href="/" className="font-display text-[18px] font-semibold text-accent">
-          SC Flow
+        <Link href="/" aria-label="Home" className="flex items-center">
+          <Image src="/brand/logo.svg" alt="Your brand logo" width={180} height={50} priority className="h-auto w-[180px] max-w-full" />
         </Link>
         <nav className="flex items-center gap-5 text-[14px] text-ink-muted">
           <Link href="/services">Services</Link>

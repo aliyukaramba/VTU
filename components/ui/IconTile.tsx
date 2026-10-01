@@ -5,7 +5,7 @@ export type TileTone = "blue" | "violet" | "mint" | "amber" | "rose" | "sky";
 
 // Pastel fill + a deeper glyph colour from the same hue family.
 const TONES: Record<TileTone, string> = {
-  blue: "bg-tint-blue text-[#2f6bff]",
+  blue: "bg-tint-blue text-[#123f78]",
   violet: "bg-tint-violet text-[#7a4dff]",
   mint: "bg-tint-mint text-[#0f9d6b]",
   amber: "bg-tint-amber text-[#d98200]",
