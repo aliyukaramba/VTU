@@ -1,16 +1,16 @@
 import { clsx } from "clsx";
-import type { LucideIcon } from "lucide-react";
+import { Code2, Users, Wifi, ArrowUpRight, ArrowDownLeft, type LucideIcon } from "lucide-react";
 
 export type TileTone = "blue" | "violet" | "mint" | "amber" | "rose" | "sky";
 
-// Pastel fill + a deeper glyph colour from the same hue family.
-const TONES: Record<TileTone, string> = {
-  blue: "bg-tint-blue text-[#123f78]",
-  violet: "bg-tint-violet text-[#7a4dff]",
-  mint: "bg-tint-mint text-[#0f9d6b]",
-  amber: "bg-tint-amber text-[#d98200]",
-  rose: "bg-tint-rose text-[#e5484d]",
-  sky: "bg-tint-sky text-[#0b8fbf]",
+// Tint behind the glyph + a deeper glyph colour from the same hue family.
+const TONES: Record<TileTone, { bg: string; fg: string }> = {
+  blue: { bg: "var(--tint-blue)", fg: "#123f78" },
+  violet: { bg: "var(--tint-violet)", fg: "#6d44f0" },
+  mint: { bg: "var(--tint-mint)", fg: "#0c8f61" },
+  amber: { bg: "var(--tint-amber)", fg: "#c97800" },
+  rose: { bg: "var(--tint-rose)", fg: "#d93a46" },
+  sky: { bg: "var(--tint-sky)", fg: "#0d8f9a" },
 };
 
 const SIZES = {
@@ -19,7 +19,14 @@ const SIZES = {
   lg: { box: "h-14 w-14", icon: 26 },
 } as const;
 
-/** Soft squircle icon tile used for service shortcuts and list rows. */
+// Icons made of open strokes: filling them would tint odd slivers, so they stay line-only.
+const LINE_ONLY: ReadonlySet<LucideIcon> = new Set([Wifi, Code2, Users, ArrowUpRight, ArrowDownLeft]);
+
+/**
+ * Soft squircle icon tile. Closed-shape icons get a duotone look (translucent
+ * fill under the stroke); the tile itself has a light gradient, hairline ring
+ * and a faint tone-coloured shadow.
+ */
 export function IconTile({
   icon: Icon,
   tone = "blue",
@@ -32,12 +39,15 @@ export function IconTile({
   className?: string;
 }) {
   const s = SIZES[size];
+  const t = TONES[tone];
+  const duotone = !LINE_ONLY.has(Icon);
   return (
     <span
       aria-hidden="true"
-      className={clsx("inline-flex shrink-0 items-center justify-center rounded-tile", s.box, TONES[tone], className)}
+      className={clsx("icon-tile inline-flex shrink-0 items-center justify-center rounded-tile", s.box, className)}
+      style={{ "--tile-bg": t.bg, "--tile-fg": t.fg, color: t.fg } as React.CSSProperties}
     >
-      <Icon size={s.icon} strokeWidth={1.9} />
+      <Icon size={s.icon} strokeWidth={1.8} fill={duotone ? "currentColor" : "none"} fillOpacity={duotone ? 0.16 : 0} />
     </span>
   );
 }

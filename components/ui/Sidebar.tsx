@@ -21,6 +21,9 @@ import {
 } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
+// Open-stroke icons look wrong with a fill, so the active duotone effect skips them.
+const LINE_ONLY: ReadonlySet<unknown> = new Set([Wifi, Code2, Users]);
+
 const MAIN = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/data", label: "Buy data", icon: Wifi },
@@ -57,7 +60,7 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
           active ? "bg-accent-soft text-accent" : "text-ink-muted hover:bg-black/5 hover:text-ink"
         )}
       >
-        <Icon size={18} strokeWidth={active ? 2.4 : 1.8} />
+        <Icon size={18} strokeWidth={active ? 2.2 : 1.8} fill={active && !LINE_ONLY.has(Icon) ? "currentColor" : "none"} fillOpacity={0.16} />
         {label}
       </Link>
     );

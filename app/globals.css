@@ -113,3 +113,125 @@ textarea::placeholder {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ---------- Curved bottom navigation (components/ui/BottomNav.tsx) ----------
+   Geometry: bar is 64px tall; the notch piece is 76px wide with a 30px-radius
+   circular cut-out whose centre sits 5px above the bar's top edge. The bubble
+   (50px) sits in that cut-out with a 5px gap all round. --cx is the horizontal
+   centre of the active tab; everything slides together by changing --i. */
+.curvenav-bar {
+  --pad: 18px;
+  --half: 38px;
+  --spring: cubic-bezier(0.34, 1.25, 0.5, 1);
+  --cx: calc(var(--pad) + (100% - 2 * var(--pad)) * (var(--i) + 0.5) / 5);
+  position: relative;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+.curvenav-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--surface);
+  filter: drop-shadow(0 -6px 16px rgba(18, 63, 120, 0.12)) drop-shadow(0 -1px 2px rgba(18, 63, 120, 0.08));
+}
+.curvenav-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+}
+.curvenav-fill-l,
+.curvenav-fill-r {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--surface);
+}
+.curvenav-fill-l {
+  left: 0;
+  width: calc(var(--cx) - var(--half) + 1px);
+}
+.curvenav-fill-r {
+  right: 0;
+  left: calc(var(--cx) + var(--half) - 1px);
+}
+.curvenav-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--cx) - var(--half));
+  width: 76px;
+  display: flex;
+  flex-direction: column;
+}
+.curvenav-notch svg {
+  display: block;
+  flex: none;
+  width: 76px;
+  height: 26px;
+}
+.curvenav-notch i {
+  flex: 1;
+  margin-top: -1px;
+  background: var(--surface);
+}
+.curvenav-bubble {
+  position: absolute;
+  top: -30px;
+  left: calc(var(--cx) - 25px);
+  width: 50px;
+  height: 50px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(150deg, #1d5ca3 0%, #123f78 65%);
+  box-shadow: 0 8px 18px -4px rgba(22, 186, 198, 0.6), 0 2px 6px rgba(18, 63, 120, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.curvenav-items {
+  position: absolute;
+  top: 0;
+  left: var(--pad);
+  right: var(--pad);
+  height: 64px;
+  display: flex;
+}
+.curvenav-link {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Active icon rises into the bubble: icon centre goes from 22px to -5px. */
+.curvenav-link[aria-current="page"] .curvenav-icon {
+  transform: translateY(-27px);
+}
+/* Routes that don't belong to any tab: plain flat bar, no notch or bubble. */
+.curvenav[data-idle="true"] .curvenav-notch,
+.curvenav[data-idle="true"] .curvenav-bubble,
+.curvenav[data-idle="true"] .curvenav-fill-r {
+  display: none;
+}
+.curvenav[data-idle="true"] .curvenav-fill-l {
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .curvenav-fill-l {
+    transition: width 0.38s var(--spring);
+  }
+  .curvenav-fill-r,
+  .curvenav-notch,
+  .curvenav-bubble {
+    transition: left 0.38s var(--spring);
+  }
+  .curvenav-icon {
+    transition: transform 0.38s var(--spring), color 0.2s ease;
+  }
+}
+
+/* ---------- Icon tiles (components/ui/IconTile.tsx) ---------- */
+.icon-tile {
+  background: var(--tile-bg);
+  box-shadow: inset 0 0 0 1px rgba(18, 63, 120, 0.06);
+}
+@supports (background: color-mix(in srgb, red 50%, white)) {
+  .icon-tile {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--tile-bg) 55%, #fff) 0%, var(--tile-bg) 100%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile-fg) 14%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--tile-fg) 28%, transparent);
+  }
+}

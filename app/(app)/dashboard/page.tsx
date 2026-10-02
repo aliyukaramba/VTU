@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
-import { Wifi, Gift, Users, Star, Plus, ArrowUpRight } from "lucide-react";
+import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
 import { transactions, wallets, profiles } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
@@ -16,6 +16,18 @@ const QUICK_ACTIONS: { href: string; label: string; icon: typeof Wifi; tone: Til
   { href: "/groups", label: "Groups", icon: Users, tone: "violet" },
   { href: "/favorites", label: "Favorites", icon: Star, tone: "amber" },
 ];
+
+// Icon + tint per transaction type, so the activity list is scannable at a glance.
+type TxnStyle = { icon: LucideIcon; tone: TileTone; credit?: boolean };
+const TXN_STYLE: Record<string, TxnStyle> = {
+  DATA: { icon: Wifi, tone: "blue" },
+  AIRTIME: { icon: Phone, tone: "sky" },
+  ELECTRICITY: { icon: Zap, tone: "amber" },
+  CABLE: { icon: Tv, tone: "violet" },
+  GIVEAWAY: { icon: Gift, tone: "rose" },
+  WALLET_FUNDING: { icon: ArrowDownLeft, tone: "mint", credit: true },
+  REFUND: { icon: Undo2, tone: "mint", credit: true },
+};
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -103,23 +115,28 @@ export default async function DashboardPage() {
           </GlassCard>
         ) : (
           <div className="glass-card divide-y divide-border overflow-hidden">
-            {recentTxns.map((txn) => (
+            {recentTxns.map((txn) => {
+              const style: TxnStyle = TXN_STYLE[txn.type] ?? { icon: ArrowUpRight, tone: "sky" };
+              return (
               <Link
                 key={txn.id}
                 href={`/activity/${txn.id}`}
                 className="tap-scale flex items-center gap-3 px-4 py-3.5 active:bg-black/5"
               >
-                <IconTile icon={ArrowUpRight} tone="sky" size="sm" />
+                <IconTile icon={style.icon} tone={style.tone} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-semibold">{txn.service ?? txn.type}</p>
                   <p className="text-[12px] text-ink-faint">{new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <p className="text-[14px] font-semibold">-{formatNaira(txn.amountKobo)}</p>
+                  <p className={style.credit ? "text-[14px] font-semibold text-emerald" : "text-[14px] font-semibold"}>
+                    {style.credit ? "+" : "-"}{formatNaira(txn.amountKobo)}
+                  </p>
                   <StatusBadge status={txn.status} />
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
