@@ -1,0 +1,195 @@
+import { and, eq, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { riskEvents, transactionEvents, transactions, wallets } from "@/lib/db/schema";
+import { getProviderForService } from "@/lib/providers/router";
+import { AmigoProvider } from "@/lib/providers/amigo/provider";
+import { ProviderHttpError } from "@/lib/providers/errors";
+import type { ProviderTransactionStatus } from "@/lib/providers/types";
+import { creditWalletRefund } from "@/lib/wallet/service";
+import { DuplicateReferenceError } from "@/lib/wallet/errors";
+import { formatNaira } from "@/lib/wallet/money";
+import { ledgerReferenceForTransaction } from "@/lib/transactions/reference";
+import { getDebitedWalletId, hasRefundEntry } from "@/lib/transactions/refund-wallet";
+import { recordAuditLog } from "@/lib/security/audit";
+import { notifyUser } from "@/lib/notifications/service";
+import { looksLikeNotFound, shouldEscalate } from "./rules";
+
+export type ReconcileOutcome =
+  | { outcome: "DELIVERED"; message: string }
+  | { outcome: "FAILED_REFUNDED"; message: string; refundedKobo: number }
+  | { outcome: "STILL_PENDING"; message: string; escalated: boolean }
+  | { outcome: "NOT_FOUND"; message: string; escalated: boolean }
+  | { outcome: "PROVIDER_ERROR"; message: string }
+  | { outcome: "NOT_ELIGIBLE"; message: string };
+
+/** `SYSTEM` for the scheduled job, `ADMIN:<userId>` when an admin presses "Requery". */
+export type ReconcileActor = "SYSTEM" | `ADMIN:${string}`;
+
+async function askProvider(clientReference: string): Promise<ProviderTransactionStatus> {
+  const provider = getProviderForService("DATA");
+  // checkTransactionByClientReference is Amigo-specific; the generic
+  // interface takes one ambiguous `reference`.
+  return provider instanceof AmigoProvider
+    ? provider.checkTransactionByClientReference(clientReference)
+    : provider.checkTransaction(clientReference);
+}
+
+async function walletToRefund(txn: { id: string; userId: string; businessId: string | null }): Promise<string | null> {
+  // Prefer the wallet the purchase was really debited from; fall back to the owner lookup.
+  const debited = await getDebitedWalletId(txn.id);
+  if (debited) return debited;
+  const ownerType = txn.businessId ? "BUSINESS" : "USER";
+  const ownerId = txn.businessId ?? txn.userId;
+  const row = await db.query.wallets.findFirst({ where: and(eq(wallets.ownerType, ownerType), eq(wallets.ownerId, ownerId)) });
+  return row?.id ?? null;
+}
+
+/**
+ * Ask the provider what really happened to one PENDING_RECONCILIATION
+ * purchase, and act ONLY on a conclusive answer:
+ *   SUCCESS -> mark delivered, no refund
+ *   FAILED  -> refund once, mark failed
+ *   anything else -> leave it alone, count the attempt, and after
+ *   ESCALATE_AFTER_REQUERIES inconclusive answers raise a risk event so a
+ *   human picks it up instead of it looping forever.
+ * Never refunds because of a timeout or silence (spec §7). Shared by the
+ * scheduled job and the admin "Requery" button so both behave identically.
+ */
+export async function reconcileTransaction(transactionId: string, actor: ReconcileActor = "SYSTEM"): Promise<ReconcileOutcome> {
+  const txn = await db.query.transactions.findFirst({ where: eq(transactions.id, transactionId) });
+  if (!txn) return { outcome: "NOT_ELIGIBLE", message: "Transaction not found." };
+  if (txn.status !== "PENDING_RECONCILIATION") {
+    return { outcome: "NOT_ELIGIBLE", message: `This transaction is ${txn.status.toLowerCase().replace(/_/g, " ")}, so there is nothing to reconcile.` };
+  }
+  if (txn.type !== "DATA") {
+    return { outcome: "NOT_ELIGIBLE", message: "Provider requery is only supported for data purchases." };
+  }
+
+  let status: ProviderTransactionStatus | null = null;
+  let notFoundByHttp = false;
+  try {
+    status = await askProvider(txn.clientReference);
+  } catch (err) {
+    if (err instanceof ProviderHttpError && err.httpStatus === 404) {
+      notFoundByHttp = true;
+    } else {
+      // An outage says nothing about the purchase, so it does NOT count toward escalation.
+      const message = err instanceof Error ? err.message : "The provider could not be reached.";
+      await db.insert(transactionEvents).values({
+        transactionId,
+        eventType: "REQUERY_ERROR",
+        fromStatus: "PENDING_RECONCILIATION",
+        toStatus: "PENDING_RECONCILIATION",
+        actor,
+        metadata: { error: message },
+      });
+      return { outcome: "PROVIDER_ERROR", message };
+    }
+  }
+
+  if (status?.state === "SUCCESS") {
+    const [moved] = await db
+      .update(transactions)
+      .set({ status: "SUCCESS", completedAt: new Date().toISOString() })
+      .where(and(eq(transactions.id, transactionId), eq(transactions.status, "PENDING_RECONCILIATION")))
+      .returning({ id: transactions.id });
+    if (!moved) return { outcome: "NOT_ELIGIBLE", message: "Another process resolved this transaction first." };
+
+    await db.insert(transactionEvents).values({
+      transactionId,
+      eventType: "REQUERIED",
+      fromStatus: "PENDING_RECONCILIATION",
+      toStatus: "SUCCESS",
+      actor,
+      metadata: { providerMessage: status.providerMessage },
+    });
+    await notifyUser(txn.userId, "Purchase successful", `${txn.service ?? "Your purchase"} — ${formatNaira(txn.amountKobo)} delivered.`, { transactionId }).catch(() => {});
+    return { outcome: "DELIVERED", message: status.providerMessage };
+  }
+
+  if (status?.state === "FAILED") {
+    const walletId = await walletToRefund(txn);
+    if (!walletId) return { outcome: "NOT_ELIGIBLE", message: "The provider says this failed, but no wallet was found to refund." };
+
+    // A refund may already exist from another path; never pay twice.
+    if (!(await hasRefundEntry(transactionId))) {
+      try {
+        await creditWalletRefund({
+          walletId,
+          amountKobo: txn.amountKobo,
+          reference: ledgerReferenceForTransaction(transactionId, "reconcile-refund"),
+          description: "Refund: reconciliation confirmed the provider did not fulfil this purchase",
+          relatedTransactionId: transactionId,
+        });
+      } catch (err) {
+        if (!(err instanceof DuplicateReferenceError)) throw err; // already refunded by a racing run: fine
+      }
+    }
+
+    await db
+      .update(transactions)
+      .set({ status: "FAILED", completedAt: new Date().toISOString() })
+      .where(and(eq(transactions.id, transactionId), eq(transactions.status, "PENDING_RECONCILIATION")));
+    await db.insert(transactionEvents).values({
+      transactionId,
+      eventType: "REQUERIED",
+      fromStatus: "PENDING_RECONCILIATION",
+      toStatus: "FAILED",
+      actor,
+      metadata: { providerMessage: status.providerMessage, refunded: true },
+    });
+    await recordAuditLog({
+      actor,
+      action: "TRANSACTION_RECONCILED_FAILED_REFUNDED",
+      entity: "transaction",
+      entityId: transactionId,
+    });
+    await notifyUser(txn.userId, "Purchase failed — refunded", `We couldn't complete this purchase. ${formatNaira(txn.amountKobo)} has been refunded to your wallet.`, { transactionId }).catch(() => {});
+    return { outcome: "FAILED_REFUNDED", message: status.providerMessage, refundedKobo: txn.amountKobo };
+  }
+
+  // Inconclusive: provider says pending / unknown, or has no record of the reference.
+  const notFound = notFoundByHttp || looksLikeNotFound({ state: status?.state, message: status?.providerMessage });
+  const message = notFound ? "The provider has no record of this reference." : (status?.providerMessage ?? "The provider is still processing this.");
+
+  await db.insert(transactionEvents).values({
+    transactionId,
+    eventType: "REQUERIED",
+    fromStatus: "PENDING_RECONCILIATION",
+    toStatus: "PENDING_RECONCILIATION",
+    actor,
+    metadata: { state: status?.state ?? "NOT_FOUND", providerMessage: message, notFound },
+  });
+
+  const escalated = await escalateIfNeeded(txn, message);
+  return notFound ? { outcome: "NOT_FOUND", message, escalated } : { outcome: "STILL_PENDING", message, escalated };
+}
+
+/** Raises ONE risk event per stuck transaction once it has been inconclusive too many times. */
+async function escalateIfNeeded(txn: { id: string; userId: string; amountKobo: number }, lastMessage: string): Promise<boolean> {
+  const [counts] = await db
+    .select({
+      inconclusive: sql<number>`count(*) filter (where ${transactionEvents.eventType} = 'REQUERIED' and ${transactionEvents.toStatus} = 'PENDING_RECONCILIATION')::int`,
+      escalated: sql<number>`count(*) filter (where ${transactionEvents.eventType} = 'ESCALATED')::int`,
+    })
+    .from(transactionEvents)
+    .where(eq(transactionEvents.transactionId, txn.id));
+
+  if (!shouldEscalate(counts?.inconclusive ?? 0, (counts?.escalated ?? 0) > 0)) return false;
+
+  await db.insert(transactionEvents).values({
+    transactionId: txn.id,
+    eventType: "ESCALATED",
+    fromStatus: "PENDING_RECONCILIATION",
+    toStatus: "PENDING_RECONCILIATION",
+    actor: "SYSTEM",
+    metadata: { requeries: counts?.inconclusive, lastMessage },
+  });
+  await db.insert(riskEvents).values({
+    userId: txn.userId,
+    eventType: "STUCK_TRANSACTION",
+    severity: "MEDIUM",
+    details: { transactionId: txn.id, amountKobo: txn.amountKobo, requeries: counts?.inconclusive, lastMessage },
+  });
+  return true;
+}

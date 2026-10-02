@@ -8,11 +8,16 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNaira } from "@/lib/wallet/money";
 import { UserActions } from "@/components/admin/UserActions";
+import { WalletAdjustForm } from "@/components/admin/WalletAdjustForm";
+import { requirePageSession } from "@/lib/auth/require-page-session";
+import { userHasPlatformPermission } from "@/lib/auth/rbac";
 import { Avatar, LinkRow, RowGroup, SectionTitle, formatDateTime } from "@/components/admin/ui";
 
 export default async function AdminUserDetailPage({ params }: { params: { id: string } }) {
+  const session = await requirePageSession("/admin-login");
   const user = await db.query.users.findFirst({ where: eq(users.id, params.id) });
   if (!user) notFound();
+  const canAdjust = await userHasPlatformPermission(session.user.id, "ADJUST_WALLETS");
 
   const [profile, wallet, recentTxns] = await Promise.all([
     db.query.profiles.findFirst({ where: eq(profiles.userId, params.id) }),
@@ -60,6 +65,10 @@ export default async function AdminUserDetailPage({ params }: { params: { id: st
           </div>
           <p className="font-display mt-1 text-[30px] font-bold tracking-tight">{formatNaira(wallet.balanceKobo)}</p>
         </div>
+      )}
+
+      {wallet && canAdjust && user.id !== session.user.id && (
+        <WalletAdjustForm ownerType="USER" ownerId={user.id} balanceKobo={wallet.balanceKobo} isFrozen={wallet.isFrozen} />
       )}
 
       <section>

@@ -1,17 +1,23 @@
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { BadgeCheck, KeyRound, Snowflake } from "lucide-react";
+import Link from "next/link";
+import { BadgeCheck, ChevronRight, KeyRound, Snowflake } from "lucide-react";
 import { db } from "@/lib/db";
 import { apiClients, businessMembers, businesses, users, wallets } from "@/lib/db/schema";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { formatNaira } from "@/lib/wallet/money";
 import { BusinessActions } from "@/components/admin/BusinessActions";
+import { WalletAdjustForm } from "@/components/admin/WalletAdjustForm";
+import { requirePageSession } from "@/lib/auth/require-page-session";
+import { userHasPlatformPermission } from "@/lib/auth/rbac";
 import { Avatar, Pill, Row, RowGroup, SectionTitle } from "@/components/admin/ui";
 
 export default async function AdminBusinessDetailPage({ params }: { params: { id: string } }) {
+  const session = await requirePageSession("/admin-login");
   const business = await db.query.businesses.findFirst({ where: eq(businesses.id, params.id) });
   if (!business) notFound();
+  const canAdjust = await userHasPlatformPermission(session.user.id, "ADJUST_WALLETS");
 
   const [wallet, members, clients] = await Promise.all([
     db.query.wallets.findFirst({ where: and(eq(wallets.ownerType, "BUSINESS"), eq(wallets.ownerId, params.id)) }),
@@ -58,6 +64,10 @@ export default async function AdminBusinessDetailPage({ params }: { params: { id
         </div>
       )}
 
+      {wallet && canAdjust && (
+        <WalletAdjustForm ownerType="BUSINESS" ownerId={business.id} balanceKobo={wallet.balanceKobo} isFrozen={wallet.isFrozen} />
+      )}
+
       <section>
         <SectionTitle>Account actions</SectionTitle>
         <BusinessActions businessId={business.id} isVerified={business.isVerified} walletFrozen={wallet?.isFrozen ?? false} />
@@ -88,11 +98,16 @@ export default async function AdminBusinessDetailPage({ params }: { params: { id
         ) : (
           <RowGroup>
             {clients.map((c) => (
-              <div key={c.id} className="flex items-center gap-3 px-4 py-3">
+              <Link
+                key={c.id}
+                href={`/admin/api-clients/${c.id}`}
+                className="tap-scale flex items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03]"
+              >
                 <KeyRound size={16} className="shrink-0 text-ink-faint" />
                 <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{c.name}</span>
-                <Pill tone={c.isActive ? "ok" : "danger"}>{c.isActive ? "Active" : "Inactive"}</Pill>
-              </div>
+                <Pill tone={c.isActive ? "ok" : "danger"}>{c.isActive ? "Active" : "Suspended"}</Pill>
+                <ChevronRight size={16} className="shrink-0 text-ink-faint" />
+              </Link>
             ))}
           </RowGroup>
         )}

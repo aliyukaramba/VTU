@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { platformSettings } from "@/lib/db/schema";
 import { TtlCache } from "@/lib/cache/ttl-cache";
 import { recordAuditLog } from "@/lib/security/audit";
+import { isProviderEnabledForService } from "@/lib/providers/availability";
 
 export const SERVICE_KEYS = ["DATA", "AIRTIME", "ELECTRICITY", "CABLE", "GIVEAWAY"] as const;
 export type ServiceKey = (typeof SERVICE_KEYS)[number];
@@ -157,6 +158,13 @@ export async function assertServiceAvailable(service: ServiceKey): Promise<void>
         ? `${label} is undergoing maintenance. Please try again shortly.`
         : `${label} is temporarily unavailable.`
     );
+  }
+
+  // Giveaways are checked against the service they actually buy (DATA or
+  // AIRTIME) by their own callers, so only the four purchasable services
+  // need the provider check here.
+  if (service !== "GIVEAWAY" && !(await isProviderEnabledForService(service))) {
+    throw new ServiceUnavailableError(service, `${service.toLowerCase()} is temporarily unavailable.`);
   }
 }
 

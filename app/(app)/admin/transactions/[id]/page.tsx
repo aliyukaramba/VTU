@@ -8,9 +8,14 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNaira } from "@/lib/wallet/money";
 import { RefundButton } from "@/components/admin/RefundButton";
+import { StuckTransactionPanel } from "@/components/admin/StuckTransactionPanel";
+import { requirePageSession } from "@/lib/auth/require-page-session";
+import { userHasPlatformPermission } from "@/lib/auth/rbac";
+import { hasRefundEntry } from "@/lib/transactions/refund-wallet";
 import { DetailList, Row, RowGroup, SectionTitle, formatDateTime } from "@/components/admin/ui";
 
 export default async function AdminTransactionDetailPage({ params }: { params: { id: string } }) {
+  const session = await requirePageSession("/admin-login");
   const txn = await db.query.transactions.findFirst({ where: eq(transactions.id, params.id) });
   if (!txn) notFound();
 
@@ -20,7 +25,16 @@ export default async function AdminTransactionDetailPage({ params }: { params: {
     db.select().from(providerTransactions).where(eq(providerTransactions.transactionId, params.id)),
   ]);
 
-  const canRefund = txn.status === "FAILED" || txn.status === "PENDING_RECONCILIATION";
+  const [canResolve, alreadyRefunded] = await Promise.all([
+    userHasPlatformPermission(session.user.id, "ISSUE_REFUNDS"),
+    hasRefundEntry(txn.id),
+  ]);
+  const isStuck = txn.status === "PENDING_RECONCILIATION";
+  const canRefund = canResolve && !alreadyRefunded && (txn.status === "FAILED" || isStuck);
+  const requeries = events.filter((e) => e.eventType === "REQUERIED" && e.toStatus === "PENDING_RECONCILIATION").length;
+  const escalated = events.some((e) => e.eventType === "ESCALATED");
+  const ageMs = Date.now() - new Date(txn.createdAt).getTime();
+  const ageLabel = ageMs >= 86_400_000 ? `${Math.floor(ageMs / 86_400_000)}d` : ageMs >= 3_600_000 ? `${Math.floor(ageMs / 3_600_000)}h` : `${Math.max(1, Math.floor(ageMs / 60_000))}m`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -49,7 +63,16 @@ export default async function AdminTransactionDetailPage({ params }: { params: {
         </div>
       </GlassCard>
 
+      {isStuck && (
+        <StuckTransactionPanel transactionId={txn.id} ageLabel={ageLabel} requeries={requeries} escalated={escalated} canResolve={canResolve} />
+      )}
+
       {canRefund && <RefundButton transactionId={txn.id} />}
+      {alreadyRefunded && (
+        <p className="rounded-tile bg-surface-strong px-3.5 py-2.5 text-[13px] text-ink-muted">
+          This transaction has already been refunded to the wallet it was charged to, so no further refund is possible.
+        </p>
+      )}
 
       <section>
         <SectionTitle>Timeline</SectionTitle>

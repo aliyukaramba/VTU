@@ -1,57 +1,50 @@
 import { NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
-import { db } from "@/lib/db";
-import { providers, providerHealthLogs } from "@/lib/db/schema";
-import { requireAdminSession, ForbiddenError } from "@/lib/auth/rbac";
-import { UnauthenticatedError } from "@/lib/auth/session";
+import { withAdminAuth } from "@/lib/auth/admin-route-helper";
+import { getProviderOverview, lastHealthCheckAt } from "@/lib/admin/providers";
+import { runProviderHealthChecks } from "@/lib/providers/health";
+import { recordAuditLog } from "@/lib/security/audit";
 
 export const dynamic = "force-dynamic";
 
+const COOLDOWN_MS = 30_000;
+
 /**
- * Spec §31: "Admin must be able to see: status, wallet balance,
- * success rate, average response time, failed/pending transactions,
- * provider cost." Reads the last logged health snapshot rather than
- * hitting the live provider on every dashboard load (see
- * the providers' healthCheck() in lib/providers/<name>/provider.ts for what populates these
- * rows — wire that into a cron once traffic justifies it).
+ * Spec §31: status, wallet balance, success rate, response time. Reads
+ * the last logged snapshot rather than probing the live provider on
+ * every dashboard load.
  */
-export async function GET(req: Request) {
-  try {
-    await requireAdminSession("MANAGE_PROVIDERS");
-  } catch (err) {
-    if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
-    if (err instanceof UnauthenticatedError) return NextResponse.json({ error: err.message }, { status: 401 });
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export const GET = withAdminAuth("MANAGE_PROVIDERS", async () => {
+  const data = (await getProviderOverview()).map((p) => ({
+    id: p.id,
+    name: p.name,
+    isPrimary: p.isPrimary,
+    isEnabled: p.isEnabled,
+    health: p.health,
+  }));
+  return NextResponse.json({ data });
+});
+
+/**
+ * "Check now": probes the live provider and records a fresh snapshot.
+ * A 30s cooldown stops a stuck button or an eager admin from hammering
+ * the provider's API (and burning its rate limit) with probes.
+ */
+export const POST = withAdminAuth("MANAGE_PROVIDERS", async (_req, session) => {
+  const last = await lastHealthCheckAt();
+  if (last && Date.now() - last.getTime() < COOLDOWN_MS) {
+    const wait = Math.ceil((COOLDOWN_MS - (Date.now() - last.getTime())) / 1000);
+    return NextResponse.json({ error: `Checked a moment ago. Try again in ${wait}s.` }, { status: 429 });
   }
 
-  const allProviders = await db.query.providers.findMany();
+  const results = await runProviderHealthChecks();
 
-  const withHealth = await Promise.all(
-    allProviders.map(async (p) => {
-      const [latest] = await db
-        .select()
-        .from(providerHealthLogs)
-        .where(eq(providerHealthLogs.providerId, p.id))
-        .orderBy(desc(providerHealthLogs.checkedAt))
-        .limit(1);
+  await recordAuditLog({
+    actor: `ADMIN:${session.user.id}`,
+    action: "PROVIDER_HEALTH_CHECK_RUN",
+    entity: "provider",
+    entityId: results.map((r) => r.provider).join(",") || "none",
+    metadata: { results },
+  });
 
-      return {
-        id: p.id,
-        name: p.name,
-        isPrimary: p.isPrimary,
-        isEnabled: p.isEnabled,
-        health: latest
-          ? {
-              status: latest.status,
-              walletBalanceKobo: latest.walletBalanceKobo,
-              successRateBps: latest.successRateBps,
-              avgResponseMs: latest.avgResponseMs,
-              checkedAt: latest.checkedAt,
-            }
-          : null,
-      };
-    })
-  );
-
-  return NextResponse.json({ data: withHealth });
-}
+  return NextResponse.json({ ok: true, results });
+});

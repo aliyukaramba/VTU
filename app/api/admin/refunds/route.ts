@@ -7,6 +7,7 @@ import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { creditWalletRefund } from "@/lib/wallet/service";
 import { ledgerReferenceForTransaction } from "@/lib/transactions/reference";
 import { DuplicateReferenceError } from "@/lib/wallet/errors";
+import { getDebitedWalletId, hasRefundEntry } from "@/lib/transactions/refund-wallet";
 import { recordAuditLog } from "@/lib/security/audit";
 
 const schema = z.object({
@@ -38,12 +39,21 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
     );
   }
 
+  // Automatic failure refunds, reconciliation refunds and admin refunds each use a
+  // different ledger reference, so only this check stops a customer being paid twice.
+  if (await hasRefundEntry(txn.id)) {
+    return NextResponse.json({ error: "This transaction has already been refunded" }, { status: 409 });
+  }
+
   const ownerType = txn.businessId ? "BUSINESS" : "USER";
   const ownerId = txn.businessId ?? txn.userId;
   const matchingWallet = await db.query.wallets.findFirst({
     where: and(eq(wallets.ownerType, ownerType), eq(wallets.ownerId, ownerId)),
   });
-  if (!matchingWallet) return NextResponse.json({ error: "Wallet not found for this transaction's owner" }, { status: 500 });
+  // Refund the wallet the purchase was actually debited from when we can tell.
+  const debitedWalletId = await getDebitedWalletId(txn.id);
+  const refundWalletId = debitedWalletId ?? matchingWallet?.id;
+  if (!refundWalletId) return NextResponse.json({ error: "Wallet not found for this transaction's owner" }, { status: 500 });
 
   const [refundRow] = await db
     .insert(refunds)
@@ -60,7 +70,7 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
 
   try {
     const ledgerResult = await creditWalletRefund({
-      walletId: matchingWallet.id,
+      walletId: refundWalletId,
       amountKobo: txn.amountKobo,
       reference: ledgerReferenceForTransaction(txn.id, "admin-refund"),
       description: `Manual admin refund: ${parsed.data.reason}`,

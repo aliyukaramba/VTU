@@ -99,7 +99,7 @@ A real gap from the last round: if a serverless invocation dies *between* debiti
 - **Single purchases** promote to `PENDING_RECONCILIATION` (we don't know if the provider was called, so let the normal reconciler requery it).
 - **Giveaway recipients** revert to `PENDING` instead (a fresh provider attempt reusing the same idempotency key is safer than reconciling an attempt that may never have happened).
 
-One honest residual gap: if the provider genuinely never received the original request, requerying it by `clientReference` may return "not found" rather than a clean FAILED, which the reconciler currently treats as `STILL_PENDING` — it would loop without resolving. Worth adding an explicit "not found after N reconciliation attempts → escalate to admin" path before real volume.
+Closed in Phase 5 of the admin work: if the provider has no record of the reference (or stays inconclusive), the reconciler counts each attempt and after 5 raises one `STUCK_TRANSACTION` risk event for an admin. From the transaction page an admin can requery the provider, refund, or mark it delivered after checking the provider's own records. Refunds are also now blocked when the transaction was already refunded by any path, and go back to the wallet that was actually debited.
 
 ### Provider scope — Amigo only
 

@@ -5,6 +5,7 @@ import { riskEvents } from "@/lib/db/schema";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import Link from "next/link";
 import { ResolveRiskEventButton } from "@/components/admin/ResolveRiskEventButton";
 import { EmptyState, formatDateTime } from "@/components/admin/ui";
 
@@ -33,6 +34,11 @@ export default async function AdminRiskPage() {
                   </div>
                   <StatusBadge status={e.severity} />
                 </div>
+                {typeof e.details?.transactionId === "string" && (
+                  <Link href={`/admin/transactions/${e.details.transactionId}`} className="mt-2 inline-block text-[13px] font-medium text-accent">
+                    View the transaction
+                  </Link>
+                )}
                 <div className="mt-3 border-t border-border pt-3">
                   <ResolveRiskEventButton riskEventId={e.id} />
                 </div>

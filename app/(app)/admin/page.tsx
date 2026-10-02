@@ -196,7 +196,7 @@ export default async function AdminOverviewPage() {
     canTxns && pendingRecon > 0 && (
       <AttentionRow
         key="r"
-        href="/admin/transactions"
+        href="/admin/transactions?status=PENDING_RECONCILIATION"
         label="Transactions to reconcile"
         detail="Provider outcome not confirmed yet"
         count={pendingRecon}
@@ -289,7 +289,15 @@ export default async function AdminOverviewPage() {
 
       {canProviders && providerHealth.length > 0 && (
         <section>
-          <SectionTitle>Providers</SectionTitle>
+          <SectionTitle
+            action={
+              <Link href="/admin/providers" className="text-[13px] font-medium text-accent">
+                Manage
+              </Link>
+            }
+          >
+            Providers
+          </SectionTitle>
           <GlassCard className="divide-y divide-border !p-0">
             {providerHealth.map((p) => {
               const status = p.latestHealth?.status;

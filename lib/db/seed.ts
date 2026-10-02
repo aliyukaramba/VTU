@@ -17,6 +17,8 @@ const PLATFORM_PERMISSIONS = [
   { key: "MANAGE_RISK", description: "Review and resolve fraud/risk events" },
   { key: "MANAGE_SETTINGS", description: "Edit platform-wide settings and maintenance mode" },
   { key: "MANAGE_WITHDRAWALS", description: "Review, pay out, or reject customer withdrawal requests" },
+  { key: "ADJUST_WALLETS", description: "Manually credit or debit a customer or business wallet" },
+  { key: "MANAGE_ADMINS", description: "Grant or revoke admin roles for other people" },
 ] as const;
 
 const PLATFORM_ROLES = [
