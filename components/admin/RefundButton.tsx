@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { ErrorText, TextField } from "./ui";
 
 export function RefundButton({ transactionId }: { transactionId: string }) {
   const router = useRouter();
@@ -33,16 +34,19 @@ export function RefundButton({ transactionId }: { transactionId: string }) {
   }
 
   return (
-    <GlassCard className="flex flex-col gap-3 border-accent/30">
-      <label className="text-[13px] text-ink-muted">Issue a manual refund</label>
-      <input
+    <GlassCard className="flex flex-col gap-3 border-danger/25">
+      <div>
+        <p className="text-[14px] font-semibold">Issue a manual refund</p>
+        <p className="text-[12px] text-ink-faint">Returns the amount to the customer&apos;s wallet.</p>
+      </div>
+      <TextField
+        aria-label="Refund reason"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (shown in the audit log)"
-        className="bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint"
       />
-      {error && <p className="text-[13px] text-danger">{error}</p>}
-      <Button variant="danger" onClick={handleRefund} disabled={loading}>
+      {error && <ErrorText>{error}</ErrorText>}
+      <Button variant="danger" fullWidth onClick={handleRefund} disabled={loading}>
         {loading ? "Processing…" : "Refund this transaction"}
       </Button>
     </GlassCard>

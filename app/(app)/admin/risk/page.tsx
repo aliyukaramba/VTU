@@ -1,10 +1,12 @@
 import { desc, isNull } from "drizzle-orm";
+import { ShieldCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { riskEvents } from "@/lib/db/schema";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ResolveRiskEventButton } from "@/components/admin/ResolveRiskEventButton";
+import { EmptyState, formatDateTime } from "@/components/admin/ui";
 
 export default async function AdminRiskPage() {
   const events = await db.select().from(riskEvents).where(isNull(riskEvents.resolvedAt)).orderBy(desc(riskEvents.createdAt)).limit(100);
@@ -14,21 +16,29 @@ export default async function AdminRiskPage() {
       <PageHeader title="Risk events" backHref="/admin" />
 
       {events.length === 0 ? (
-        <GlassCard className="text-center text-[14px] text-ink-muted">No unresolved risk events.</GlassCard>
+        <EmptyState icon={ShieldCheck} title="All clear" hint="There are no unresolved risk events." />
       ) : (
-        <div className="flex flex-col gap-2">
-          {events.map((e) => (
-            <GlassCard key={e.id}>
-              <div className="flex items-center justify-between">
-                <p className="text-[13px] font-medium">{e.eventType}</p>
-                <StatusBadge status={e.severity} />
-              </div>
-              <p className="mt-1 text-[11px] text-ink-faint">
-                {e.userId ?? e.apiClientId} · {new Date(e.createdAt).toLocaleString("en-NG")}
-              </p>
-              <ResolveRiskEventButton riskEventId={e.id} />
-            </GlassCard>
-          ))}
+        <div className="flex flex-col gap-3">
+          <p className="-mt-3 text-[13px] text-ink-muted">{events.length} unresolved</p>
+          {events.map((e) => {
+            const hot = e.severity === "HIGH" || e.severity === "CRITICAL";
+            return (
+              <GlassCard key={e.id} className={hot ? "border-danger/30" : ""}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-semibold">{e.eventType}</p>
+                    <p className="mt-0.5 truncate text-[12px] text-ink-faint">
+                      {e.userId ?? e.apiClientId ?? "System"} · {formatDateTime(e.createdAt)}
+                    </p>
+                  </div>
+                  <StatusBadge status={e.severity} />
+                </div>
+                <div className="mt-3 border-t border-border pt-3">
+                  <ResolveRiskEventButton riskEventId={e.id} />
+                </div>
+              </GlassCard>
+            );
+          })}
         </div>
       )}
     </div>

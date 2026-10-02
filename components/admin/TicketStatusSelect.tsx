@@ -2,8 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SelectField } from "./ui";
 
-const STATUSES = ["OPEN", "IN_PROGRESS", "AWAITING_CUSTOMER", "RESOLVED", "CLOSED"] as const;
+const STATUSES = [
+  ["OPEN", "Open"],
+  ["IN_PROGRESS", "In progress"],
+  ["AWAITING_CUSTOMER", "Awaiting customer"],
+  ["RESOLVED", "Resolved"],
+  ["CLOSED", "Closed"],
+] as const;
 
 export function TicketStatusSelect({ ticketId, status }: { ticketId: string; status: string }) {
   const router = useRouter();
@@ -21,17 +28,18 @@ export function TicketStatusSelect({ ticketId, status }: { ticketId: string; sta
   }
 
   return (
-    <select
+    <SelectField
+      aria-label="Ticket status"
       value={status}
       disabled={loading}
       onChange={(e) => handleChange(e.target.value)}
-      className="appearance-none rounded-pill border border-border-strong bg-transparent px-3 py-1.5 text-[13px] text-ink outline-none"
+      className="!w-auto !rounded-pill !py-2 !text-[13px] font-medium"
     >
-      {STATUSES.map((s) => (
-        <option key={s} value={s} className="bg-bg-elevated">
-          {s}
+      {STATUSES.map(([value, label]) => (
+        <option key={value} value={value}>
+          {label}
         </option>
       ))}
-    </select>
+    </SelectField>
   );
 }

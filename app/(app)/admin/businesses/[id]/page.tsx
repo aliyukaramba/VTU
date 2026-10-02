@@ -1,11 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { BadgeCheck, KeyRound, Snowflake } from "lucide-react";
 import { db } from "@/lib/db";
 import { apiClients, businessMembers, businesses, users, wallets } from "@/lib/db/schema";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { formatNaira } from "@/lib/wallet/money";
 import { BusinessActions } from "@/components/admin/BusinessActions";
+import { Avatar, Pill, Row, RowGroup, SectionTitle } from "@/components/admin/ui";
 
 export default async function AdminBusinessDetailPage({ params }: { params: { id: string } }) {
   const business = await db.query.businesses.findFirst({ where: eq(businesses.id, params.id) });
@@ -26,46 +28,74 @@ export default async function AdminBusinessDetailPage({ params }: { params: { id
       <PageHeader title={business.name} backHref="/admin/businesses" />
 
       <GlassCard>
-        <div className="flex items-center justify-between">
-          <p className="text-[14px] font-medium">{business.name}</p>
-          {business.isVerified && <span className="text-[11px] text-emerald">Verified</span>}
-        </div>
-        <p className="mt-1 text-[13px] text-ink-faint">{business.supportEmail ?? "No support email"}</p>
-        {wallet && (
-          <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-[14px]">
-            <span>Wallet balance</span>
-            <span className="flex items-center gap-2">
-              {formatNaira(wallet.balanceKobo)}
-              {wallet.isFrozen && <span className="text-danger">(frozen)</span>}
-            </span>
+        <div className="flex items-center gap-4">
+          <Avatar name={business.name} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold">{business.name}</p>
+            <p className="truncate text-[13px] text-ink-faint">{business.supportEmail ?? "No support email"}</p>
           </div>
-        )}
+          {business.isVerified ? (
+            <span className="inline-flex items-center gap-1 rounded-pill bg-emerald-soft px-2.5 py-1 text-[11px] font-semibold text-emerald">
+              <BadgeCheck size={13} /> Verified
+            </span>
+          ) : (
+            <Pill tone="muted">Unverified</Pill>
+          )}
+        </div>
       </GlassCard>
 
-      <BusinessActions businessId={business.id} isVerified={business.isVerified} walletFrozen={wallet?.isFrozen ?? false} />
+      {wallet && (
+        <div className="rounded-card bg-gradient-to-br from-[#123f78] to-[#16bac6] p-5 text-white shadow-float">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] text-white/80">Wallet balance</p>
+            {wallet.isFrozen && (
+              <span className="inline-flex items-center gap-1 rounded-pill bg-white/20 px-2.5 py-1 text-[11px] font-semibold">
+                <Snowflake size={12} /> Frozen
+              </span>
+            )}
+          </div>
+          <p className="font-display mt-1 text-[30px] font-bold tracking-tight">{formatNaira(wallet.balanceKobo)}</p>
+        </div>
+      )}
 
       <section>
-        <h2 className="font-display mb-2 text-[14px] font-semibold">Team ({members.length})</h2>
-        <div className="flex flex-col gap-2">
-          {members.map((m) => (
-            <GlassCard key={m.email} className="flex items-center justify-between py-3 text-[13px]">
-              <span>{m.email}</span>
-              <span className="text-ink-faint">{m.role}{!m.acceptedAt && " · pending"}</span>
-            </GlassCard>
-          ))}
-        </div>
+        <SectionTitle>Account actions</SectionTitle>
+        <BusinessActions businessId={business.id} isVerified={business.isVerified} walletFrozen={wallet?.isFrozen ?? false} />
       </section>
 
       <section>
-        <h2 className="font-display mb-2 text-[14px] font-semibold">API clients ({clients.length})</h2>
-        <div className="flex flex-col gap-2">
-          {clients.map((c) => (
-            <GlassCard key={c.id} className="flex items-center justify-between py-3 text-[13px]">
-              <span>{c.name}</span>
-              <span className={c.isActive ? "text-emerald" : "text-danger"}>{c.isActive ? "Active" : "Inactive"}</span>
-            </GlassCard>
-          ))}
-        </div>
+        <SectionTitle>Team ({members.length})</SectionTitle>
+        {members.length === 0 ? (
+          <p className="text-[13px] text-ink-muted">No team members.</p>
+        ) : (
+          <RowGroup>
+            {members.map((m) => (
+              <Row
+                key={m.email}
+                title={m.email}
+                subtitle={m.role}
+                right={!m.acceptedAt ? <Pill tone="warn">Invite pending</Pill> : undefined}
+              />
+            ))}
+          </RowGroup>
+        )}
+      </section>
+
+      <section>
+        <SectionTitle>API clients ({clients.length})</SectionTitle>
+        {clients.length === 0 ? (
+          <p className="text-[13px] text-ink-muted">No API clients.</p>
+        ) : (
+          <RowGroup>
+            {clients.map((c) => (
+              <div key={c.id} className="flex items-center gap-3 px-4 py-3">
+                <KeyRound size={16} className="shrink-0 text-ink-faint" />
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{c.name}</span>
+                <Pill tone={c.isActive ? "ok" : "danger"}>{c.isActive ? "Active" : "Inactive"}</Pill>
+              </div>
+            ))}
+          </RowGroup>
+        )}
       </section>
     </div>
   );

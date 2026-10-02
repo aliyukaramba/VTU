@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { BadgeCheck, Search } from "lucide-react";
+import { Avatar, EmptyState, RowGroup, SearchInput } from "./ui";
 
 interface BusinessRow {
   id: string;
@@ -27,21 +28,29 @@ export function BusinessSearch() {
     setLoading(false);
   }
 
+  const searched = q.trim().length >= 2;
+
   return (
-    <div className="flex flex-col gap-3">
-      <input
-        value={q}
-        onChange={(e) => search(e.target.value)}
-        placeholder="Search businesses by name"
-        className="glass-card px-4 py-3 text-[15px] text-ink outline-none placeholder:text-ink-faint"
-      />
+    <div className="flex flex-col gap-4">
+      <SearchInput icon={Search} value={q} onChange={(e) => search(e.target.value)} placeholder="Search businesses by name" aria-label="Search businesses" autoComplete="off" />
       {loading && <p className="text-[13px] text-ink-muted">Searching…</p>}
-      {results.map((b) => (
-        <Link key={b.id} href={`/admin/businesses/${b.id}`} className="tap-scale glass-card flex items-center justify-between px-4 py-3.5">
-          <span className="text-[14px] font-medium">{b.name}</span>
-          {b.isVerified && <span className="text-[11px] text-emerald">Verified</span>}
-        </Link>
-      ))}
+      {!searched && !loading && <EmptyState icon={Search} title="Find a business" hint="Type at least 2 characters of the business name." />}
+      {searched && !loading && results.length === 0 && <EmptyState icon={Search} title="No businesses found" hint="Check the spelling or try a different search." />}
+      {results.length > 0 && (
+        <RowGroup>
+          {results.map((b) => (
+            <Link key={b.id} href={`/admin/businesses/${b.id}`} className="tap-scale flex items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03]">
+              <Avatar name={b.name} className="!h-10 !w-10 !text-[13px]" />
+              <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{b.name}</span>
+              {b.isVerified && (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-emerald-soft px-2.5 py-1 text-[11px] font-semibold text-emerald">
+                  <BadgeCheck size={13} /> Verified
+                </span>
+              )}
+            </Link>
+          ))}
+        </RowGroup>
+      )}
     </div>
   );
 }

@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { Construction } from "lucide-react";
+import { ErrorText, SectionTitle, SelectField, Toggle } from "./ui";
+import { IconTile } from "@/components/ui/IconTile";
 import type { PlatformSettings, ServiceAvailability } from "@/lib/settings/service";
 
 const SERVICES = ["DATA", "AIRTIME", "ELECTRICITY", "CABLE", "GIVEAWAY"] as const;
@@ -44,79 +47,101 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
     setMessage({ ok: true, text: "Saved. Changes take effect within about 15 seconds." });
   }
 
+  const stateLabel = (st: ServiceAvailability) => st.charAt(0) + st.slice(1).toLowerCase();
+
   return (
-    <div className="flex flex-col gap-5">
-      <GlassCard className={s.maintenance.enabled ? "border-danger/50" : ""}>
-        <label className="flex items-center justify-between text-[14px] font-medium">
-          Maintenance mode
-          <input
-            type="checkbox"
+    <div className="flex flex-col gap-6">
+      <GlassCard className={s.maintenance.enabled ? "border-danger/40" : ""}>
+        <div className="flex items-center gap-3">
+          <IconTile icon={Construction} tone={s.maintenance.enabled ? "rose" : "amber"} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold">Maintenance mode</p>
+            <p className="text-[12px] text-ink-faint">{s.maintenance.enabled ? "Purchases are paused right now" : "Everything is running normally"}</p>
+          </div>
+          <Toggle
+            label="Maintenance mode"
             checked={s.maintenance.enabled}
-            onChange={(e) => setS({ ...s, maintenance: { ...s.maintenance, enabled: e.target.checked } })}
+            onChange={(v) => setS({ ...s, maintenance: { ...s.maintenance, enabled: v } })}
           />
-        </label>
-        <p className="mt-1 text-[12px] text-ink-faint">
+        </div>
+        <p className="mt-3 text-[12px] text-ink-muted">
           Pauses every purchase and Giveaway. Wallet, history, receipts and support keep working.
         </p>
-        <input
-          value={s.maintenance.message}
-          maxLength={280}
-          onChange={(e) => setS({ ...s, maintenance: { ...s.maintenance, message: e.target.value } })}
-          className="mt-3 w-full border-t border-border bg-transparent pt-3 text-[13px] text-ink outline-none"
-        />
-      </GlassCard>
-
-      <GlassCard className="flex flex-col gap-3">
-        <p className="text-[13px] text-ink-muted">Service availability</p>
-        {SERVICES.map((svc) => (
-          <div key={svc} className="flex items-center justify-between text-[14px]">
-            <span>{svc.charAt(0) + svc.slice(1).toLowerCase()}</span>
-            <select
-              value={s.services[svc]}
-              onChange={(e) => setS({ ...s, services: { ...s.services, [svc]: e.target.value as ServiceAvailability } })}
-              className="appearance-none rounded-pill border border-border-strong bg-transparent px-3 py-1 text-[13px] outline-none"
-            >
-              {STATES.map((st) => (
-                <option key={st} value={st} className="bg-bg-elevated">
-                  {st}
-                </option>
-              ))}
-            </select>
-          </div>
-        ))}
-      </GlassCard>
-
-      <GlassCard className="flex flex-col gap-3">
-        <p className="text-[13px] text-ink-muted">Limits</p>
-        {LIMIT_FIELDS.map(([key, label, money]) => (
-          <label key={key} className="flex items-center justify-between gap-3 text-[13px]">
-            <span className="text-ink-muted">{label}</span>
-            <input
-              type="number"
-              value={money ? s.limits[key] / 100 : s.limits[key]}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                setS({ ...s, limits: { ...s.limits, [key]: money ? Math.round(n * 100) : Math.round(n) } });
-              }}
-              className="w-32 rounded-pill border border-border-strong bg-transparent px-3 py-1 text-right outline-none"
-            />
-          </label>
-        ))}
-        <label className="flex items-center justify-between border-t border-border pt-3 text-[14px] font-medium">
-          Allow withdrawals
+        <label className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3">
+          <span className="text-[12px] font-medium text-ink-muted">Message shown to customers</span>
           <input
-            type="checkbox"
-            checked={s.limits.withdrawalsEnabled}
-            onChange={(e) => setS({ ...s, limits: { ...s.limits, withdrawalsEnabled: e.target.checked } })}
+            value={s.maintenance.message}
+            maxLength={280}
+            onChange={(e) => setS({ ...s, maintenance: { ...s.maintenance, message: e.target.value } })}
+            className="w-full rounded-tile border border-border-strong bg-surface-strong/60 px-3.5 py-2.5 text-[14px] text-ink outline-none focus:border-[#16bac6] focus:ring-2 focus:ring-[#16bac6]/30"
           />
         </label>
-        <p className="text-[12px] text-ink-faint">
+      </GlassCard>
+
+      <section>
+        <SectionTitle>Service availability</SectionTitle>
+        <GlassCard className="divide-y divide-border !p-0">
+          {SERVICES.map((svc) => (
+            <div key={svc} className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="text-[14px] font-medium">{svc.charAt(0) + svc.slice(1).toLowerCase()}</span>
+              <SelectField
+                aria-label={`${svc} availability`}
+                value={s.services[svc]}
+                onChange={(e) => setS({ ...s, services: { ...s.services, [svc]: e.target.value as ServiceAvailability } })}
+                className="!w-auto !rounded-pill !py-1.5 !text-[13px] font-medium"
+              >
+                {STATES.map((st) => (
+                  <option key={st} value={st}>
+                    {stateLabel(st)}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          ))}
+        </GlassCard>
+      </section>
+
+      <section>
+        <SectionTitle>Limits</SectionTitle>
+        <GlassCard className="divide-y divide-border !p-0">
+          {LIMIT_FIELDS.map(([key, label, money]) => (
+            <label key={key} className="flex items-center justify-between gap-4 px-4 py-3">
+              <span className="text-[13px] text-ink-muted">{label}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                value={money ? s.limits[key] / 100 : s.limits[key]}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setS({ ...s, limits: { ...s.limits, [key]: money ? Math.round(n * 100) : Math.round(n) } });
+                }}
+                className="w-28 shrink-0 rounded-tile border border-border-strong bg-surface-strong/60 px-3 py-2 text-right text-[14px] font-semibold outline-none focus:border-[#16bac6] focus:ring-2 focus:ring-[#16bac6]/30"
+              />
+            </label>
+          ))}
+        </GlassCard>
+      </section>
+
+      <GlassCard>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[14px] font-semibold">Allow withdrawals</p>
+          <Toggle
+            label="Allow withdrawals"
+            checked={s.limits.withdrawalsEnabled}
+            onChange={(v) => setS({ ...s, limits: { ...s.limits, withdrawalsEnabled: v } })}
+          />
+        </div>
+        <p className="mt-2 text-[12px] text-ink-muted">
           Off by default. Enabling cash-out is a compliance decision (KYC/AML/licensing) — confirm before turning it on.
         </p>
       </GlassCard>
 
-      {message && <p className={`text-[13px] ${message.ok ? "text-emerald" : "text-danger"}`}>{message.text}</p>}
-      <Button onClick={save} disabled={saving}>
+      {message && (message.ok ? (
+        <p role="status" className="rounded-tile bg-emerald-soft px-3 py-2 text-[13px] text-emerald">{message.text}</p>
+      ) : (
+        <ErrorText>{message.text}</ErrorText>
+      ))}
+      <Button onClick={save} disabled={saving} fullWidth>
         {saving ? "Saving…" : "Save settings"}
       </Button>
     </div>

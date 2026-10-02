@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { ErrorText, TextField } from "./ui";
 
 export function UserActions({ userId, status, walletFrozen }: { userId: string; status: string; walletFrozen: boolean }) {
   const router = useRouter();
@@ -29,25 +30,27 @@ export function UserActions({ userId, status, walletFrozen }: { userId: string; 
 
   return (
     <GlassCard className="flex flex-col gap-3">
-      <input
+      <TextField
+        aria-label="Reason"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (recorded in the audit log)"
-        className="bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint"
+        hint="Required for every action."
       />
-      {error && <p className="text-[13px] text-danger">{error}</p>}
-      <div className="flex flex-wrap gap-2">
+      {error && <ErrorText>{error}</ErrorText>}
+      <div className="grid gap-2 sm:grid-cols-2">
         {status === "ACTIVE" ? (
-          <Button variant="danger" onClick={() => apply({ status: "SUSPENDED" })} disabled={loading}>
+          <Button variant="danger" fullWidth onClick={() => apply({ status: "SUSPENDED" })} disabled={loading}>
             Suspend account
           </Button>
         ) : (
-          <Button variant="secondary" onClick={() => apply({ status: "ACTIVE" })} disabled={loading}>
+          <Button variant="secondary" fullWidth onClick={() => apply({ status: "ACTIVE" })} disabled={loading}>
             Reinstate account
           </Button>
         )}
         <Button
           variant={walletFrozen ? "secondary" : "danger"}
+          fullWidth
           onClick={() => apply({ walletFrozen: !walletFrozen })}
           disabled={loading}
         >

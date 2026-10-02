@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { supportTickets, supportTicketMessages, transactions, users } from "@/lib/db/schema";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -9,6 +8,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNaira } from "@/lib/wallet/money";
 import { TicketThread } from "@/components/support/TicketThread";
 import { TicketStatusSelect } from "@/components/admin/TicketStatusSelect";
+import { Avatar, LinkRow, RowGroup, SectionTitle, formatDateTime } from "@/components/admin/ui";
 
 export default async function AdminTicketDetailPage({ params }: { params: { id: string } }) {
   const ticket = await db.query.supportTickets.findFirst({ where: eq(supportTickets.id, params.id) });
@@ -24,30 +24,48 @@ export default async function AdminTicketDetailPage({ params }: { params: { id: 
     <div className="flex flex-col gap-6">
       <PageHeader title={ticket.subject} backHref="/admin/support" />
 
-      <GlassCard className="flex items-center justify-between">
-        <div>
-          <p className="text-[13px] text-ink-muted">Customer</p>
-          <p className="text-[14px] font-medium">{customer?.email}</p>
+      <GlassCard>
+        <div className="flex items-center gap-3">
+          <Avatar name={customer?.email ?? "?"} className="!h-11 !w-11 !text-[13px]" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] text-ink-faint">Customer</p>
+            <p className="truncate text-[14px] font-semibold">{customer?.email ?? "Unknown"}</p>
+          </div>
         </div>
-        <TicketStatusSelect ticketId={ticket.id} status={ticket.status} />
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4">
+          <div>
+            <p className="text-[12px] text-ink-faint">Opened {formatDateTime(ticket.createdAt)}</p>
+            <div className="mt-1.5">
+              <StatusBadge status={ticket.status} />
+            </div>
+          </div>
+          <TicketStatusSelect ticketId={ticket.id} status={ticket.status} />
+        </div>
       </GlassCard>
 
       {transaction && (
-        <Link href={`/admin/transactions/${transaction.id}`} className="tap-scale glass-card flex items-center justify-between px-4 py-3.5">
-          <div>
-            <p className="text-[13px] font-medium">{transaction.service ?? transaction.type}</p>
-            <p className="text-[11px] text-ink-faint">{formatNaira(transaction.amountKobo)}</p>
-          </div>
-          <StatusBadge status={transaction.status} />
-        </Link>
+        <section>
+          <SectionTitle>Related transaction</SectionTitle>
+          <RowGroup>
+            <LinkRow
+              href={`/admin/transactions/${transaction.id}`}
+              title={transaction.service ?? transaction.type}
+              subtitle={formatNaira(transaction.amountKobo)}
+              right={<StatusBadge status={transaction.status} />}
+            />
+          </RowGroup>
+        </section>
       )}
 
-      <TicketThread
-        apiBase={`/api/admin/support/${ticket.id}`}
-        initialMessages={messages.map((m) => ({ id: m.id, authorType: m.authorType, body: m.body, createdAt: m.createdAt.toISOString() }))}
-        currentUserType="ADMIN"
-        disabled={ticket.status === "CLOSED"}
-      />
+      <section>
+        <SectionTitle>Conversation</SectionTitle>
+        <TicketThread
+          apiBase={`/api/admin/support/${ticket.id}`}
+          initialMessages={messages.map((m) => ({ id: m.id, authorType: m.authorType, body: m.body, createdAt: m.createdAt.toISOString() }))}
+          currentUserType="ADMIN"
+          disabled={ticket.status === "CLOSED"}
+        />
+      </section>
     </div>
   );
 }

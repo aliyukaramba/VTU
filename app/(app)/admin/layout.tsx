@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { getPlatformPermissionKeys } from "@/lib/auth/rbac";
+import { AdminTabs } from "@/components/admin/AdminTabs";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await requirePageSession("/admin-login");
@@ -10,5 +11,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // section exists at this path.
   if (permissions.length === 0) notFound();
 
-  return <>{children}</>;
+  return (
+    <>
+      <AdminTabs permissions={permissions} />
+      {children}
+    </>
+  );
 }

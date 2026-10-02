@@ -5,13 +5,13 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
   return (
     <div className="mx-auto min-h-screen max-w-[960px] px-6">
       <header className="flex items-center justify-between py-6">
-        <Link href="/" aria-label="Home" className="flex items-center">
-          <Image src="/brand/logo.svg" alt="Your brand logo" width={180} height={50} priority className="h-auto w-[180px] max-w-full" />
+        <Link href="/" aria-label="Home" className="flex shrink-0 items-center">
+          <Image src="/brand/logo.svg" alt="Logo" width={180} height={50} priority className="h-auto w-[130px] sm:w-[180px]" />
         </Link>
-        <nav className="flex items-center gap-5 text-[14px] text-ink-muted">
-          <Link href="/services">Services</Link>
-          <Link href="/pricing">Pricing</Link>
-          <Link href="/about">About</Link>
+        <nav className="flex items-center gap-3 text-[14px] text-ink-muted sm:gap-5">
+          <Link href="/services" className="hidden sm:inline">Services</Link>
+          <Link href="/pricing" className="hidden sm:inline">Pricing</Link>
+          <Link href="/about" className="hidden sm:inline">About</Link>
           <Link href="/login" className="rounded-pill bg-accent px-4 py-2 font-semibold text-white">
             Sign in
           </Link>

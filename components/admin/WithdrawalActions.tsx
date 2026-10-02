@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { ErrorText, TextField } from "./ui";
 
 export function WithdrawalActions({ withdrawalId }: { withdrawalId: string }) {
   const router = useRouter();
@@ -36,11 +38,13 @@ export function WithdrawalActions({ withdrawalId }: { withdrawalId: string }) {
 
   if (mode === "idle") {
     return (
-      <div className="mt-3 flex gap-2 border-t border-border pt-3">
-        <Button variant="secondary" onClick={() => setMode("pay")}>
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3">
+        <Button variant="primary" fullWidth className="!py-2.5 !text-[14px]" onClick={() => setMode("pay")}>
+          <Check size={16} />
           Mark paid
         </Button>
-        <Button variant="danger" onClick={() => setMode("reject")}>
+        <Button variant="danger" fullWidth className="!py-2.5 !text-[14px]" onClick={() => setMode("reject")}>
+          <X size={16} />
           Reject &amp; refund
         </Button>
       </div>
@@ -48,19 +52,20 @@ export function WithdrawalActions({ withdrawalId }: { withdrawalId: string }) {
   }
 
   return (
-    <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
-      <input
+    <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
+      <TextField
+        autoFocus
+        label={mode === "pay" ? "Bank transfer reference" : "Reason for rejecting"}
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder={mode === "pay" ? "Bank transfer reference" : "Reason for rejecting"}
-        className="bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-faint"
+        placeholder={mode === "pay" ? "e.g. the transfer reference from your bank" : "Tell the customer why"}
       />
-      {error && <p className="text-[12px] text-danger">{error}</p>}
-      <div className="flex gap-2">
-        <Button variant={mode === "pay" ? "primary" : "danger"} onClick={submit} disabled={loading}>
-          {loading ? "Processing…" : "Confirm"}
+      {error && <ErrorText>{error}</ErrorText>}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant={mode === "pay" ? "primary" : "danger"} fullWidth className="!py-2.5 !text-[14px]" onClick={submit} disabled={loading}>
+          {loading ? "Processing…" : mode === "pay" ? "Confirm payout" : "Confirm rejection"}
         </Button>
-        <Button variant="ghost" onClick={() => setMode("idle")}>
+        <Button variant="secondary" fullWidth className="!py-2.5 !text-[14px]" onClick={() => { setMode("idle"); setValue(""); setError(null); }}>
           Cancel
         </Button>
       </div>

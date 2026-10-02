@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 export function ResolveRiskEventButton({ riskEventId }: { riskEventId: string }) {
@@ -19,7 +20,8 @@ export function ResolveRiskEventButton({ riskEventId }: { riskEventId: string })
   }
 
   return (
-    <Button variant="secondary" className="mt-2" onClick={handleResolve} disabled={loading}>
+    <Button variant="secondary" fullWidth className="!py-2.5 !text-[14px]" onClick={handleResolve} disabled={loading}>
+      <Check size={16} />
       {loading ? "Resolving…" : "Mark resolved"}
     </Button>
   );

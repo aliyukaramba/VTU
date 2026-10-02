@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { ErrorText, TextField } from "./ui";
 
 export function BusinessActions({
   businessId,
@@ -37,18 +38,19 @@ export function BusinessActions({
 
   return (
     <GlassCard className="flex flex-col gap-3">
-      <input
+      <TextField
+        aria-label="Reason"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (recorded in the audit log)"
-        className="bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint"
+        hint="Required for every action."
       />
-      {error && <p className="text-[13px] text-danger">{error}</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => apply({ isVerified: !isVerified })} disabled={loading}>
+      {error && <ErrorText>{error}</ErrorText>}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button variant="secondary" fullWidth onClick={() => apply({ isVerified: !isVerified })} disabled={loading}>
           {isVerified ? "Remove verification" : "Verify business"}
         </Button>
-        <Button variant={walletFrozen ? "secondary" : "danger"} onClick={() => apply({ walletFrozen: !walletFrozen })} disabled={loading}>
+        <Button variant={walletFrozen ? "secondary" : "danger"} fullWidth onClick={() => apply({ walletFrozen: !walletFrozen })} disabled={loading}>
           {walletFrozen ? "Unfreeze wallet" : "Freeze wallet"}
         </Button>
       </div>

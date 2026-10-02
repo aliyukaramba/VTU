@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { clsx } from "clsx";
+import { Activity, ArrowDownToLine, Gift, Percent, RotateCcw, Users } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { SectionTitle, StatTile } from "./ui";
 import { formatNaira } from "@/lib/wallet/money";
 
 const RANGES = [
@@ -26,15 +28,6 @@ interface Analytics {
   apiRequests: number;
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <GlassCard>
-      <p className="text-[12px] text-ink-muted">{label}</p>
-      <p className="font-display mt-1 text-[20px] font-semibold">{value}</p>
-    </GlassCard>
-  );
-}
-
 export function AnalyticsDashboard() {
   const [range, setRange] = useState<(typeof RANGES)[number][0]>("7d");
   const [data, setData] = useState<Analytics | null>(null);
@@ -48,16 +41,22 @@ export function AnalyticsDashboard() {
       .finally(() => setLoading(false));
   }, [range]);
 
+  const maxStatus = Math.max(1, ...(data?.transactionsByStatus.map((x) => x.count) ?? [1]));
+  const maxType = Math.max(1, ...(data?.transactionsByType.map((x) => x.count) ?? [1]));
+  const statusBar = (status: string) =>
+    status === "SUCCESS" ? "bg-emerald" : status === "FAILED" || status === "CANCELLED" ? "bg-danger" : status === "REFUNDED" ? "bg-ink-faint" : "bg-warn";
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
+    <div className="flex flex-col gap-6">
+      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0">
         {RANGES.map(([key, label]) => (
           <button
             key={key}
             onClick={() => setRange(key)}
+            aria-pressed={range === key}
             className={clsx(
-              "tap-scale shrink-0 rounded-pill border px-3.5 py-1.5 text-[13px]",
-              range === key ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
+              "tap-scale shrink-0 rounded-pill px-4 py-2 text-[13px] font-semibold transition-colors",
+              range === key ? "bg-accent text-white shadow-card" : "bg-white text-ink-muted"
             )}
           >
             {label}
@@ -66,41 +65,93 @@ export function AnalyticsDashboard() {
       </div>
 
       {loading || !data ? (
-        <p className="text-[13px] text-ink-muted">Loading…</p>
+        <div className="flex flex-col gap-3" aria-busy="true">
+          <div className="grid grid-cols-2 gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-28 animate-pulse rounded-card bg-white/70" />
+            ))}
+          </div>
+          <div className="h-40 animate-pulse rounded-card bg-white/70" />
+        </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
-            <Stat label="Revenue" value={formatNaira(data.revenueKobo)} />
-            <Stat label="Gross profit" value={formatNaira(data.grossProfitKobo)} />
-            <Stat label="Provider cost" value={formatNaira(data.providerCostKobo)} />
-            <Stat label="Active users" value={String(data.activeUsers)} />
-            <Stat label="Wallet funding" value={`${formatNaira(data.walletFunding.totalKobo)} · ${data.walletFunding.count}`} />
-            <Stat label="Refunds" value={`${formatNaira(data.refunds.totalKobo)} · ${data.refunds.count}`} />
-            <Stat label="Giveaway volume" value={`${data.giveaways.count} sent · ${data.giveaways.recipients} recipients`} />
-            <Stat label="API requests" value={String(data.apiRequests)} />
+          <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#16bac6] p-6 text-white shadow-float">
+            <div aria-hidden="true" className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/15" />
+            <div aria-hidden="true" className="absolute -bottom-16 right-10 h-40 w-40 rounded-full bg-white/10" />
+            <p className="relative text-[13px] text-white/80">Revenue</p>
+            <p className="font-display relative mt-1 text-[34px] font-bold tracking-tight">{formatNaira(data.revenueKobo)}</p>
+            <div className="relative mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <p className="text-[11px] text-white/70">Gross profit</p>
+                <p className="font-display text-[16px] font-semibold">{formatNaira(data.grossProfitKobo)}</p>
+              </div>
+              <div>
+                <p className="text-[11px] text-white/70">Provider cost</p>
+                <p className="font-display text-[16px] font-semibold">{formatNaira(data.providerCostKobo)}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <StatTile label="Active users" value={String(data.activeUsers)} icon={Users} tone="blue" />
+            <StatTile
+              label="Wallet funding"
+              value={formatNaira(data.walletFunding.totalKobo)}
+              hint={`${data.walletFunding.count} top-ups`}
+              icon={ArrowDownToLine}
+              tone="mint"
+            />
+            <StatTile label="Refunds" value={formatNaira(data.refunds.totalKobo)} hint={`${data.refunds.count} processed`} icon={RotateCcw} tone="amber" />
+            <StatTile
+              label="Giveaways"
+              value={String(data.giveaways.count)}
+              hint={`${data.giveaways.recipients} recipients`}
+              icon={Gift}
+              tone="rose"
+            />
+            <StatTile label="API requests" value={String(data.apiRequests)} icon={Activity} tone="violet" />
+            <StatTile
+              label="Margin"
+              value={data.revenueKobo > 0 ? `${((data.grossProfitKobo / data.revenueKobo) * 100).toFixed(1)}%` : "—"}
+              hint="Profit ÷ revenue"
+              icon={Percent}
+              tone="sky"
+            />
           </div>
 
           <section>
-            <h2 className="font-display mb-2 text-[14px] font-semibold">By status</h2>
-            <GlassCard className="flex flex-col gap-2 text-[13px]">
+            <SectionTitle>By status</SectionTitle>
+            <GlassCard className="flex flex-col gap-3.5">
+              {data.transactionsByStatus.length === 0 && <p className="text-[13px] text-ink-muted">No transactions in this period.</p>}
               {data.transactionsByStatus.map((s) => (
-                <div key={s.status} className="flex justify-between">
-                  <span className="text-ink-muted">{s.status}</span>
-                  <span>{s.count}</span>
+                <div key={s.status}>
+                  <div className="flex justify-between text-[13px]">
+                    <span className="font-medium">{s.status.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}</span>
+                    <span className="font-display font-semibold">{s.count}</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-surface-strong">
+                    <div className={clsx("h-full rounded-pill", statusBar(s.status))} style={{ width: `${(s.count / maxStatus) * 100}%` }} />
+                  </div>
                 </div>
               ))}
             </GlassCard>
           </section>
 
           <section>
-            <h2 className="font-display mb-2 text-[14px] font-semibold">By type</h2>
-            <GlassCard className="flex flex-col gap-2 text-[13px]">
+            <SectionTitle>By type</SectionTitle>
+            <GlassCard className="flex flex-col gap-3.5">
+              {data.transactionsByType.length === 0 && <p className="text-[13px] text-ink-muted">No transactions in this period.</p>}
               {data.transactionsByType.map((t) => (
-                <div key={t.type} className="flex justify-between">
-                  <span className="text-ink-muted">{t.type}</span>
-                  <span>
-                    {t.count} · {formatNaira(t.amountKobo)}
-                  </span>
+                <div key={t.type}>
+                  <div className="flex justify-between gap-3 text-[13px]">
+                    <span className="font-medium">{t.type.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}</span>
+                    <span className="font-display font-semibold">
+                      {t.count} · {formatNaira(t.amountKobo)}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-surface-strong">
+                    <div className="h-full rounded-pill bg-accent" style={{ width: `${(t.count / maxType) * 100}%` }} />
+                  </div>
                 </div>
               ))}
             </GlassCard>

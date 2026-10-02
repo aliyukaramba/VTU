@@ -1,10 +1,11 @@
-import Link from "next/link";
 import { desc } from "drizzle-orm";
+import { ReceiptText } from "lucide-react";
 import { db } from "@/lib/db";
 import { transactions } from "@/lib/db/schema";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNaira } from "@/lib/wallet/money";
+import { EmptyState, LinkRow, RowGroup, formatDateTime } from "@/components/admin/ui";
 
 export default async function AdminTransactionsPage() {
   const rows = await db.select().from(transactions).orderBy(desc(transactions.createdAt)).limit(100);
@@ -13,22 +14,29 @@ export default async function AdminTransactionsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Transactions" backHref="/admin" />
 
-      <div className="flex flex-col gap-2">
-        {rows.map((t) => (
-          <Link key={t.id} href={`/admin/transactions/${t.id}`} className="tap-scale glass-card flex items-center justify-between px-4 py-3">
-            <div>
-              <p className="text-[13px] font-medium">{t.service ?? t.type}</p>
-              <p className="text-[11px] text-ink-faint">
-                {t.userId} · {new Date(t.createdAt).toLocaleString("en-NG", { dateStyle: "short", timeStyle: "short" })}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-[13px]">{formatNaira(t.amountKobo)}</p>
-              <StatusBadge status={t.status} />
-            </div>
-          </Link>
-        ))}
-      </div>
+      {rows.length === 0 ? (
+        <EmptyState icon={ReceiptText} title="No transactions yet" hint="Orders and wallet funding will show up here." />
+      ) : (
+        <>
+          <p className="-mt-3 text-[13px] text-ink-muted">Latest {rows.length} transactions</p>
+          <RowGroup>
+            {rows.map((t) => (
+              <LinkRow
+                key={t.id}
+                href={`/admin/transactions/${t.id}`}
+                title={t.service ?? t.type}
+                subtitle={`${formatDateTime(t.createdAt)} · ${t.userId}`}
+                right={
+                  <>
+                    <span className="font-display text-[14px] font-semibold">{formatNaira(t.amountKobo)}</span>
+                    <StatusBadge status={t.status} />
+                  </>
+                }
+              />
+            ))}
+          </RowGroup>
+        </>
+      )}
     </div>
   );
 }
