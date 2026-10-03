@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
-import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, type LucideIcon } from "lucide-react";
+import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, ShieldCheck, ChevronRight, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
-import { transactions, wallets, profiles } from "@/lib/db/schema";
+import { transactions, wallets, profiles, users } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { formatNaira } from "@/lib/wallet/money";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { IconTile, type TileTone } from "@/components/ui/IconTile";
 import { getUnavailableServices } from "@/lib/settings/service";
+import { Avatar } from "@/components/ui/Avatar";
 
 const QUICK_ACTIONS: { href: string; label: string; icon: typeof Wifi; tone: TileTone }[] = [
   { href: "/data", label: "Data", icon: Wifi, tone: "blue" },
@@ -39,7 +40,7 @@ function greeting(): string {
 export default async function DashboardPage() {
   const session = await requirePageSession();
 
-  const [unavailable, profile, wallet, recentTxns] = await Promise.all([
+  const [unavailable, profile, wallet, recentTxns, account] = await Promise.all([
     getUnavailableServices(),
     db.query.profiles.findFirst({ where: eq(profiles.userId, session.user.id) }),
     db.query.wallets.findFirst({ where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, session.user.id)) }),
@@ -49,13 +50,30 @@ export default async function DashboardPage() {
       .where(eq(transactions.userId, session.user.id))
       .orderBy(desc(transactions.createdAt))
       .limit(5),
+    db.query.users.findFirst({ where: eq(users.id, session.user.id) }),
   ]);
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="font-body text-[15px] text-ink-muted">
-        {greeting()}{profile?.firstName ? `, ${profile.firstName}` : ""}
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-body text-[15px] text-ink-muted">
+          {greeting()}{profile?.firstName ? `, ${profile.firstName}` : ""}
+        </p>
+        <Link href="/profile" aria-label="Your profile" className="tap-scale">
+          <Avatar name={`${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim() || session.user.email || "?"} className="!h-10 !w-10 !text-[13px]" />
+        </Link>
+      </div>
+
+      {account && !account.emailVerifiedAt && (
+        <Link href="/profile?verify=1#verify" className="tap-scale glass-card flex items-center gap-3 px-4 py-3">
+          <IconTile icon={ShieldCheck} tone="amber" size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold">Verify your email</p>
+            <p className="text-[12px] text-ink-faint">It takes a minute and keeps your account secure.</p>
+          </div>
+          <ChevronRight size={16} className="text-ink-faint" />
+        </Link>
+      )}
 
       {unavailable.length > 0 && (
         <GlassCard className="border-warn/40 py-3">

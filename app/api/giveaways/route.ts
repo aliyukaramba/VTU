@@ -11,6 +11,7 @@ import { checkRateLimit } from "@/lib/rate-limit/limiter";
 import { enforceVelocityLimits, VelocityLimitError } from "@/lib/risk/velocity";
 import { parseAndDedupeRecipients } from "@/lib/security/phone";
 import { verifyTransactionPin } from "@/lib/auth/pin";
+import { validationResponse } from "@/lib/http/validation";
 
 const createSchema = z.object({
   type: z.enum(["DATA"]),
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const rate = await checkRateLimit(`giveaway-create:${session.user.id}`, 5, 60);
@@ -39,17 +40,17 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
   if (parsed.data.type === "DATA" && !parsed.data.serviceProductId) {
-    return NextResponse.json({ error: "serviceProductId is required for a DATA Giveaway" }, { status: 422 });
+    return NextResponse.json({ error: "Choose a data plan for this Giveaway." }, { status: 422 });
   }
 
   const wallet = await db.query.wallets.findFirst({
     where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, session.user.id)),
   });
   if (!wallet) {
-    return NextResponse.json({ error: "Wallet not found" }, { status: 500 });
+    return NextResponse.json({ error: "We couldn't find your wallet. Please contact support so we can sort it out." }, { status: 500 });
   }
 
   try {
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
         }
         const validPin = await verifyTransactionPin(user.transactionPinHash, parsed.data.transactionPin);
         if (!validPin) {
-          return NextResponse.json({ error: "Incorrect transaction PIN" }, { status: 401 });
+          return NextResponse.json({ error: "That PIN isn't right. Please try again." }, { status: 401 });
         }
       }
     }
@@ -86,7 +87,7 @@ export async function POST(req: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     if (err instanceof InsufficientFundsError) {
-      return NextResponse.json({ error: "Insufficient wallet balance to cover this Giveaway" }, { status: 402 });
+      return NextResponse.json({ error: "Your wallet balance is too low for this Giveaway. Fund your wallet and try again." }, { status: 402 });
     }
     if (err instanceof VelocityLimitError) {
       return NextResponse.json({ error: err.message }, { status: 429 });
@@ -99,7 +100,7 @@ export async function POST(req: Request) {
     }
     console.error("[giveaway-create] failed", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not create Giveaway" },
+      { error: "We couldn't create this Giveaway just now. You have not been charged. Please try again in a moment." },
       { status: 500 }
     );
   }

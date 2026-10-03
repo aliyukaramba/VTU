@@ -6,6 +6,7 @@ import { providers } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
 import { invalidateProviderAvailability } from "@/lib/providers/availability";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ const schema = z.object({
 export const PATCH = withAdminAuth<{ id: string }>("MANAGE_PROVIDERS", async (req, session, { params }) => {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const provider = await db.query.providers.findFirst({ where: eq(providers.id, params.id) });

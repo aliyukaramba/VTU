@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 interface ImportResult {
   imported: number;
@@ -25,7 +26,7 @@ export function CsvImportForm({ groupId }: { groupId: string }) {
     setResult(null);
 
     const text = await file.text();
-    const res = await fetch(`/api/groups/${groupId}/import`, {
+    const res = await safeFetch(`/api/groups/${groupId}/import`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ csv: text }),
@@ -34,7 +35,7 @@ export function CsvImportForm({ groupId }: { groupId: string }) {
     setLoading(false);
 
     if (!res.ok) {
-      setError(data.error ?? "Couldn't import this file");
+      setError(friendlyError(res.status, data, "Couldn't import this file"));
       return;
     }
     setResult(data);

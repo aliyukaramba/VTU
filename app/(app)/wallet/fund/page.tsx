@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 const PRESETS = [1000, 2000, 5000, 10000];
 
@@ -21,7 +22,7 @@ export default function FundWalletPage() {
     setError(null);
 
     try {
-      const res = await fetch("/api/wallet/fund", {
+      const res = await safeFetch("/api/wallet/fund", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amountNaira: amount }),
@@ -29,7 +30,7 @@ export default function FundWalletPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error ?? "Couldn't start funding right now");
+        setError(friendlyError(res.status, data, "Couldn't start funding right now"));
         setLoading(false);
         return;
       }

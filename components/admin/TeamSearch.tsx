@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Avatar, EmptyState, RowGroup, SearchInput } from "./ui";
+import { safeFetch } from "@/lib/errors/client";
 
 interface Result {
   id: string;
@@ -32,7 +33,7 @@ export function TeamSearch() {
     setLoading(true);
     const mine = ++seq.current;
     timer.current = setTimeout(async () => {
-      const res = await fetch(`/api/admin/team/search?q=${encodeURIComponent(value.trim())}`);
+      const res = await safeFetch(`/api/admin/team/search?q=${encodeURIComponent(value.trim())}`);
       const data = await res.json().catch(() => ({}));
       if (mine !== seq.current) return; // a newer search superseded this one
       setResults(res.ok ? (data.data ?? []) : []);

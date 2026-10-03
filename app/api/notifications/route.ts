@@ -11,7 +11,7 @@ export async function GET() {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const rows = await db

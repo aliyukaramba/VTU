@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ChevronRight, Settings, LifeBuoy, Building2, Code2, Users, Bell, Star } from "lucide-react";
+import { ChevronRight, Settings, LifeBuoy, Building2, Code2, Users, Bell, Star, UserRound } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { IconTile, type TileTone } from "@/components/ui/IconTile";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
 const ITEMS: { href: string; label: string; icon: typeof Bell; tone: TileTone }[] = [
+  { href: "/profile", label: "Profile & verification", tone: "mint", icon: UserRound },
   { href: "/notifications", label: "Notifications", tone: "rose", icon: Bell },
   { href: "/groups", label: "Saved groups", tone: "violet", icon: Users },
   { href: "/favorites", label: "Favorites", tone: "amber", icon: Star },

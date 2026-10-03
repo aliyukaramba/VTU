@@ -7,6 +7,7 @@ import { Construction } from "lucide-react";
 import { ErrorText, SectionTitle, SelectField, Toggle } from "./ui";
 import { IconTile } from "@/components/ui/IconTile";
 import type { PlatformSettings, ServiceAvailability } from "@/lib/settings/service";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 const SERVICES = ["DATA", "AIRTIME", "ELECTRICITY", "CABLE", "GIVEAWAY"] as const;
 const STATES: ServiceAvailability[] = ["ACTIVE", "PAUSED", "MAINTENANCE"];
@@ -32,7 +33,7 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
   async function save() {
     setSaving(true);
     setMessage(null);
-    const res = await fetch("/api/admin/settings", {
+    const res = await safeFetch("/api/admin/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(s),
@@ -40,7 +41,7 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
     const data = await res.json();
     setSaving(false);
     if (!res.ok) {
-      setMessage({ ok: false, text: data.error ?? "Couldn't save" });
+      setMessage({ ok: false, text: friendlyError(res.status, data, "Couldn't save") });
       return;
     }
     setS(data);

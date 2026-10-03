@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 interface Message {
   id: string;
@@ -36,7 +37,7 @@ export function TicketThread({
     setLoading(true);
     setError(null);
 
-    const res = await fetch(`${apiBase}/messages`, {
+    const res = await safeFetch(`${apiBase}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body: reply }),
@@ -45,7 +46,7 @@ export function TicketThread({
     setLoading(false);
 
     if (!res.ok) {
-      setError(data.error ?? "Couldn't send this message");
+      setError(friendlyError(res.status, data, "Couldn't send this message"));
       return;
     }
     setMessages((prev) => [...prev, data]);

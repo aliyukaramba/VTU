@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { businessMembers, users } from "@/lib/db/schema";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function GET(_req: Request, { params }: { params: { businessId: str
     await requireBusinessPermission(session.user.id, params.businessId, BUSINESS_PERMISSIONS.MANAGE_TEAM);
   } catch (err) {
     if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const rows = await db
@@ -47,25 +48,25 @@ export async function POST(req: Request, { params }: { params: { businessId: str
     await requireBusinessPermission(session.user.id, params.businessId, BUSINESS_PERMISSIONS.MANAGE_TEAM);
   } catch (err) {
     if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const body = await req.json().catch(() => null);
   const parsed = inviteSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const invitee = await db.query.users.findFirst({ where: eq(users.email, parsed.data.email.trim().toLowerCase()) });
   if (!invitee) {
-    return NextResponse.json({ error: "No account exists with that email. They need to sign up first." }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find an account with that email. They need to sign up first." }, { status: 404 });
   }
 
   const existing = await db.query.businessMembers.findFirst({
     where: and(eq(businessMembers.businessId, params.businessId), eq(businessMembers.userId, invitee.id)),
   });
   if (existing) {
-    return NextResponse.json({ error: "This person is already on the team or has a pending invite" }, { status: 409 });
+    return NextResponse.json({ error: "That person is already on the team or has a pending invite." }, { status: 409 });
   }
 
   const [member] = await db

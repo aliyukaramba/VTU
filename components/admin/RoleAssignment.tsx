@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { ErrorText, Pill, TextField } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export interface RoleView {
   key: string;
@@ -46,19 +47,19 @@ export function RoleAssignment({
     setLoading(true);
     setError(null);
     const res = has
-      ? await fetch(`/api/admin/team/${userId}/roles/${roleKey}`, {
+      ? await safeFetch(`/api/admin/team/${userId}/roles/${roleKey}`, {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reason }),
         })
-      : await fetch(`/api/admin/team/${userId}/roles`, {
+      : await safeFetch(`/api/admin/team/${userId}/roles`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ roleKey, reason }),
         });
     const data = await res.json().catch(() => ({}));
     setLoading(false);
-    if (!res.ok) return setError(data.error ?? "Couldn't change this role.");
+    if (!res.ok) return setError(friendlyError(res.status, data, "Couldn't change this role."));
     close();
     router.refresh();
   }

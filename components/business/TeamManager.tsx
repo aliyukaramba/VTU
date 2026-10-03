@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 interface Member {
   id: string;
@@ -21,7 +22,7 @@ export function TeamManager({ businessId }: { businessId: string }) {
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/business/${businessId}/members`);
+    const res = await safeFetch(`/api/business/${businessId}/members`);
     if (res.ok) setMembers((await res.json()).data);
   }, [businessId]);
 
@@ -32,7 +33,7 @@ export function TeamManager({ businessId }: { businessId: string }) {
   async function handleInvite() {
     setLoading(true);
     setError(null);
-    const res = await fetch(`/api/business/${businessId}/members`, {
+    const res = await safeFetch(`/api/business/${businessId}/members`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, role }),
@@ -40,7 +41,7 @@ export function TeamManager({ businessId }: { businessId: string }) {
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setError(data.error ?? "Couldn't send this invite");
+      setError(friendlyError(res.status, data, "Couldn't send this invite"));
       return;
     }
     setEmail("");

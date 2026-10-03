@@ -9,6 +9,7 @@ import { ledgerReferenceForTransaction } from "@/lib/transactions/reference";
 import { DuplicateReferenceError } from "@/lib/wallet/errors";
 import { getDebitedWalletId, hasRefundEntry } from "@/lib/transactions/refund-wallet";
 import { recordAuditLog } from "@/lib/security/audit";
+import { validationResponse } from "@/lib/http/validation";
 
 const schema = z.object({
   transactionId: z.string().min(1),
@@ -26,7 +27,7 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const txn = await db.query.transactions.findFirst({ where: eq(transactions.id, parsed.data.transactionId) });

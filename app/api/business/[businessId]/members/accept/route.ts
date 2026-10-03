@@ -16,7 +16,7 @@ export async function POST(_req: Request, { params }: { params: { businessId: st
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const [updated] = await db
@@ -32,7 +32,7 @@ export async function POST(_req: Request, { params }: { params: { businessId: st
     .returning({ id: businessMembers.id });
 
   if (!updated) {
-    return NextResponse.json({ error: "No pending invitation found" }, { status: 404 });
+    return NextResponse.json({ error: "There's no pending invitation for you here." }, { status: 404 });
   }
 
   await recordAuditLog({

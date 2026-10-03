@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { businesses, businessMembers } from "@/lib/db/schema";
 import { getOrCreateWallet } from "@/lib/wallet/service";
 import { recordAuditLog } from "@/lib/security/audit";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function GET() {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const memberships = await db.query.businessMembers.findMany({
@@ -46,13 +47,13 @@ export async function POST(req: Request) {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const baseSlug = slugify(parsed.data.name) || "business";
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
     .insert(businesses)
     .values({ ownerUserId: session.user.id, name: parsed.data.name, slug, supportEmail: parsed.data.supportEmail })
     .returning();
-  if (!business) return NextResponse.json({ error: "Failed to create business" }, { status: 500 });
+  if (!business) return NextResponse.json({ error: "We couldn't create your business just now. Please try again in a moment." }, { status: 500 });
 
   await db.insert(businessMembers).values({
     businessId: business.id,

@@ -19,19 +19,19 @@ export async function GET(req: Request) {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const rate = await checkRateLimit(`wallet-fund-verify:${session.user.id}`, 30, 60);
   if (!rate.allowed) {
-    return NextResponse.json({ error: "Too many checks. Please wait a moment." }, { status: 429 });
+    return NextResponse.json({ error: "Please wait a moment before checking again." }, { status: 429 });
   }
 
   const url = new URL(req.url);
   // Paystack appends ?reference=...&trxref=...; Flutterwave uses tx_ref.
   const reference = url.searchParams.get("reference") ?? url.searchParams.get("trxref") ?? url.searchParams.get("tx_ref");
   if (!reference) {
-    return NextResponse.json({ error: "Missing payment reference" }, { status: 400 });
+    return NextResponse.json({ error: "We couldn't find that payment. Please check your wallet history." }, { status: 400 });
   }
 
   const payment = await db.query.payments.findFirst({
@@ -41,7 +41,7 @@ export async function GET(req: Request) {
     ),
   });
   if (!payment) {
-    return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that payment. Please check your wallet history." }, { status: 404 });
   }
 
   if (payment.provider !== "PAYSTACK" && payment.provider !== "FLUTTERWAVE") {

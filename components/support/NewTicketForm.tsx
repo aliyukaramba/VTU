@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function NewTicketForm() {
   const router = useRouter();
@@ -16,7 +17,7 @@ export function NewTicketForm() {
     setLoading(true);
     setError(null);
 
-    const res = await fetch("/api/support/tickets", {
+    const res = await safeFetch("/api/support/tickets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ subject }),
@@ -24,7 +25,7 @@ export function NewTicketForm() {
 
     if (!res.ok) {
       const data = await res.json();
-      setError(data.error ?? "Couldn't create a ticket right now");
+      setError(friendlyError(res.status, data, "Couldn't create a ticket right now"));
       setLoading(false);
       return;
     }

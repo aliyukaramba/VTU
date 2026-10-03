@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { apiClients } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export const PATCH = withAdminAuth<{ id: string }>("MANAGE_API_CLIENTS", async (
   const body = await req.json().catch(() => null);
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
   const { reason, ...changes } = parsed.data;
   if (Object.keys(changes).length === 0) return NextResponse.json({ error: "Nothing to update" }, { status: 422 });

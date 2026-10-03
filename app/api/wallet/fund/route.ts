@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/auth/session";
 import { initiateWalletFunding } from "@/lib/payments/service";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
 import { env } from "@/lib/env";
+import { validationResponse } from "@/lib/http/validation";
 
 const fundSchema = z.object({
   amountNaira: z.number().positive().max(10_000_000), // real bounds come from admin settings
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const rate = await checkRateLimit(`wallet-fund:${session.user.id}`, 5, 60);
@@ -25,11 +26,11 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = fundSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   if (!session.user.email) {
-    return NextResponse.json({ error: "Your account has no email on file" }, { status: 400 });
+    return NextResponse.json({ error: "Add an email address to your profile before funding your wallet." }, { status: 400 });
   }
 
   try {
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("[wallet-fund] failed to initiate", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Could not start wallet funding right now" },
+      { error: "We couldn't start your payment just now. You have not been charged. Please try again in a moment." },
       { status: 502 }
     );
   }

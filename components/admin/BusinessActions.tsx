@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { ErrorText, TextField } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function BusinessActions({
   businessId,
@@ -24,14 +25,14 @@ export function BusinessActions({
     if (reason.trim().length < 3) return setError("Enter a reason (at least 3 characters)");
     setLoading(true);
     setError(null);
-    const res = await fetch(`/api/admin/businesses/${businessId}`, {
+    const res = await safeFetch(`/api/admin/businesses/${businessId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...patch, reason }),
     });
     const data = await res.json();
     setLoading(false);
-    if (!res.ok) return setError(data.error ?? "Couldn't apply this action");
+    if (!res.ok) return setError(friendlyError(res.status, data, "Couldn't apply this action"));
     setReason("");
     router.refresh();
   }

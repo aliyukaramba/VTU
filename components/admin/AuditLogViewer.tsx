@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Filter, ScrollText } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { EmptyState, SearchInput, formatDateTime } from "./ui";
+import { safeFetch } from "@/lib/errors/client";
 
 interface LogRow {
   id: string;
@@ -22,7 +23,7 @@ export function AuditLogViewer() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/admin/audit-logs${entity ? `?entity=${encodeURIComponent(entity)}` : ""}`)
+    safeFetch(`/api/admin/audit-logs${entity ? `?entity=${encodeURIComponent(entity)}` : ""}`)
       .then((r) => r.json())
       .then((d) => setRows(d.data ?? []))
       .finally(() => setLoading(false));

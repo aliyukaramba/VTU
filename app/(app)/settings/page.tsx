@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, users } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PinForm } from "@/components/settings/PinForm";
@@ -31,6 +33,10 @@ export default async function SettingsPage() {
           <p className="text-[13px] text-ink-muted">Phone</p>
           <p className="mt-1 text-[15px] font-medium">{user?.phoneNumber}</p>
         </div>
+        <Link href="/profile" className="mt-3 flex items-center justify-between border-t border-border pt-3 text-[14px] font-medium text-accent">
+          Edit details and verify your account
+          <ChevronRight size={16} />
+        </Link>
       </GlassCard>
 
       <div>

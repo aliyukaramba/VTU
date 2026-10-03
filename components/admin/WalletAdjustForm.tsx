@@ -8,6 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira, nairaToKobo } from "@/lib/wallet/money";
 import { ErrorText, TextField } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 const MAX_NAIRA = 500_000; // keep in step with MAX_ADJUSTMENT_KOBO on the server
 
@@ -51,7 +52,7 @@ export function WalletAdjustForm({
   async function submit() {
     setLoading(true);
     setError(null);
-    const res = await fetch("/api/admin/wallet-adjustments", {
+    const res = await safeFetch("/api/admin/wallet-adjustments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ownerType, ownerId, direction, amountNaira: n, reason, idempotencyKey: keyRef.current }),
@@ -62,7 +63,7 @@ export function WalletAdjustForm({
       setStep("edit");
       const detail = data.details ? ` ${Object.values(data.details).flat().join(" ")}` : "";
       // 409 means it was applied already or can't be applied; either way a fresh key is only safe after the admin has re-checked.
-      return setError(`${data.error ?? "Couldn't apply this adjustment."}${detail}`);
+      return setError(`${friendlyError(res.status, data, "Couldn't apply this adjustment.")}${detail}`);
     }
     keyRef.current = crypto.randomUUID();
     setDone(`${direction === "CREDIT" ? "Credited" : "Debited"} ${formatNaira(amountKobo)}. New balance ${formatNaira(data.balanceAfterKobo)}.`);

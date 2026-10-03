@@ -13,7 +13,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const rate = await checkRateLimit(`support-reply:${session.user.id}`, 20, 3600);
@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   const ticket = await db.query.supportTickets.findFirst({ where: eq(supportTickets.id, params.id) });
   if (!ticket || ticket.userId !== session.user.id) {
-    return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that ticket." }, { status: 404 });
   }
   if (ticket.status === "CLOSED") {
     return NextResponse.json({ error: "This ticket is closed. Open a new one if you need further help." }, { status: 409 });
@@ -29,7 +29,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Message is required" }, { status: 422 });
+  if (!parsed.success) return NextResponse.json({ error: "Type a message before sending." }, { status: 422 });
 
   const [message] = await db
     .insert(supportTicketMessages)

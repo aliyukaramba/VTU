@@ -6,6 +6,7 @@ import { Activity, ArrowDownToLine, Gift, Percent, RotateCcw, Users } from "luci
 import { GlassCard } from "@/components/ui/GlassCard";
 import { SectionTitle, StatTile } from "./ui";
 import { formatNaira } from "@/lib/wallet/money";
+import { safeFetch } from "@/lib/errors/client";
 
 const RANGES = [
   ["today", "Today"],
@@ -35,7 +36,7 @@ export function AnalyticsDashboard() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/admin/analytics?range=${range}`)
+    safeFetch(`/api/admin/analytics?range=${range}`)
       .then((r) => r.json())
       .then(setData)
       .finally(() => setLoading(false));

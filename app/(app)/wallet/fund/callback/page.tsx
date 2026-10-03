@@ -7,6 +7,7 @@ import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { formatNaira } from "@/lib/wallet/money";
+import { safeFetch } from "@/lib/errors/client";
 
 type Outcome = "checking" | "SUCCESS" | "FAILED" | "PENDING" | "ERROR";
 
@@ -33,11 +34,16 @@ function CallbackContent() {
 
     async function check(attempt: number) {
       try {
-        const res = await fetch(`/api/wallet/fund/verify?reference=${encodeURIComponent(reference as string)}`);
+        const res = await safeFetch(`/api/wallet/fund/verify?reference=${encodeURIComponent(reference as string)}`);
         const data = await res.json();
         if (cancelled) return;
 
         if (!res.ok) {
+          // A dropped connection says nothing about the payment, so keep checking rather than alarm anyone.
+          if (data.network && attempt < MAX_ATTEMPTS) {
+            setTimeout(() => check(attempt + 1), RETRY_MS);
+            return;
+          }
           setOutcome("ERROR");
           return;
         }

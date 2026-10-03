@@ -4,6 +4,7 @@ import { useState } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { WebhookManager } from "@/components/business/WebhookManager";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 interface Client {
   id: string;
@@ -34,14 +35,14 @@ export function ApiClientManager({ businessId, initialClients }: { businessId: s
     setBusy(true);
     setError(null);
 
-    const res = await fetch(`/api/business/${businessId}/api-clients`, {
+    const res = await safeFetch(`/api/business/${businessId}/api-clients`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: newClientName }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error ?? "Couldn't create this API client");
+      setError(friendlyError(res.status, data, "Couldn't create this API client"));
       setBusy(false);
       return;
     }
@@ -55,14 +56,14 @@ export function ApiClientManager({ businessId, initialClients }: { businessId: s
     setBusy(true);
     setError(null);
 
-    const res = await fetch(`/api/business/${businessId}/api-clients/${clientId}/keys`, {
+    const res = await safeFetch(`/api/business/${businessId}/api-clients/${clientId}/keys`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ environment, permissions: selectedPermissions }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error ?? "Couldn't generate a key");
+      setError(friendlyError(res.status, data, "Couldn't generate a key"));
       setBusy(false);
       return;
     }

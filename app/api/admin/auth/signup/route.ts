@@ -8,6 +8,7 @@ import { hashPassword, isPasswordStrongEnough } from "@/lib/auth/password";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
 import { recordAuditLog } from "@/lib/security/audit";
 import { env } from "@/lib/env";
+import { validationResponse } from "@/lib/http/validation";
 
 const schema = z.object({
   inviteCode: z.string().min(1).max(256),
@@ -44,10 +45,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid input", details: parsed.error.flatten().fieldErrors },
-      { status: 422 }
-    );
+    return validationResponse(parsed.error);
   }
   const { inviteCode, email, password, firstName, lastName, phoneNumber } = parsed.data;
   const normalizedEmail = email.trim().toLowerCase();

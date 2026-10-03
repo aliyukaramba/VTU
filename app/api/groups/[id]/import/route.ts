@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { recipientGroups, recipientGroupMembers } from "@/lib/db/schema";
 import { normalizeNigerianPhone } from "@/lib/security/phone";
+import { validationResponse } from "@/lib/http/validation";
 
 const MAX_ROWS = 2000;
 const MAX_FILE_BYTES = 512 * 1024; // 512KB — a CSV of names+numbers this size is already thousands of rows
@@ -23,30 +24,30 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const group = await db.query.recipientGroups.findFirst({ where: eq(recipientGroups.id, params.id) });
   if (!group || group.userId !== session.user.id) {
-    return NextResponse.json({ error: "Group not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that group." }, { status: 404 });
   }
 
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+  if (!parsed.success) return validationResponse(parsed.error);
 
   if (Buffer.byteLength(parsed.data.csv, "utf8") > MAX_FILE_BYTES) {
-    return NextResponse.json({ error: "File is too large (max 512KB)" }, { status: 413 });
+    return NextResponse.json({ error: "That file is too large. Keep it under 512 KB." }, { status: 413 });
   }
 
   const lines = parsed.data.csv.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length === 0) return NextResponse.json({ error: "File is empty" }, { status: 422 });
+  if (lines.length === 0) return NextResponse.json({ error: "That file is empty." }, { status: 422 });
 
   const header = lines[0]?.toLowerCase().split(",").map((h) => h.trim());
   const nameIdx = header?.indexOf("name") ?? -1;
   const phoneIdx = header?.indexOf("phone") ?? -1;
   if (phoneIdx === -1) {
-    return NextResponse.json({ error: "CSV must have a 'phone' column (and optionally 'name')" }, { status: 422 });
+    return NextResponse.json({ error: "Your file needs a column called phone (and optionally one called name)." }, { status: 422 });
   }
 
   const dataRows = lines.slice(1, 1 + MAX_ROWS);

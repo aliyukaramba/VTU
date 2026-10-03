@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function SyncPlansButton() {
   const router = useRouter();
@@ -10,12 +11,12 @@ export function SyncPlansButton() {
 
   async function handleSync() {
     setState("loading");
-    const res = await fetch("/api/admin/providers/sync", { method: "POST" });
+    const res = await safeFetch("/api/admin/providers/sync", { method: "POST" });
     const data = await res.json();
     setState({
       message: res.ok
         ? `${data.created} new, ${data.updated} updated, ${data.pausedRemoved + data.pausedBelowCost} paused`
-        : data.error ?? "Sync failed",
+        : friendlyError(res.status, data, "Sync failed"),
     });
     router.refresh();
   }

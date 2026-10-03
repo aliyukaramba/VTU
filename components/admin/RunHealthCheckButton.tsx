@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function RunHealthCheckButton() {
   const router = useRouter();
@@ -12,10 +13,10 @@ export function RunHealthCheckButton() {
   async function run() {
     setLoading(true);
     setMessage(null);
-    const res = await fetch("/api/admin/providers/health", { method: "POST" });
+    const res = await safeFetch("/api/admin/providers/health", { method: "POST" });
     const data = await res.json().catch(() => ({}));
     setLoading(false);
-    if (!res.ok) return setMessage(data.error ?? "Health check failed");
+    if (!res.ok) return setMessage(friendlyError(res.status, data, "Health check failed"));
     setMessage(data.results?.length ? "Checked just now" : "No providers are configured to check");
     router.refresh();
   }

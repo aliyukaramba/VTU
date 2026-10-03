@@ -5,6 +5,21 @@ import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { Field, FormNotice } from "@/components/ui/Field";
+import { friendlyError, safeFetch } from "@/lib/errors/client";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Checks the form the way the server will, so people hear about a typo before they wait on a request. */
+function checkForm(f: { firstName: string; lastName: string; email: string; phoneNumber: string; password: string }): string | null {
+  if (!f.firstName.trim() || !f.lastName.trim()) return "Enter your first and last name.";
+  if (!EMAIL_PATTERN.test(f.email.trim())) return "Enter a valid email address, like you@example.com.";
+  if (f.phoneNumber.replace(/\D/g, "").length < 10) return "Enter your phone number, like 08012345678.";
+  if (f.password.length < 10 || !/[a-zA-Z]/.test(f.password) || !/\d/.test(f.password)) {
+    return "Choose a password with at least 10 characters, including a letter and a number.";
+  }
+  return null;
+}
 
 export default function SignupPage() {
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phoneNumber: "", password: "" });
@@ -17,100 +32,70 @@ export default function SignupPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const problem = checkForm(form);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setLoading(true);
     setError(null);
 
-    let res: Response;
-    try {
-      res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-    } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
-      setLoading(false);
-      return;
-    }
-    const data = await res.json().catch(() => ({}));
+    const res = await safeFetch("/api/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+    const data = await res.json();
 
     if (!res.ok) {
-      const fieldErrors = data?.details && typeof data.details === "object"
-        ? (Object.values(data.details) as string[][]).flat().filter(Boolean)
-        : [];
-      const base = typeof data.error === "string" ? data.error : "Couldn't create your account. Check your details and try again.";
-      setError(
-        fieldErrors.length
-          ? `${base}: ${fieldErrors.join("; ")}`
-          : res.status >= 500
-            ? `${base} (server error ${res.status} — check the server logs / database migrations / env vars)`
-            : base
-      );
+      setError(friendlyError(res.status, data, "We couldn't create your account. Check your details and try again"));
       setLoading(false);
       return;
     }
 
-    const result = await signIn("credentials", { email: form.email, password: form.password, redirect: false });
+    const result = await signIn("credentials", { email: form.email.trim(), password: form.password, redirect: false }).catch(() => null);
     if (!result || result.error) {
-      // Account exists but auto sign-in failed: say why instead of
-      // silently bouncing to /login.
-      setError(`Account created, but automatic sign-in failed (${result?.error ?? "no response"}). Please sign in manually.`);
+      // The account exists; only the automatic sign-in failed.
+      setError("Your account is ready, but we couldn't sign you in automatically. Please sign in with your new email and password.");
       setLoading(false);
       return;
     }
-    window.location.assign("/dashboard");
+    // Straight to verification: a code is already on its way to their email.
+    window.location.assign("/profile?verify=1#verify");
   }
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[420px] flex-col justify-center px-6 py-10">
       <p className="font-display text-[28px] font-semibold">Create your account</p>
-      <p className="mt-1 text-[14px] text-ink-muted">Buy data, airtime and bills — and send to everyone at once.</p>
+      <p className="mt-1 text-[14px] text-ink-muted">Buy data, airtime and bills, and send to everyone at once.</p>
 
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-4">
         <GlassCard className="flex flex-col gap-4">
-          <div className="flex gap-3">
-            <input
-              required
-              placeholder="First name"
-              value={form.firstName}
-              onChange={(e) => update("firstName", e.target.value)}
-              className="w-1/2 bg-transparent text-[15px] text-ink outline-none"
-            />
-            <input
-              required
-              placeholder="Last name"
-              value={form.lastName}
-              onChange={(e) => update("lastName", e.target.value)}
-              className="w-1/2 border-l border-border pl-3 bg-transparent text-[15px] text-ink outline-none"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="First name" autoComplete="given-name" value={form.firstName} onChange={(e) => update("firstName", e.target.value)} />
+            <Field label="Last name" autoComplete="family-name" value={form.lastName} onChange={(e) => update("lastName", e.target.value)} />
           </div>
-          <input
-            required
-            type="email"
-            placeholder="Email"
-            value={form.email}
-            onChange={(e) => update("email", e.target.value)}
-            className="border-t border-border bg-transparent pt-4 text-[15px] text-ink outline-none"
-          />
-          <input
-            required
+          <Field label="Email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(e) => update("email", e.target.value)} />
+          <Field
+            label="Phone number"
             type="tel"
-            placeholder="+2348012345678"
+            autoComplete="tel"
+            placeholder="08012345678"
             value={form.phoneNumber}
             onChange={(e) => update("phoneNumber", e.target.value)}
-            className="border-t border-border bg-transparent pt-4 text-[15px] text-ink outline-none"
+            hint="A Nigerian mobile number. We'll use it to help you recover your account."
           />
-          <input
-            required
+          <Field
+            label="Password"
             type="password"
-            placeholder="Password"
+            autoComplete="new-password"
             value={form.password}
             onChange={(e) => update("password", e.target.value)}
-            className="border-t border-border bg-transparent pt-4 text-[15px] text-ink outline-none"
+            hint="At least 10 characters, with a letter and a number."
           />
         </GlassCard>
 
-        {error && <p className="text-[13px] text-danger">{error}</p>}
+        {error && <FormNotice kind="error">{error}</FormNotice>}
 
         <Button type="submit" fullWidth disabled={loading}>
           {loading ? "Creating account…" : "Create account"}

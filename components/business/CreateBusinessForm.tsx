@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function CreateBusinessForm() {
   const router = useRouter();
@@ -16,7 +17,7 @@ export function CreateBusinessForm() {
     setLoading(true);
     setError(null);
 
-    const res = await fetch("/api/business", {
+    const res = await safeFetch("/api/business", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
@@ -24,7 +25,7 @@ export function CreateBusinessForm() {
     const data = await res.json();
 
     if (!res.ok) {
-      setError(data.error ?? "Couldn't create this business");
+      setError(friendlyError(res.status, data, "Couldn't create this business"));
       setLoading(false);
       return;
     }

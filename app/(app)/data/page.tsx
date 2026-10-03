@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
 
@@ -29,7 +30,7 @@ export default function DataPurchasePage() {
 
   useEffect(() => {
     setSelectedPlan(null);
-    fetch(`/api/data/plans?network=${network}`)
+    safeFetch(`/api/data/plans?network=${network}`)
       .then((r) => r.json())
       .then((d) => setPlans(d.data ?? []))
       .catch(() => setPlans([]));
@@ -43,7 +44,7 @@ export default function DataPurchasePage() {
     setError(null);
 
     try {
-      const res = await fetch("/api/data/purchase", {
+      const res = await safeFetch("/api/data/purchase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ serviceProductId: selectedPlan.id, phoneNumber: phone }),
@@ -51,7 +52,7 @@ export default function DataPurchasePage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error ?? "Couldn't complete this purchase");
+        setError(friendlyError(res.status, data, "Couldn't complete this purchase"));
         setLoading(false);
         return;
       }

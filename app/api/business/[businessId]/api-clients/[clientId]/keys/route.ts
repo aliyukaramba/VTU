@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { apiClients, apiKeys } from "@/lib/db/schema";
 import { generateApiKey } from "@/lib/security/api-keys";
 import { recordAuditLog } from "@/lib/security/audit";
+import { validationResponse } from "@/lib/http/validation";
 
 const schema = z.object({
   environment: z.enum(["TEST", "LIVE"]),
@@ -22,7 +23,7 @@ export async function POST(req: Request, { params }: { params: { businessId: str
     await requireBusinessPermission(session.user.id, params.businessId, BUSINESS_PERMISSIONS.MANAGE_API);
   } catch (err) {
     if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const client = await db.query.apiClients.findFirst({ where: eq(apiClients.id, params.clientId) });
@@ -33,7 +34,7 @@ export async function POST(req: Request, { params }: { params: { businessId: str
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const generated = generateApiKey(parsed.data.environment);

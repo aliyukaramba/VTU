@@ -6,6 +6,8 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react
 import { GlassCard } from "@/components/ui/GlassCard";
 import { IconTile, type TileTone } from "@/components/ui/IconTile";
 
+export { Avatar } from "@/components/ui/Avatar";
+
 /** Shared building blocks so every admin screen looks and behaves the same. */
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -106,27 +108,6 @@ export function DetailList({ items }: { items: { label: string; value: ReactNode
         </div>
       ))}
     </dl>
-  );
-}
-
-export function Avatar({ name, className }: { name: string; className?: string }) {
-  const initials =
-    name
-      .split(/[\s@.]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase())
-      .join("") || "?";
-  return (
-    <span
-      aria-hidden="true"
-      className={clsx(
-        "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#123f78] to-[#16bac6] text-[15px] font-bold text-white",
-        className
-      )}
-    >
-      {initials}
-    </span>
   );
 }
 

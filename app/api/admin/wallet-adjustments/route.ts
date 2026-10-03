@@ -9,6 +9,7 @@ import { adminAdjustWallet } from "@/lib/wallet/service";
 import { DuplicateReferenceError, InsufficientFundsError, WalletFrozenError } from "@/lib/wallet/errors";
 import { nairaToKobo, formatNaira } from "@/lib/wallet/money";
 import { listWalletAdjustments, MAX_ADJUSTMENT_KOBO } from "@/lib/admin/wallet-adjustments";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ const schema = z.object({
 export const POST = withAdminAuth("ADJUST_WALLETS", async (req, session) => {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
   const { ownerType, ownerId, direction, amountNaira, reason, idempotencyKey } = parsed.data;
   const amountKobo = nairaToKobo(amountNaira);

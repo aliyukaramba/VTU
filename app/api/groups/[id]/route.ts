@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { recipientGroups, recipientGroupMembers } from "@/lib/db/schema";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +19,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const group = await loadOwnedGroup(params.id, session.user.id);
-  if (!group) return NextResponse.json({ error: "Group not found" }, { status: 404 });
+  if (!group) return NextResponse.json({ error: "We couldn't find that group." }, { status: 404 });
 
   const members = await db.select().from(recipientGroupMembers).where(eq(recipientGroupMembers.groupId, group.id));
   return NextResponse.json({ ...group, members });
@@ -35,15 +36,15 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const group = await loadOwnedGroup(params.id, session.user.id);
-  if (!group) return NextResponse.json({ error: "Group not found" }, { status: 404 });
+  if (!group) return NextResponse.json({ error: "We couldn't find that group." }, { status: 404 });
 
   const body = await req.json().catch(() => null);
   const parsed = renameSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+  if (!parsed.success) return validationResponse(parsed.error);
 
   await db.update(recipientGroups).set({ name: parsed.data.name }).where(eq(recipientGroups.id, group.id));
   return NextResponse.json({ renamed: true });
@@ -54,11 +55,11 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const group = await loadOwnedGroup(params.id, session.user.id);
-  if (!group) return NextResponse.json({ error: "Group not found" }, { status: 404 });
+  if (!group) return NextResponse.json({ error: "We couldn't find that group." }, { status: 404 });
 
   await db.delete(recipientGroups).where(eq(recipientGroups.id, group.id));
   return NextResponse.json({ deleted: true });

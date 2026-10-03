@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { AdminAuthShell } from "@/components/auth/AdminAuthShell";
+import { friendlySignInError } from "@/lib/errors/friendly";
+import { safeFetch } from "@/lib/errors/client";
 
 function AdminLoginForm() {
   const params = useSearchParams();
@@ -25,22 +27,17 @@ function AdminLoginForm() {
 
     const result = await signIn("credentials", { email, password, redirect: false });
     if (!result || result.error) {
-      setError(
-        !result || result.error === "CredentialsSignin"
-          ? "Incorrect email or password."
-          : result.error === "Configuration"
-            ? "Server auth is misconfigured (check NEXTAUTH_SECRET / NEXTAUTH_URL)."
-            : result.error
-      );
+      if (result?.error === "Configuration") console.error("[admin-login] NextAuth reported a configuration error (check NEXTAUTH_SECRET / NEXTAUTH_URL)");
+      setError(friendlySignInError(result?.error));
       setLoading(false);
       return;
     }
 
     // Signed in — but only staff may stay in this area.
-    const check = await fetch("/api/admin/auth/check").then((r) => r.json()).catch(() => null);
+    const check = await safeFetch("/api/admin/auth/check").then((r) => r.json()).catch(() => null);
     if (!check?.admin) {
       await signOut({ redirect: false });
-      setError("This account doesn't have admin access. Use the regular sign-in instead.");
+      setError("This account doesn't have admin access. If you're a customer, use the regular sign-in page instead.");
       setLoading(false);
       return;
     }

@@ -25,15 +25,15 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const giveaway = await db.query.giveaways.findFirst({ where: eq(giveaways.id, params.id) });
   if (!giveaway) {
-    return NextResponse.json({ error: "Giveaway not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that Giveaway." }, { status: 404 });
   }
   if (giveaway.userId !== session.user.id) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 }); // 404, not 403 — don't confirm existence to non-owners
+    return NextResponse.json({ error: "We couldn't find that." }, { status: 404 }); // 404, not 403 — don't confirm existence to non-owners
   }
 
   try {
@@ -41,6 +41,6 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
     return NextResponse.json(result);
   } catch (err) {
     console.error("[giveaway-process] failed", err);
-    return NextResponse.json({ error: "Could not process this batch right now" }, { status: 500 });
+    return NextResponse.json({ error: "We couldn't send this batch just now. It will keep going shortly." }, { status: 500 });
   }
 }

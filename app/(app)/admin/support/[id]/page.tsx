@@ -8,11 +8,15 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNaira } from "@/lib/wallet/money";
 import { TicketThread } from "@/components/support/TicketThread";
 import { TicketStatusSelect } from "@/components/admin/TicketStatusSelect";
+import { AssignTicketButton } from "@/components/admin/AssignTicketButton";
+import { requirePageSession } from "@/lib/auth/require-page-session";
 import { Avatar, LinkRow, RowGroup, SectionTitle, formatDateTime } from "@/components/admin/ui";
 
 export default async function AdminTicketDetailPage({ params }: { params: { id: string } }) {
+  const session = await requirePageSession("/admin-login");
   const ticket = await db.query.supportTickets.findFirst({ where: eq(supportTickets.id, params.id) });
   if (!ticket) notFound();
+  const assignee = ticket.assignedToUserId ? await db.query.users.findFirst({ where: eq(users.id, ticket.assignedToUserId) }) : null;
 
   const [messages, customer, transaction] = await Promise.all([
     db.select().from(supportTicketMessages).where(eq(supportTicketMessages.ticketId, ticket.id)).orderBy(supportTicketMessages.createdAt),
@@ -41,6 +45,18 @@ export default async function AdminTicketDetailPage({ params }: { params: { id: 
           </div>
           <TicketStatusSelect ticketId={ticket.id} status={ticket.status} />
         </div>
+      </GlassCard>
+
+      <GlassCard className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[12px] text-ink-faint">Assigned to</p>
+            <p className="truncate text-[14px] font-semibold">
+              {ticket.assignedToUserId === session.user.id ? "You" : assignee?.email ?? "Nobody yet"}
+            </p>
+          </div>
+        </div>
+        <AssignTicketButton ticketId={ticket.id} assignedToMe={ticket.assignedToUserId === session.user.id} assigned={!!ticket.assignedToUserId} />
       </GlassCard>
 
       {transaction && (

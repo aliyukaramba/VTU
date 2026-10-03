@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { ErrorText } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function PricingForm({ serviceProductId, providerCostKobo }: { serviceProductId: string; providerCostKobo: number }) {
   const router = useRouter();
@@ -16,7 +17,7 @@ export function PricingForm({ serviceProductId, providerCostKobo }: { servicePro
     setLoading(true);
     setError(null);
 
-    const res = await fetch("/api/admin/pricing", {
+    const res = await safeFetch("/api/admin/pricing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -30,7 +31,7 @@ export function PricingForm({ serviceProductId, providerCostKobo }: { servicePro
     const data = await res.json();
 
     if (!res.ok) {
-      setError(data.error ?? "Couldn't update pricing");
+      setError(friendlyError(res.status, data, "Couldn't update pricing"));
       setLoading(false);
       return;
     }

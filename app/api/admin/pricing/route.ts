@@ -6,6 +6,7 @@ import { pricingRules, serviceProducts } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
 import { invalidatePriceCache } from "@/lib/pricing/service";
+import { validationResponse } from "@/lib/http/validation";
 
 const schema = z.object({
   serviceProductId: z.string().min(1),
@@ -29,7 +30,7 @@ export const POST = withAdminAuth("MANAGE_PRICING", async (req, session) => {
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const product = await db.query.serviceProducts.findFirst({ where: eq(serviceProducts.id, parsed.data.serviceProductId) });

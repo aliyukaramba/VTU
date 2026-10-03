@@ -5,6 +5,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { friendlyError, safeFetch } from "@/lib/errors/client";
 
 const FIELDS = [
   { key: "inviteCode", placeholder: "Invite code", type: "password", autoComplete: "off" },
@@ -25,34 +26,22 @@ export function AdminSignupForm() {
     setLoading(true);
     setError(null);
 
-    let res: Response;
-    try {
-      res = await fetch("/api/admin/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-    } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
-      setLoading(false);
-      return;
-    }
-    const data = await res.json().catch(() => ({}));
+    const res = await safeFetch("/api/admin/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+    const data = await res.json();
 
     if (!res.ok) {
-      const fieldErrors =
-        data?.details && typeof data.details === "object"
-          ? (Object.values(data.details) as string[][]).flat().filter(Boolean)
-          : [];
-      const base = typeof data.error === "string" ? data.error : "Couldn't create the account.";
-      setError(fieldErrors.length ? `${base}: ${fieldErrors.join("; ")}` : base);
+      setError(friendlyError(res.status, data, "We couldn't create this account"));
       setLoading(false);
       return;
     }
 
     const result = await signIn("credentials", { email: form.email, password: form.password, redirect: false });
     if (!result || result.error) {
-      setError("Account created, but automatic sign-in failed. Please sign in.");
+      setError("Your account is ready, but we couldn't sign you in automatically. Please sign in on the admin sign-in page.");
       setLoading(false);
       return;
     }

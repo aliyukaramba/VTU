@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles, transactions, users, wallets } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ const patchSchema = z.object({
 export const PATCH = withAdminAuth<{ id: string }>("MANAGE_USERS", async (req, session, { params }) => {
   const body = await req.json().catch(() => null);
   const parsed = patchSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+  if (!parsed.success) return validationResponse(parsed.error);
   if (parsed.data.status === undefined && parsed.data.walletFrozen === undefined) {
     return NextResponse.json({ error: "Nothing to update" }, { status: 422 });
   }

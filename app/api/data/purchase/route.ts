@@ -11,6 +11,7 @@ import { ServiceUnavailableError } from "@/lib/settings/service";
 import { and } from "drizzle-orm";
 import { enforceVelocityLimits, VelocityLimitError } from "@/lib/risk/velocity";
 import { resolvePrice } from "@/lib/pricing/service";
+import { validationResponse } from "@/lib/http/validation";
 
 const purchaseSchema = z.object({
   serviceProductId: z.string().min(1),
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const rate = await checkRateLimit(`data-purchase:${session.user.id}`, 10, 60);
@@ -39,21 +40,21 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = purchaseSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const product = await db.query.serviceProducts.findFirst({
     where: eq(serviceProducts.id, parsed.data.serviceProductId),
   });
   if (!product || product.serviceType !== "DATA" || !product.network) {
-    return NextResponse.json({ error: "Unknown or unavailable data plan" }, { status: 404 });
+    return NextResponse.json({ error: "That data plan isn't available right now. Please pick another one." }, { status: 404 });
   }
 
   const wallet = await db.query.wallets.findFirst({
     where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, session.user.id)),
   });
   if (!wallet) {
-    return NextResponse.json({ error: "Wallet not found for this account" }, { status: 500 });
+    return NextResponse.json({ error: "We couldn't find your wallet. Please contact support so we can sort it out." }, { status: 500 });
   }
 
   try {
@@ -100,10 +101,10 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     if (err instanceof InsufficientFundsError) {
-      return NextResponse.json({ error: "Insufficient wallet balance" }, { status: 402 });
+      return NextResponse.json({ error: "Your wallet balance is too low for this. Fund your wallet and try again." }, { status: 402 });
     }
     if (err instanceof WalletFrozenError) {
-      return NextResponse.json({ error: "This wallet is currently restricted. Contact support." }, { status: 403 });
+      return NextResponse.json({ error: "Your wallet is temporarily restricted, so this can't go through. Please contact support." }, { status: 403 });
     }
     if (err instanceof VelocityLimitError) {
       return NextResponse.json({ error: err.message }, { status: 429 });

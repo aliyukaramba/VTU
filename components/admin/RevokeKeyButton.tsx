@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Ban } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ErrorText, TextField } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function RevokeKeyButton({ clientId, keyId, keyPrefix }: { clientId: string; keyId: string; keyPrefix: string }) {
   const router = useRouter();
@@ -17,14 +18,14 @@ export function RevokeKeyButton({ clientId, keyId, keyPrefix }: { clientId: stri
     if (reason.trim().length < 3) return setError("Enter a reason (at least 3 characters)");
     setLoading(true);
     setError(null);
-    const res = await fetch(`/api/admin/api-clients/${clientId}/keys/${keyId}`, {
+    const res = await safeFetch(`/api/admin/api-clients/${clientId}/keys/${keyId}`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ reason }),
     });
     const data = await res.json().catch(() => ({}));
     setLoading(false);
-    if (!res.ok) return setError(data.error ?? "Couldn't revoke this key");
+    if (!res.ok) return setError(friendlyError(res.status, data, "Couldn't revoke this key"));
     router.refresh();
   }
 

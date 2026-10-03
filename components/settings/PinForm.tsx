@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function PinForm({ hasPinSet }: { hasPinSet: boolean }) {
   const [currentPin, setCurrentPin] = useState("");
@@ -14,7 +15,7 @@ export function PinForm({ hasPinSet }: { hasPinSet: boolean }) {
     setLoading(true);
     setMessage(null);
 
-    const res = await fetch("/api/settings/pin", {
+    const res = await safeFetch("/api/settings/pin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ currentPin: hasPinSet ? currentPin : undefined, newPin }),
@@ -22,7 +23,7 @@ export function PinForm({ hasPinSet }: { hasPinSet: boolean }) {
     const data = await res.json();
 
     if (!res.ok) {
-      setMessage({ type: "error", text: data.error ?? "Couldn't update your PIN" });
+      setMessage({ type: "error", text: friendlyError(res.status, data, "Couldn't update your PIN") });
       setLoading(false);
       return;
     }

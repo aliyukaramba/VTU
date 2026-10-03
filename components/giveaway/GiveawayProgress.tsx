@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { formatNaira } from "@/lib/wallet/money";
+import { safeFetch } from "@/lib/errors/client";
 
 interface Props {
   giveawayId: string;
@@ -31,7 +32,7 @@ export function GiveawayProgress({ giveawayId, initialStatus, recipientCount, to
 
     async function tick() {
       try {
-        const res = await fetch(`/api/giveaways/${giveawayId}/process`, { method: "POST" });
+        const res = await safeFetch(`/api/giveaways/${giveawayId}/process`, { method: "POST" });
         const data: BatchResult = await res.json();
         if (cancelled) return;
 

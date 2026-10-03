@@ -5,6 +5,8 @@ import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { Field, FormNotice } from "@/components/ui/Field";
+import { friendlySignInError } from "@/lib/errors/friendly";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -14,21 +16,25 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!email.trim() || !password) {
+      setError("Enter your email and password to sign in.");
+      return;
+    }
     setLoading(true);
     setError(null);
 
-    const result = await signIn("credentials", { email, password, redirect: false });
+    let result: Awaited<ReturnType<typeof signIn>>;
+    try {
+      result = await signIn("credentials", { email: email.trim(), password, redirect: false });
+    } catch {
+      setError("We couldn't reach the server. Check your internet connection and try again.");
+      setLoading(false);
+      return;
+    }
 
     if (!result || result.error) {
-      // "CredentialsSignin" = wrong email/password. Anything else is a
-      // real server-side message (rate limit, suspended, config error).
-      setError(
-        !result || result.error === "CredentialsSignin" || result.error === "Configuration"
-          ? result?.error === "Configuration"
-            ? "Server auth is misconfigured (check NEXTAUTH_SECRET / NEXTAUTH_URL)."
-            : "Incorrect email or password."
-          : result.error
-      );
+      if (result?.error === "Configuration") console.error("[login] NextAuth reported a configuration error (check NEXTAUTH_SECRET / NEXTAUTH_URL)");
+      setError(friendlySignInError(result?.error));
       setLoading(false);
       return;
     }
@@ -42,33 +48,20 @@ export default function LoginPage() {
       <p className="font-display text-[28px] font-semibold">Welcome back</p>
       <p className="mt-1 text-[14px] text-ink-muted">Sign in to your wallet.</p>
 
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-4">
         <GlassCard className="flex flex-col gap-4">
-          <div>
-            <label className="text-[13px] text-ink-muted">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full bg-transparent text-[16px] text-ink outline-none"
-              placeholder="you@example.com"
-            />
-          </div>
-          <div className="border-t border-border pt-4">
-            <label className="text-[13px] text-ink-muted">Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full bg-transparent text-[16px] text-ink outline-none"
-              placeholder="••••••••"
-            />
-          </div>
+          <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          <Field
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Your password"
+          />
         </GlassCard>
 
-        {error && <p className="text-[13px] text-danger">{error}</p>}
+        {error && <FormNotice kind="error">{error}</FormNotice>}
 
         <Button type="submit" fullWidth disabled={loading}>
           {loading ? "Signing in…" : "Sign in"}

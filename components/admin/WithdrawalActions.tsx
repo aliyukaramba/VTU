@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ErrorText, TextField } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function WithdrawalActions({ withdrawalId }: { withdrawalId: string }) {
   const router = useRouter();
@@ -20,7 +21,7 @@ export function WithdrawalActions({ withdrawalId }: { withdrawalId: string }) {
     }
     setLoading(true);
     setError(null);
-    const res = await fetch(`/api/admin/withdrawals/${withdrawalId}`, {
+    const res = await safeFetch(`/api/admin/withdrawals/${withdrawalId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
@@ -30,7 +31,7 @@ export function WithdrawalActions({ withdrawalId }: { withdrawalId: string }) {
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setError(data.error ?? "Couldn't process this withdrawal");
+      setError(friendlyError(res.status, data, "Couldn't process this withdrawal"));
       return;
     }
     router.refresh();

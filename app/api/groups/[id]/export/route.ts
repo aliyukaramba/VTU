@@ -11,12 +11,12 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const group = await db.query.recipientGroups.findFirst({ where: eq(recipientGroups.id, params.id) });
   if (!group || group.userId !== session.user.id) {
-    return NextResponse.json({ error: "Group not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that group." }, { status: 404 });
   }
 
   const members = await db.select().from(recipientGroupMembers).where(eq(recipientGroupMembers.groupId, group.id));

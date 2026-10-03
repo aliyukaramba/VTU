@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { apiClients, businessMembers, businesses, users, wallets } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ const patchSchema = z.object({
 export const PATCH = withAdminAuth<{ id: string }>("MANAGE_USERS", async (req, session, { params }) => {
   const body = await req.json().catch(() => null);
   const parsed = patchSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+  if (!parsed.success) return validationResponse(parsed.error);
 
   const business = await db.query.businesses.findFirst({ where: eq(businesses.id, params.id) });
   if (!business) return NextResponse.json({ error: "Business not found" }, { status: 404 });

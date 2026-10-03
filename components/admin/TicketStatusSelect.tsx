@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SelectField } from "./ui";
+import { safeFetch } from "@/lib/errors/client";
 
 const STATUSES = [
   ["OPEN", "Open"],
@@ -18,7 +19,7 @@ export function TicketStatusSelect({ ticketId, status }: { ticketId: string; sta
 
   async function handleChange(next: string) {
     setLoading(true);
-    await fetch(`/api/admin/support/${ticketId}`, {
+    await safeFetch(`/api/admin/support/${ticketId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),

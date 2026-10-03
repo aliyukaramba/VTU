@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Power } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ErrorText, TextField } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function ProviderToggle({ providerId, name, isEnabled }: { providerId: string; name: string; isEnabled: boolean }) {
   const router = useRouter();
@@ -17,14 +18,14 @@ export function ProviderToggle({ providerId, name, isEnabled }: { providerId: st
     if (reason.trim().length < 5) return setError("Enter a reason (at least 5 characters).");
     setLoading(true);
     setError(null);
-    const res = await fetch(`/api/admin/providers/${providerId}`, {
+    const res = await safeFetch(`/api/admin/providers/${providerId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isEnabled: !isEnabled, reason }),
     });
     const data = await res.json().catch(() => ({}));
     setLoading(false);
-    if (!res.ok) return setError(data.error ?? "Couldn't change this provider.");
+    if (!res.ok) return setError(friendlyError(res.status, data, "Couldn't change this provider."));
     setOpen(false);
     setReason("");
     router.refresh();

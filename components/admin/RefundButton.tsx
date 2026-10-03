@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { ErrorText, TextField } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function RefundButton({ transactionId }: { transactionId: string }) {
   const router = useRouter();
@@ -17,7 +18,7 @@ export function RefundButton({ transactionId }: { transactionId: string }) {
     setLoading(true);
     setError(null);
 
-    const res = await fetch("/api/admin/refunds", {
+    const res = await safeFetch("/api/admin/refunds", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ transactionId, reason }),
@@ -25,7 +26,7 @@ export function RefundButton({ transactionId }: { transactionId: string }) {
     const data = await res.json();
 
     if (!res.ok) {
-      setError(data.error ?? "Couldn't process this refund");
+      setError(friendlyError(res.status, data, "Couldn't process this refund"));
       setLoading(false);
       return;
     }

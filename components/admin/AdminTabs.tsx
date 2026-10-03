@@ -18,12 +18,14 @@ import {
   ShieldAlert,
   Tag,
   UserCog,
+  Wallet,
   Users,
 } from "lucide-react";
 
 export const ADMIN_SECTIONS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, perm: null },
   { href: "/admin/transactions", label: "Transactions", icon: ReceiptText, perm: "VIEW_ALL_TRANSACTIONS" },
+  { href: "/admin/wallets", label: "Wallets", icon: Wallet, perm: "VIEW_ALL_TRANSACTIONS" },
   { href: "/admin/withdrawals", label: "Withdrawals", icon: ArrowDownToLine, perm: "MANAGE_WITHDRAWALS" },
   { href: "/admin/adjustments", label: "Adjustments", icon: Scale, perm: "ADJUST_WALLETS" },
   { href: "/admin/users", label: "Users", icon: Users, perm: "MANAGE_USERS" },

@@ -7,6 +7,7 @@ import { wallets, walletWithdrawals } from "@/lib/db/schema";
 import { requestWithdrawal, WithdrawalError } from "@/lib/wallet/withdrawals";
 import { InsufficientFundsError, WalletFrozenError } from "@/lib/wallet/errors";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET() {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
   const wallet = await userWallet(session.user.id);
   if (!wallet) return NextResponse.json({ data: [] });
@@ -51,22 +52,22 @@ export async function POST(req: Request) {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   // Tight limit: this route both moves money out and checks a PIN, so it is the
   // most attractive target for PIN guessing.
   const rate = await checkRateLimit(`withdraw:${session.user.id}`, 5, 15 * 60);
   if (!rate.allowed) {
-    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+    return NextResponse.json({ error: "Too many attempts. Please wait a few minutes and try again." }, { status: 429 });
   }
 
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+  if (!parsed.success) return validationResponse(parsed.error);
 
   const wallet = await userWallet(session.user.id);
-  if (!wallet) return NextResponse.json({ error: "Wallet not found" }, { status: 500 });
+  if (!wallet) return NextResponse.json({ error: "We couldn't find your wallet. Please contact support so we can sort it out." }, { status: 500 });
 
   try {
     const result = await requestWithdrawal({
@@ -83,8 +84,8 @@ export async function POST(req: Request) {
       const status = err.code === "PIN_INCORRECT" ? 401 : err.code === "DISABLED" ? 403 : 422;
       return NextResponse.json({ error: err.message, code: err.code }, { status });
     }
-    if (err instanceof InsufficientFundsError) return NextResponse.json({ error: "Insufficient wallet balance" }, { status: 402 });
-    if (err instanceof WalletFrozenError) return NextResponse.json({ error: "This wallet is currently restricted. Contact support." }, { status: 403 });
+    if (err instanceof InsufficientFundsError) return NextResponse.json({ error: "Your wallet balance is too low for this. Fund your wallet and try again." }, { status: 402 });
+    if (err instanceof WalletFrozenError) return NextResponse.json({ error: "Your wallet is temporarily restricted, so this can't go through. Please contact support." }, { status: 403 });
     console.error("[withdraw] unexpected error", err);
     return NextResponse.json({ error: "We couldn't process this request. Your wallet has not been charged." }, { status: 500 });
   }

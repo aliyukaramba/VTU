@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { ErrorText, TextField } from "./ui";
+import { safeFetch } from "@/lib/errors/client";
 
 export function ApiClientActions({
   clientId,
@@ -30,7 +31,7 @@ export function ApiClientActions({
     setLoading(true);
     setError(null);
     setDone(null);
-    const res = await fetch(`/api/admin/api-clients/${clientId}`, {
+    const res = await safeFetch(`/api/admin/api-clients/${clientId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...patch, reason }),

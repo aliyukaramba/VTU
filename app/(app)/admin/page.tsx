@@ -264,13 +264,15 @@ export default async function AdminOverviewPage() {
       {canTxns && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <Stat label="Wallet funding today" value={formatNaira(num(fundingRow[0]?.totalKobo))} icon={ArrowDownToLine} tone="mint" />
-          <Stat
+<Link href="/admin/wallets" className="tap-scale block">
+            <Stat
             label="Customer balances"
             value={formatNaira(num(liabilityRow[0]?.totalKobo))}
             hint="Total owed to users"
             icon={Wallet}
             tone="violet"
           />
+          </Link>
           {canUsers && <Stat label="New users today" value={String(num(newUsersRow[0]?.count))} icon={Users} tone="blue" />}
         </div>
       )}

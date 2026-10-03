@@ -18,29 +18,29 @@ export async function POST(req: Request) {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const rate = await checkRateLimit(`pin-change:${session.user.id}`, 5, 300);
   if (!rate.allowed) {
-    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+    return NextResponse.json({ error: "Too many attempts. Please wait a few minutes and try again." }, { status: 429 });
   }
 
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "PIN must be 4–6 digits" }, { status: 422 });
+    return NextResponse.json({ error: "Your PIN must be 4 to 6 digits." }, { status: 422 });
   }
 
   const user = await db.query.users.findFirst({ where: eq(users.id, session.user.id) });
-  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  if (!user) return NextResponse.json({ error: "We couldn't find your account. Please sign in again." }, { status: 404 });
 
   if (user.transactionPinHash) {
     if (!parsed.data.currentPin) {
-      return NextResponse.json({ error: "Current PIN is required to change it" }, { status: 422 });
+      return NextResponse.json({ error: "Enter your current PIN to change it." }, { status: 422 });
     }
     const valid = await verifyTransactionPin(user.transactionPinHash, parsed.data.currentPin);
-    if (!valid) return NextResponse.json({ error: "Current PIN is incorrect" }, { status: 401 });
+    if (!valid) return NextResponse.json({ error: "That current PIN isn't right." }, { status: 401 });
   }
 
   let newHash: string;

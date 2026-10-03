@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export function AddMemberForm({ groupId }: { groupId: string }) {
   const router = useRouter();
@@ -15,7 +16,7 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
   async function handleAdd() {
     setLoading(true);
     setError(null);
-    const res = await fetch(`/api/groups/${groupId}/members`, {
+    const res = await safeFetch(`/api/groups/${groupId}/members`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phoneNumber: phone, name: name || undefined }),
@@ -23,7 +24,7 @@ export function AddMemberForm({ groupId }: { groupId: string }) {
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setError(data.error ?? "Couldn't add this recipient");
+      setError(friendlyError(res.status, data, "Couldn't add this recipient"));
       return;
     }
     setPhone("");

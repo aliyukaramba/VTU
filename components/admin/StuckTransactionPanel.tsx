@@ -7,6 +7,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
 import { ErrorText, Pill, TextField } from "./ui";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 type Result =
   | { outcome: "DELIVERED"; message: string }
@@ -61,11 +62,11 @@ export function StuckTransactionPanel({
     setChecking(true);
     setError(null);
     setResult(null);
-    const res = await fetch(`/api/admin/transactions/${transactionId}/requery`, { method: "POST" });
+    const res = await safeFetch(`/api/admin/transactions/${transactionId}/requery`, { method: "POST" });
     const data = await res.json().catch(() => ({}));
     setChecking(false);
     if (data.result) setResult(data.result as Result);
-    else setError(data.error ?? "Couldn't requery this transaction.");
+    else setError(friendlyError(res.status, data, "Couldn't requery this transaction."));
     if (res.ok) router.refresh();
   }
 
@@ -73,14 +74,14 @@ export function StuckTransactionPanel({
     if (reason.trim().length < 5) return setError("Enter a reason (at least 5 characters).");
     setSaving(true);
     setError(null);
-    const res = await fetch(`/api/admin/transactions/${transactionId}/mark-delivered`, {
+    const res = await safeFetch(`/api/admin/transactions/${transactionId}/mark-delivered`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ reason }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
-    if (!res.ok) return setError(data.error ?? "Couldn't mark this as delivered.");
+    if (!res.ok) return setError(friendlyError(res.status, data, "Couldn't mark this as delivered."));
     router.refresh();
   }
 

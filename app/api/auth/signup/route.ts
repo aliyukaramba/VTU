@@ -1,21 +1,24 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users, profiles } from "@/lib/db/schema";
 import { hashPassword, isPasswordStrongEnough } from "@/lib/auth/password";
 import { getOrCreateWallet } from "@/lib/wallet/service";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
 import { recordAuditLog } from "@/lib/security/audit";
+import { normalizeNigerianPhone } from "@/lib/security/phone";
+import { sendVerificationCode } from "@/lib/verification/service";
+import { validationResponse } from "@/lib/http/validation";
 
 const signupSchema = z.object({
-  email: z.string().email().max(255),
-  password: z.string().min(10).max(128),
-  firstName: z.string().min(1).max(80),
-  lastName: z.string().min(1).max(80),
-  // E.164, validated more strictly by lib/security/phone.ts once a
-  // phone-verification (OTP) flow is wired up in a later phase.
-  phoneNumber: z.string().regex(/^\+234\d{10}$/, "Phone number must be in +234XXXXXXXXXX format"),
+  email: z.string().trim().email("Enter a valid email address.").max(255, "That email address is too long."),
+  password: z.string().min(10, "Your password must be at least 10 characters.").max(128, "Keep your password under 128 characters."),
+  firstName: z.string().trim().min(1, "Enter your first name.").max(80, "Keep your first name under 80 characters."),
+  lastName: z.string().trim().min(1, "Enter your last name.").max(80, "Keep your last name under 80 characters."),
+  // Any common Nigerian format is accepted (0801..., 801..., 234801..., +234801...)
+  // and normalized to E.164 below, so nobody is bounced for typing a leading 0.
+  phoneNumber: z.string().trim().min(1, "Enter your phone number.").max(20, "That phone number is too long."),
 });
 
 export async function POST(req: Request) {
@@ -32,47 +35,61 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = signupSchema.safeParse(body);
   if (!parsed.success) {
+    return validationResponse(parsed.error);
+  }
+
+  const { email, password, firstName, lastName } = parsed.data;
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const phoneNumber = normalizeNigerianPhone(parsed.data.phoneNumber);
+  if (!phoneNumber) {
     return NextResponse.json(
-      { error: "Invalid input", details: parsed.error.flatten().fieldErrors },
+      { error: "That phone number doesn't look right. Use a Nigerian number like 08012345678." },
       { status: 422 }
     );
   }
-
-  const { email, password, firstName, lastName, phoneNumber } = parsed.data;
-  const normalizedEmail = email.trim().toLowerCase();
 
   if (!isPasswordStrongEnough(password)) {
     return NextResponse.json(
-      { error: "Password must be at least 10 characters and include a letter and a number" },
+      { error: "Choose a password with at least 10 characters, including a letter and a number." },
       { status: 422 }
     );
   }
 
-  const existing = await db.query.users.findFirst({ where: eq(users.email, normalizedEmail) });
-  if (existing) {
-    // Deliberately vague: don't confirm which field collided, to avoid
-    // leaking account existence via response differences.
-    return NextResponse.json(
-      { error: "We couldn't create an account with those details." },
-      { status: 409 }
-    );
-  }
+  // Deliberately vague: don't confirm which field collided (email or phone),
+  // to avoid leaking account existence via response differences.
+  const COLLISION = {
+    error: "We couldn't create an account with those details. If you already have an account, try signing in instead.",
+  };
+  const existing = await db.query.users.findFirst({
+    where: or(eq(users.email, normalizedEmail), eq(users.phoneNumber, phoneNumber)),
+  });
+  if (existing) return NextResponse.json(COLLISION, { status: 409 });
 
   const passwordHash = await hashPassword(password);
 
-  const [user] = await db
-    .insert(users)
-    .values({
-      email: normalizedEmail,
-      phoneNumber,
-      passwordHash,
-      status: "PENDING_VERIFICATION",
-      accountType: "CONSUMER",
-    })
-    .returning();
+  let user: typeof users.$inferSelect | undefined;
+  try {
+    [user] = await db
+      .insert(users)
+      .values({
+        email: normalizedEmail,
+        phoneNumber,
+        passwordHash,
+        status: "PENDING_VERIFICATION",
+        accountType: "CONSUMER",
+      })
+      .returning();
+  } catch (err) {
+    // Two signups racing past the check above: the unique index still protects us.
+    if (typeof err === "object" && err !== null && (err as { code?: string }).code === "23505") {
+      return NextResponse.json(COLLISION, { status: 409 });
+    }
+    throw err;
+  }
 
   if (!user) {
-    return NextResponse.json({ error: "Failed to create account" }, { status: 500 });
+    return NextResponse.json({ error: "We couldn't create your account just now. Please try again in a moment." }, { status: 500 });
   }
 
   await db.insert(profiles).values({ userId: user.id, firstName, lastName });
@@ -91,8 +108,11 @@ export async function POST(req: Request) {
     ipAddress: ip,
   });
 
-  // TODO(phase-5): send email/phone verification instead of returning
-  // PENDING_VERIFICATION and letting the user proceed unverified.
+  // Send the email code right away so the customer can verify as soon as they
+  // land in the app. Best effort: signup must succeed even if email delivery is
+  // down, and the profile page lets them request a code again.
+  await sendVerificationCode(user.id, "EMAIL", ip, firstName).catch(() => {});
+
   return NextResponse.json(
     { id: user.id, email: user.email, status: user.status },
     { status: 201 }

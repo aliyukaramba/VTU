@@ -343,3 +343,11 @@ get them without being able to run it.
 5. Load-test the wallet debit path — it takes a row lock per transaction
    (`SELECT ... FOR UPDATE`), so understand your concurrency ceiling per
    wallet before a viral Giveaway hits it.
+
+
+## Profile, verification and friendly errors
+
+- **Profile** (`/profile`): edit name, date of birth and address, change password, and verify email and phone. Linked from More, the dashboard avatar and Settings.
+- **Verification codes** are derived with an HMAC (no extra table): six digits, valid for 5-10 minutes, tied to one user, one channel and one address. Wrong tries (5 per 15 minutes) and resend limits (1 per minute, 5 per hour) are counted in `audit_logs`, so they hold across server instances. Verifying the email moves a new account from `PENDING_VERIFICATION` to `ACTIVE`. Purchases are not blocked on verification.
+- **To send real codes**, set `RESEND_API_KEY` and `EMAIL_FROM` (a domain verified in Resend) for email, and `SMS_PROVIDER_API_KEY` and `SMS_SENDER_ID` for SMS. In production with neither set, requesting a code shows "We can't send verification codes right now". In development the code is printed to the server console. The SMS adapter (`lib/verification/delivery.ts`) targets Termii and has **not** been run against a live account, so send yourself a test code first.
+- **Friendly errors:** API routes return plain-English messages (`lib/http/validation.ts`, `lib/http/user-route.ts`); screens use `safeFetch` and `friendlyError` (`lib/errors/`), so a dropped connection, a crashed route or a developer-style message never reaches the customer. Error and not-found pages live in `app/error.tsx`, `app/(app)/error.tsx`, `app/global-error.tsx` and `app/not-found.tsx`.

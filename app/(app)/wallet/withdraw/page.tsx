@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 export default function WithdrawPage() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function WithdrawPage() {
     setLoading(true);
     setError(null);
 
-    const res = await fetch("/api/wallet/withdraw", {
+    const res = await safeFetch("/api/wallet/withdraw", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ amountNaira: amount, bankCode, accountNumber, pin: pin || undefined }),
@@ -34,7 +35,7 @@ export default function WithdrawPage() {
 
     if (!res.ok) {
       if (data.code === "PIN_REQUIRED" || data.code === "PIN_NOT_SET") setNeedsPin(true);
-      setError(data.error ?? "Couldn't submit this withdrawal");
+      setError(friendlyError(res.status, data, "Couldn't submit this withdrawal"));
       return;
     }
     router.push("/wallet");

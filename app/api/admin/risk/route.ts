@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { riskEvents } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -24,14 +25,14 @@ export const GET = withAdminAuth("MANAGE_RISK", async (req) => {
 
 const resolveSchema = z.object({
   riskEventId: z.string().min(1),
-  resolution: z.string().min(3),
+  resolution: z.string().trim().min(3, "Add a short note saying how this was handled.").max(280, "Keep the note under 280 characters."),
 });
 
 export const POST = withAdminAuth("MANAGE_RISK", async (req, session) => {
   const body = await req.json().catch(() => null);
   const parsed = resolveSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const event = await db.query.riskEvents.findFirst({ where: eq(riskEvents.id, parsed.data.riskEventId) });
@@ -40,7 +41,12 @@ export const POST = withAdminAuth("MANAGE_RISK", async (req, session) => {
 
   await db
     .update(riskEvents)
-    .set({ resolvedAt: new Date().toISOString(), resolvedByUserId: session.user.id })
+    .set({
+      resolvedAt: new Date().toISOString(),
+      resolvedByUserId: session.user.id,
+      // Kept on the event so the Resolved view can show what was decided and why.
+      details: { ...(event.details ?? {}), resolutionNote: parsed.data.resolution },
+    })
     .where(eq(riskEvents.id, event.id));
 
   await recordAuditLog({

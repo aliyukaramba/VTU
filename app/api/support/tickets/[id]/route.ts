@@ -11,12 +11,12 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const ticket = await db.query.supportTickets.findFirst({ where: eq(supportTickets.id, params.id) });
   if (!ticket || ticket.userId !== session.user.id) {
-    return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+    return NextResponse.json({ error: "We couldn't find that ticket." }, { status: 404 });
   }
 
   const messages = await db

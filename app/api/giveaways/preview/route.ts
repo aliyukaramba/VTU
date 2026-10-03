@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { wallets } from "@/lib/db/schema";
 import { buildGiveawayPreview } from "@/lib/giveaway/preview";
+import { validationResponse } from "@/lib/http/validation";
 
 const previewSchema = z.object({
   rawRecipientInput: z.string().min(1),
@@ -16,20 +17,20 @@ export async function POST(req: Request) {
   try {
     session = await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const body = await req.json().catch(() => null);
   const parsed = previewSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const wallet = await db.query.wallets.findFirst({
     where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, session.user.id)),
   });
   if (!wallet) {
-    return NextResponse.json({ error: "Wallet not found" }, { status: 500 });
+    return NextResponse.json({ error: "We couldn't find your wallet. Please contact support so we can sort it out." }, { status: 500 });
   }
 
   try {

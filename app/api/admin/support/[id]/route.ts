@@ -6,6 +6,7 @@ import { supportTickets, supportTicketMessages, transactions, users } from "@/li
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -22,30 +23,55 @@ export const GET = withAdminAuth<{ id: string }>("VIEW_ALL_TRANSACTIONS", async 
   return NextResponse.json({ ticket, messages, customerEmail: customer?.email ?? null, transaction });
 });
 
-const patchSchema = z.object({ status: z.enum(["OPEN", "IN_PROGRESS", "AWAITING_CUSTOMER", "RESOLVED", "CLOSED"]).optional() });
+const patchSchema = z
+  .object({
+    status: z.enum(["OPEN", "IN_PROGRESS", "AWAITING_CUSTOMER", "RESOLVED", "CLOSED"]).optional(),
+    // "me" takes the ticket; "none" hands it back to the queue.
+    assign: z.enum(["me", "none"]).optional(),
+  })
+  .refine((v) => v.status || v.assign, { message: "Choose a status or an assignee." });
 
 export const PATCH = withAdminAuth<{ id: string }>("VIEW_ALL_TRANSACTIONS", async (req, session, { params }) => {
   const body = await req.json().catch(() => null);
   const parsed = patchSchema.safeParse(body);
-  if (!parsed.success || !parsed.data.status) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+  if (!parsed.success) return validationResponse(parsed.error);
 
   const ticket = await db.query.supportTickets.findFirst({ where: eq(supportTickets.id, params.id) });
   if (!ticket) return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
 
-  await db
-    .update(supportTickets)
-    .set({ status: parsed.data.status, assignedToUserId: ticket.assignedToUserId ?? session.user.id })
-    .where(eq(supportTickets.id, params.id));
+  const actor = `ADMIN:${session.user.id}`;
+  const { status, assign } = parsed.data;
 
-  await recordAuditLog({
-    actor: `ADMIN:${session.user.id}`,
-    action: "SUPPORT_TICKET_STATUS_CHANGED",
-    entity: "support_ticket",
-    entityId: params.id,
-    metadata: { from: ticket.status, to: parsed.data.status },
-  });
+  if (assign) {
+    const next = assign === "me" ? session.user.id : null;
+    if (next === ticket.assignedToUserId) {
+      return NextResponse.json({ error: assign === "me" ? "This ticket is already yours." : "This ticket isn't assigned to anyone." }, { status: 409 });
+    }
+    await db.update(supportTickets).set({ assignedToUserId: next }).where(eq(supportTickets.id, params.id));
+    await recordAuditLog({
+      actor,
+      action: next ? "SUPPORT_TICKET_ASSIGNED" : "SUPPORT_TICKET_UNASSIGNED",
+      entity: "support_ticket",
+      entityId: params.id,
+      metadata: { from: ticket.assignedToUserId, to: next },
+    });
+  }
 
-  if (parsed.data.status === "RESOLVED") {
+  if (status) {
+    await db
+      .update(supportTickets)
+      .set({ status, assignedToUserId: assign === "none" ? null : ticket.assignedToUserId ?? session.user.id })
+      .where(eq(supportTickets.id, params.id));
+    await recordAuditLog({
+      actor,
+      action: "SUPPORT_TICKET_STATUS_CHANGED",
+      entity: "support_ticket",
+      entityId: params.id,
+      metadata: { from: ticket.status, to: status },
+    });
+  }
+
+  if (status === "RESOLVED") {
     await notifyUser(ticket.userId, "Support ticket resolved", `"${ticket.subject}" has been marked resolved.`, { ticketId: ticket.id });
   }
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 interface Favorite {
   id: string;
@@ -29,7 +30,7 @@ export function FavoritesManager({ initial }: { initial: Favorite[] }) {
   async function handleAdd() {
     setLoading(true);
     setError(null);
-    const res = await fetch("/api/favorites", {
+    const res = await safeFetch("/api/favorites", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind, label, value }),
@@ -37,7 +38,7 @@ export function FavoritesManager({ initial }: { initial: Favorite[] }) {
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setError(data.error ?? "Couldn't save this favorite");
+      setError(friendlyError(res.status, data, "Couldn't save this favorite"));
       return;
     }
     if (data.id) setItems((prev) => [data, ...prev]);
@@ -46,12 +47,19 @@ export function FavoritesManager({ initial }: { initial: Favorite[] }) {
   }
 
   async function handleRemove(id: string) {
+    const removed = items.find((i) => i.id === id);
     setItems((prev) => prev.filter((i) => i.id !== id));
-    await fetch("/api/favorites", {
+    setError(null);
+    const res = await safeFetch("/api/favorites", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
+    if (!res.ok) {
+      // Put it back so the screen never claims something is gone when it isn't.
+      if (removed) setItems((prev) => [removed, ...prev]);
+      setError(friendlyError(res.status, await res.json(), "We couldn't remove this favorite"));
+    }
   }
 
   return (

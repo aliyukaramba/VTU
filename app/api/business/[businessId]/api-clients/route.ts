@@ -6,6 +6,7 @@ import { requireBusinessPermission, BUSINESS_PERMISSIONS, ForbiddenError } from 
 import { db } from "@/lib/db";
 import { apiClients } from "@/lib/db/schema";
 import { recordAuditLog } from "@/lib/security/audit";
+import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: { businessId: str
     await requireBusinessPermission(session.user.id, params.businessId, BUSINESS_PERMISSIONS.VIEW_TRANSACTIONS);
   } catch (err) {
     if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const clients = await db.query.apiClients.findMany({ where: eq(apiClients.businessId, params.businessId) });
@@ -32,13 +33,13 @@ export async function POST(req: Request, { params }: { params: { businessId: str
     await requireBusinessPermission(session.user.id, params.businessId, BUSINESS_PERMISSIONS.MANAGE_API);
   } catch (err) {
     if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten().fieldErrors }, { status: 422 });
+    return validationResponse(parsed.error);
   }
 
   const [client] = await db.insert(apiClients).values({ businessId: params.businessId, name: parsed.data.name }).returning();

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { markWithdrawalPaid, rejectWithdrawal, WithdrawalError } from "@/lib/wallet/withdrawals";
+import { validationResponse } from "@/lib/http/validation";
 
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("PAY"), payoutReference: z.string().min(3).max(120) }),
@@ -11,7 +12,7 @@ const schema = z.discriminatedUnion("action", [
 export const POST = withAdminAuth<{ id: string }>("MANAGE_WITHDRAWALS", async (req, session, { params }) => {
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+  if (!parsed.success) return validationResponse(parsed.error);
 
   try {
     if (parsed.data.action === "PAY") {

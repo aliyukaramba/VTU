@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   try {
     await requireSession();
   } catch {
-    return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
   const network = new URL(req.url).searchParams.get("network");

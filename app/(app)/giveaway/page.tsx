@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
 
@@ -46,7 +47,7 @@ function GiveawayCreateForm() {
 
   useEffect(() => {
     if (!groupId) return;
-    fetch(`/api/groups/${groupId}`)
+    safeFetch(`/api/groups/${groupId}`)
       .then((r) => r.json())
       .then((g: { name: string; members: { phoneNumber: string }[] }) => {
         setGroupName(g.name);
@@ -58,7 +59,7 @@ function GiveawayCreateForm() {
 
   useEffect(() => {
     if (type !== "DATA") return;
-    fetch(`/api/data/plans?network=${network}`)
+    safeFetch(`/api/data/plans?network=${network}`)
       .then((r) => r.json())
       .then((d) => setPlans(d.data ?? []))
       .catch(() => setPlans([]));
@@ -72,13 +73,13 @@ function GiveawayCreateForm() {
 
     setError(null);
     setPreview(null);
-    const res = await fetch("/api/giveaways/preview", {
+    const res = await safeFetch("/api/giveaways/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rawRecipientInput: recipientInput, amountPerRecipientNaira: effectiveAmount / 100 }),
     });
     const data = await res.json();
-    if (!res.ok) return setError(data.error ?? "Couldn't build a preview");
+    if (!res.ok) return setError(friendlyError(res.status, data, "Couldn't build a preview"));
     setPreview(data);
   }
 
@@ -88,7 +89,7 @@ function GiveawayCreateForm() {
     setError(null);
 
     try {
-      const res = await fetch("/api/giveaways", {
+      const res = await safeFetch("/api/giveaways", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -107,7 +108,7 @@ function GiveawayCreateForm() {
         return;
       }
       if (!res.ok) {
-        setError(data.error ?? "Couldn't create this Giveaway");
+        setError(friendlyError(res.status, data, "Couldn't create this Giveaway"));
         setLoading(false);
         return;
       }

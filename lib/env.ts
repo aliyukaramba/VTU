@@ -37,6 +37,14 @@ const envSchema = z.object({
 
   WEBHOOK_SIGNING_SECRET: z.string().optional(),
 
+  // Verification codes. Email goes through Resend; SMS through the provider
+  // adapter in lib/verification/delivery.ts. Both optional: with neither set,
+  // sending a code fails with a clear message instead of pretending to work.
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(), // e.g. "Your App <no-reply@yourdomain.com>"
+  SMS_PROVIDER_API_KEY: z.string().optional(),
+  SMS_SENDER_ID: z.string().optional(),
+
   // Admin self-registration (/admin-signup). Disabled unless a long invite
   // code is set. The role is capped below SUPER_ADMIN on purpose: the first
   // super admin always comes from `npm run db:make-admin`.

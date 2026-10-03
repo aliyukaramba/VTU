@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 interface Hook {
   id: string;
@@ -22,7 +23,7 @@ export function WebhookManager({ businessId, clientId }: { businessId: string; c
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(base);
+    const res = await safeFetch(base);
     if (res.ok) setHooks((await res.json()).data);
   }, [base]);
 
@@ -33,7 +34,7 @@ export function WebhookManager({ businessId, clientId }: { businessId: string; c
   async function handleCreate() {
     setLoading(true);
     setError(null);
-    const res = await fetch(base, {
+    const res = await safeFetch(base, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, events }),
@@ -41,7 +42,7 @@ export function WebhookManager({ businessId, clientId }: { businessId: string; c
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setError(data.error ?? "Couldn't add this webhook");
+      setError(friendlyError(res.status, data, "Couldn't add this webhook"));
       return;
     }
     setSecret(data.signingSecret);
@@ -50,11 +51,13 @@ export function WebhookManager({ businessId, clientId }: { businessId: string; c
   }
 
   async function handleRemove(webhookId: string) {
-    await fetch(base, {
+    setError(null);
+    const res = await safeFetch(base, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ webhookId }),
     });
+    if (!res.ok) setError(friendlyError(res.status, await res.json(), "We couldn't remove this webhook"));
     load();
   }
 
