@@ -30,8 +30,7 @@ interface FlwVerifyResponse {
 
 /**
  * Flutterwave's v3 API is documented (developer.flutterwave.com), and
- * this follows that documented shape more closely than the
- * ClubKonnect client does — but it has NOT been run against a real
+ * this follows that documented shape — but it has NOT been run against a real
  * Flutterwave account in this build, so treat the exact response field
  * names as needing a sandbox confirmation pass before production use,
  * same as every other integration in this project.

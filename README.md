@@ -83,7 +83,7 @@ a customer's balance — never a provider, never a frontend calculation.**
 | 7 | Amigo Data API integration | Done, **with a field-name caveat — see below** |
 | 8 | Data purchase | Done, end-to-end (debit → provider call → success/fail/reconcile) |
 | 9 | Giveaway | Done — preview, atomic fund reservation, batched concurrency-limited processing, per-recipient reconciliation |
-| 10–12 | Airtime / Electricity / Cable | Done via a shared generic purchase engine + a ClubKonnect adapter — **template only, unverified, see below** |
+| 10–12 | Airtime / Electricity / Cable | **Disabled.** The generic purchase engine is still in the code, but Amigo is data-only and there is no provider behind these services (see "Provider scope") |
 | 13–14 | Business API + API keys/webhooks | Done — API-key auth, per-endpoint permissions, Idempotency-Key handling (incl. the concurrent-race case), HMAC-signed webhook dispatch with backoff retry |
 | 15 | Admin | Partial — provider health, transaction list/investigation, manual refunds, pricing management, risk review as API routes. No admin UI, no user/business management yet |
 | 16 | Reconciliation hardening | Done — stale-`PROCESSING` recovery for both single purchases and Giveaway recipients (see below) |
@@ -103,12 +103,20 @@ Closed in Phase 5 of the admin work: if the provider has no record of the refere
 
 ### Provider scope — Amigo only
 
-Amigo is the only provider and sells **data only**. ClubKonnect and the mock
-provider have been removed, and the airtime, electricity and cable pages/API
-routes are disabled (pages redirect to `/dashboard`; APIs return 503). To add
-them back, implement `VTUProvider`, register it in `lib/providers/router.ts`,
-and restore those routes. The `CLUBKONNECT`/`MOCK` values still exist in the
-`provider_name` DB enum (harmless; removing them needs a migration).
+Amigo is the only provider and sells **data only**. The ClubKonnect and mock
+provider code has been deleted (`lib/providers` now holds Amigo alone), and the
+airtime, electricity and cable pages/API routes are disabled (pages redirect to
+`/dashboard`; APIs return 503). To add a provider back, implement `VTUProvider`,
+register it in `lib/providers/router.ts`, and restore those routes.
+
+- `npm run db:seed` registers only `AMIGO`, and removes any older provider rows
+  that nothing refers to. A provider that has transactions or plans against it is
+  kept, so history never points at a missing row; the admin Providers page hides
+  any row without an adapter in code.
+- The other names (`CLUBKONNECT`, `MOCK`, ...) still exist in the `provider_name`
+  database enum. That is harmless, and removing values from a Postgres enum needs
+  a migration, so it was left alone.
+- Payment gateways (Paystack, Flutterwave) are a separate thing and were not touched.
 
 
 ### Business API (v1) quick reference
@@ -212,9 +220,8 @@ wrong meter or smartcard and that money is genuinely difficult to get
 back. The `VTUProvider` interface now has `verifyElectricityCustomer`/
 `verifyCableCustomer`; the UI requires a successful verification (or an
 explicit "not supported by this provider" acknowledgment) before the
-Pay button enables. Same honesty caveat as the rest of the ClubKonnect
-integration: `verify_meter.php` / `verify_cable.php` are my best-effort
-guess at ClubKonnect's endpoint names, unverified against real docs.
+Pay button enables. These screens are currently disabled along with
+electricity and cable (see "Provider scope").
 
 Also: an analytics dashboard at `/admin/analytics` (spec §51) — revenue,
 gross profit, provider cost, active users, wallet funding, refunds,
@@ -349,7 +356,7 @@ get them without being able to run it.
 
 - **Profile** (`/profile`): edit name, date of birth and address, change password, and verify email and phone. Linked from More, the dashboard avatar and Settings.
 - **Verification codes** are derived with an HMAC (no extra table): six digits, valid for 5-10 minutes, tied to one user, one channel and one address. Wrong tries (5 per 15 minutes) and resend limits (1 per minute, 5 per hour) are counted in `audit_logs`, so they hold across server instances. Verifying the email moves a new account from `PENDING_VERIFICATION` to `ACTIVE`. Purchases are not blocked on verification.
-- **To send real codes**, set `RESEND_API_KEY` and `EMAIL_FROM` (a domain verified in Resend) for email, and `SMS_PROVIDER_API_KEY` and `SMS_SENDER_ID` for SMS. In production with neither set, requesting a code shows "We can't send verification codes right now". In development the code is printed to the server console. The SMS adapter (`lib/verification/delivery.ts`) targets Termii and has **not** been run against a live account, so send yourself a test code first.
+- **To send real codes**, set `RESEND_API_KEY` and `EMAIL_FROM` (a domain verified in Resend) for email, and `SMS_PROVIDER_API_KEY` and `SMS_SENDER_ID` for SMS. In production with neither set, requesting a code shows "We can't send verification codes right now". In development the code is printed to the server console. The SMS adapter (`lib/verification/delivery.ts`) targets Termii; its request matches Termii's published docs but it has **not** been run against a live account, so send yourself a test code first.
 - **Friendly errors:** API routes return plain-English messages (`lib/http/validation.ts`, `lib/http/user-route.ts`); screens use `safeFetch` and `friendlyError` (`lib/errors/`), so a dropped connection, a crashed route or a developer-style message never reaches the customer. Error and not-found pages live in `app/error.tsx`, `app/(app)/error.tsx`, `app/global-error.tsx` and `app/not-found.tsx`.
 
 
@@ -368,3 +375,13 @@ get them without being able to run it.
 - **Export CSV**: downloads whatever the list is currently filtered to. Up to 20,000 rows per file; a bigger range asks you to narrow the dates. Amounts are in naira, times are Lagos time, and text that could run as a spreadsheet formula (a name starting with `=`, `+`, `-` or `@`) is neutralised with a leading apostrophe. Every export is written to the audit log (`TRANSACTIONS_EXPORTED`) and is limited to 10 per 10 minutes per admin. It needs the same permission as viewing transactions.
 - **QR code for two-factor setup** is drawn on the server with the `qrcode` package (run `npm install` to pick it up) and shown as an image, so the secret never goes to an outside QR service. The typed key and the tap-to-add link remain as fallbacks.
 - `GET /api/admin/transactions` now takes `q`, `status`, `type`, `from`, `to`, `offset` and `limit` and returns `{ data, hasMore }`, replacing the old `cursor`/`nextCursor` paging. Nothing in the app used the old form.
+
+
+## Setting up Termii (SMS codes)
+
+1. Create a Termii account and fund the wallet.
+2. Copy your **API key** and your account's **Base URL** from the Termii dashboard.
+3. Request a **Sender ID** (3 to 11 letters or digits, e.g. your app name) and wait for approval. Until it is approved, messages are refused.
+4. Ask Termii support to **activate the DND route**. OTPs must use it: Termii says the generic route is promotional only, skips numbers on Do-Not-Disturb, does not deliver to MTN numbers between 8pm and 8am, and can get a sender ID blocked if used for OTPs.
+5. Set `SMS_PROVIDER_API_KEY`, `SMS_SENDER_ID`, `SMS_BASE_URL` (the dashboard's Base URL) and `SMS_CHANNEL=dnd`, then redeploy.
+6. Request a phone verification code for your own number from `/profile` and confirm it arrives.

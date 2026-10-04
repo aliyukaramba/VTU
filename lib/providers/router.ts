@@ -16,6 +16,11 @@ const PROVIDER_REGISTRY: Record<string, () => VTUProvider> = {
   amigo: () => new AmigoProvider(),
 };
 
+/** Upper-case names of the adapters that exist in code (matches `providers.name` in the database). */
+export function registeredProviderNames(): string[] {
+  return Object.keys(PROVIDER_REGISTRY).map((n) => n.toUpperCase());
+}
+
 let cache: Partial<Record<ServiceType, VTUProvider>> = {};
 
 function resolveProviderName(_service: ServiceType): string {

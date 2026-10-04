@@ -3,6 +3,7 @@
  * run multiple times (uses onConflictDoNothing on natural keys).
  */
 import { db } from "./index";
+import { sql } from "drizzle-orm";
 import { permissions, providers, roles, rolePermissions } from "./schema";
 import { eq } from "drizzle-orm";
 
@@ -61,6 +62,18 @@ async function seedProviders() {
       { name: "AMIGO", isPrimary: true, isEnabled: true, supportedServices: ["DATA"] },
     ])
     .onConflictDoNothing({ target: providers.name });
+
+  // Older setups may have rows for providers we no longer ship. Remove the ones nothing refers to.
+  // A provider with transactions or plans is kept: history must keep pointing at a real row.
+  const removed = await db.execute(sql`
+    delete from providers p
+    where p.name <> 'AMIGO'
+      and not exists (select 1 from provider_transactions t where t.provider_id = p.id)
+      and not exists (select 1 from service_products s where s.provider_id = p.id)
+    returning p.name
+  `);
+  const names = (removed.rows ?? removed) as { name: string }[];
+  if (Array.isArray(names) && names.length) console.log(`Removed unused providers: ${names.map((r) => r.name).join(", ")}`);
 }
 
 async function main() {

@@ -2,6 +2,7 @@ import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { providerHealthLogs, providerTransactions } from "@/lib/db/schema";
 import { getSettings } from "@/lib/settings/service";
+import { registeredProviderNames } from "@/lib/providers/router";
 
 export interface ProviderOverview {
   id: string;
@@ -25,7 +26,10 @@ export interface ProviderOverview {
 
 export async function getProviderOverview(): Promise<ProviderOverview[]> {
   const since = new Date(Date.now() - 24 * 60 * 60_000);
-  const [all, settings] = await Promise.all([db.query.providers.findMany(), getSettings()]);
+  const [rows, settings] = await Promise.all([db.query.providers.findMany(), getSettings()]);
+  // Only providers that have an adapter in code. An old database row for a provider we no longer ship would otherwise show up here.
+  const known = new Set(registeredProviderNames());
+  const all = rows.filter((p) => known.has(p.name));
   const threshold = settings.limits.lowBalanceThresholdKobo;
 
   return Promise.all(

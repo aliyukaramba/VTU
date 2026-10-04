@@ -45,6 +45,11 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().optional(), // e.g. "Your App <no-reply@yourdomain.com>"
   SMS_PROVIDER_API_KEY: z.string().optional(),
   SMS_SENDER_ID: z.string().optional(),
+  // Termii assigns each account its own base URL (shown on the dashboard). Default is the common Nigerian one.
+  SMS_BASE_URL: z.string().url().default("https://api.ng.termii.com"),
+  // "dnd" reaches every number and is what Termii requires for OTPs; it must be activated on your account.
+  // "generic" is promotional-only and skips DND numbers.
+  SMS_CHANNEL: z.enum(["dnd", "generic"]).default("dnd"),
 
   // Admin self-registration (/admin-signup). Disabled unless a long invite
   // code is set. The role is capped below SUPER_ADMIN on purpose: the first

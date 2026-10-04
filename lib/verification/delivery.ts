@@ -62,13 +62,16 @@ export async function sendEmailCode(to: string, code: string, firstName?: string
 }
 
 /**
- * SMS adapter, written for Termii's messaging API
- * (POST https://api.ng.termii.com/api/sms/send with { to, from, sms, type, channel, api_key }).
- *
- * UNVERIFIED: the request shape below was written from memory of Termii's docs
- * and has NOT been run against a live account. Send yourself a test code before
- * relying on it, and compare with the provider's current documentation. If you use a
- * different SMS provider, this one function is the only thing to change.
+ * SMS via Termii's messaging API: POST {BASE_URL}/api/sms/send with
+ * { to, from, sms, type, channel, api_key } (checked against Termii's published
+ * docs). Three things must be true on the Termii side or messages will not arrive:
+ *   - SMS_SENDER_ID is an APPROVED sender ID (3-11 letters/digits);
+ *   - SMS_CHANNEL is "dnd" for OTPs. Termii says the "generic" route is promotional
+ *     only, skips numbers on Do-Not-Disturb, and may get a sender ID blocked if used
+ *     for OTPs. The DND route has to be activated by Termii support;
+ *   - SMS_BASE_URL is the base URL on YOUR dashboard (accounts differ).
+ * Not yet run against a live account, so send yourself a test code first. For another
+ * SMS provider, this one function is the only thing to change.
  */
 export async function sendSmsCode(toE164: string, code: string): Promise<void> {
   if (!env.SMS_PROVIDER_API_KEY || !env.SMS_SENDER_ID) {
@@ -81,7 +84,7 @@ export async function sendSmsCode(toE164: string, code: string): Promise<void> {
 
   let res: Response;
   try {
-    res = await fetch("https://api.ng.termii.com/api/sms/send", {
+    res = await fetch(`${env.SMS_BASE_URL.replace(/\/+$/, "")}/api/sms/send`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -89,16 +92,23 @@ export async function sendSmsCode(toE164: string, code: string): Promise<void> {
         from: env.SMS_SENDER_ID,
         sms: `Your verification code is ${code}. It works for the next few minutes.`,
         type: "plain",
-        channel: "generic",
+        channel: env.SMS_CHANNEL,
         api_key: env.SMS_PROVIDER_API_KEY,
       }),
     });
   } catch (err) {
     throw new DeliveryFailedError("PHONE", err instanceof Error ? err.message : "network error");
   }
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new DeliveryFailedError("PHONE", `SMS provider responded ${res.status}: ${detail.slice(0, 300)}`);
+  const body = await res.text().catch(() => "");
+  // Termii answers { "code": "ok", "message": "Successfully Sent", ... } on success.
+  let providerCode: unknown;
+  try {
+    providerCode = (JSON.parse(body) as { code?: unknown }).code;
+  } catch {
+    providerCode = undefined;
+  }
+  if (!res.ok || (providerCode !== undefined && providerCode !== "ok")) {
+    throw new DeliveryFailedError("PHONE", `SMS provider responded ${res.status}: ${body.slice(0, 300)}`);
   }
 }
 
