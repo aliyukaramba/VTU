@@ -17,7 +17,7 @@ import type { CSSProperties } from "react";
  * sensible active tab. Routes that match nothing (e.g. /admin) show a plain bar.
  */
 const ITEMS = [
-  { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/data"] },
+  { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/data", "/airtime", "/electricity", "/cable"] },
   { href: "/giveaway", label: "Giveaway", icon: Gift, match: ["/giveaway"] },
   { href: "/wallet", label: "Wallet", icon: Wallet, match: ["/wallet"] },
   { href: "/activity", label: "Activity", icon: Clock, match: ["/activity"] },

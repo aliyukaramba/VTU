@@ -13,6 +13,9 @@ import { Avatar } from "@/components/ui/Avatar";
 
 const QUICK_ACTIONS: { href: string; label: string; icon: typeof Wifi; tone: TileTone }[] = [
   { href: "/data", label: "Data", icon: Wifi, tone: "blue" },
+  { href: "/airtime", label: "Airtime", icon: Phone, tone: "sky" },
+  { href: "/electricity", label: "Electricity", icon: Zap, tone: "amber" },
+  { href: "/cable", label: "Cable TV", icon: Tv, tone: "violet" },
   { href: "/giveaway", label: "Giveaway", icon: Gift, tone: "rose" },
   { href: "/groups", label: "Groups", icon: Users, tone: "violet" },
   { href: "/favorites", label: "Favorites", icon: Star, tone: "amber" },
@@ -108,7 +111,7 @@ export default async function DashboardPage() {
         </div>
 
         <GlassCard className="lg:col-span-2 lg:flex lg:flex-col lg:justify-center">
-          <div className="grid grid-cols-4 gap-2 lg:grid-cols-2 lg:gap-4">
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4 lg:gap-x-4">
             {QUICK_ACTIONS.map(({ href, label, icon, tone }) => (
               <Link key={href} href={href} className="tap-scale flex flex-col items-center gap-2 py-1">
                 <IconTile icon={icon} tone={tone} size="lg" />

@@ -7,6 +7,9 @@ import { clsx } from "clsx";
 import {
   Home,
   Wifi,
+  Phone,
+  Zap,
+  Tv,
   Gift,
   Wallet,
   Clock,
@@ -27,6 +30,9 @@ const LINE_ONLY: ReadonlySet<unknown> = new Set([Wifi, Code2, Users]);
 const MAIN = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/data", label: "Buy data", icon: Wifi },
+  { href: "/airtime", label: "Buy airtime", icon: Phone },
+  { href: "/electricity", label: "Electricity", icon: Zap },
+  { href: "/cable", label: "Cable TV", icon: Tv },
   { href: "/giveaway", label: "Giveaway", icon: Gift },
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/activity", label: "Activity", icon: Clock },
