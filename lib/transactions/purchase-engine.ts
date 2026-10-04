@@ -49,6 +49,17 @@ export async function executeGenericPurchase(input: GenericPurchaseInput): Promi
     throw new ServiceUnavailableError(input.type, "This service isn't available right now.");
   }
 
+  // Same rule for the provider's database row (created by `npm run db:seed`). It is needed again after
+  // the provider call, and failing THERE would leave the wallet debited behind a 500 that wrongly says
+  // "not charged". Look it up now, while no money has moved.
+  let providerRowId: string;
+  try {
+    providerRowId = await resolveProviderRowId(provider.name);
+  } catch (err) {
+    console.error(`[purchase] provider row for ${provider.name} is missing — run \`npm run db:seed\``, err);
+    throw new ServiceUnavailableError(input.type, "This service isn't available right now.");
+  }
+
   const clientReference = generateClientReference(input.type);
 
   const transactionId = await db.transaction(async (tx: DbTx) => {
@@ -99,7 +110,7 @@ export async function executeGenericPurchase(input: GenericPurchaseInput): Promi
 
     await db.insert(providerTransactions).values({
       transactionId,
-      providerId: await resolveProviderRowId(provider.name),
+      providerId: providerRowId,
       providerReference: result.providerReference,
       clientReference,
       idempotencyKey,
@@ -128,7 +139,7 @@ export async function executeGenericPurchase(input: GenericPurchaseInput): Promi
 
     await db.insert(providerTransactions).values({
       transactionId,
-      providerId: await resolveProviderRowId(provider.name),
+      providerId: providerRowId,
       clientReference,
       idempotencyKey,
       succeeded: null,
