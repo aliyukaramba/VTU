@@ -88,9 +88,9 @@ export class VtpassClient {
   constructor(opts: VtpassClientOptions = {}) {
     this.environment = opts.environment ?? env.VTPASS_ENVIRONMENT;
     this.baseUrl = opts.baseUrl ?? env.VTPASS_API_BASE_URL ?? BASE_URLS[this.environment];
-    this.apiKey = opts.apiKey ?? env.VTPASS_API_KEY ?? "";
-    this.publicKey = opts.publicKey ?? env.VTPASS_PUBLIC_KEY ?? "";
-    this.secretKey = opts.secretKey ?? env.VTPASS_SECRET_KEY ?? "";
+    this.apiKey = (opts.apiKey ?? env.VTPASS_API_KEY ?? "").trim();
+    this.publicKey = (opts.publicKey ?? env.VTPASS_PUBLIC_KEY ?? "").trim();
+    this.secretKey = (opts.secretKey ?? env.VTPASS_SECRET_KEY ?? "").trim();
     this.timeoutMs = opts.timeoutMs ?? env.VTPASS_REQUEST_TIMEOUT_MS;
 
     if (!this.apiKey || !this.publicKey || !this.secretKey) {
@@ -160,6 +160,11 @@ export class VtpassClient {
       // JSON body. Hand any body that carries a `code` to the caller to classify; only a body we can't
       // understand is an HTTP error (non-2xx) or a parse error (2xx).
       if (parsed && (parsed.code !== undefined || parsed.contents !== undefined)) return parsed;
+      if (res.status === 401 || res.status === 403) {
+        console.error(
+          `[vtpass] ${res.status} on ${path} (${this.environment} @ ${this.baseUrl}): check that VTPASS_API_KEY / VTPASS_PUBLIC_KEY / VTPASS_SECRET_KEY are from the same VTpass environment and that API authentication is enabled.`
+        );
+      }
       if (!res.ok) throw new ProviderHttpError("VTPASS", res.status, text.slice(0, 300), parsed ?? text);
       throw new ProviderResponseParseError("VTPASS", parsed ?? text.slice(0, 300));
     } catch (err) {
