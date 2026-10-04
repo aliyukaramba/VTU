@@ -90,6 +90,11 @@ export default async function AdminTransactionDetailPage({ params }: { params: {
                       {e.fromStatus} → {e.toStatus}
                     </p>
                   )}
+                  {(() => {
+                    const m = (e.metadata ?? {}) as Record<string, unknown>;
+                    const detail = typeof m.error === "string" ? m.error : typeof m.providerMessage === "string" ? m.providerMessage : null;
+                    return detail ? <p className="mt-0.5 break-words text-[12px] text-warn">{detail}</p> : null;
+                  })()}
                   <p className="text-[11px] text-ink-faint">{formatDateTime(e.createdAt)}</p>
                 </li>
               ))}
