@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { riskEvents, transactionEvents, transactions, wallets } from "@/lib/db/schema";
-import { getProviderForService } from "@/lib/providers/router";
+import { getProviderForService, type ServiceType } from "@/lib/providers/router";
 import { AmigoProvider } from "@/lib/providers/amigo/provider";
 import { ProviderHttpError } from "@/lib/providers/errors";
 import type { ProviderTransactionStatus } from "@/lib/providers/types";
@@ -12,7 +12,10 @@ import { ledgerReferenceForTransaction } from "@/lib/transactions/reference";
 import { getDebitedWalletId, hasRefundEntry } from "@/lib/transactions/refund-wallet";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
+import { saveReceipt } from "@/lib/transactions/receipt";
 import { looksLikeNotFound, shouldEscalate } from "./rules";
+
+const RECONCILABLE_TYPES: readonly string[] = ["DATA", "AIRTIME", "ELECTRICITY", "CABLE"];
 
 export type ReconcileOutcome =
   | { outcome: "DELIVERED"; message: string }
@@ -25,8 +28,8 @@ export type ReconcileOutcome =
 /** `SYSTEM` for the scheduled job, `ADMIN:<userId>` when an admin presses "Requery". */
 export type ReconcileActor = "SYSTEM" | `ADMIN:${string}`;
 
-async function askProvider(clientReference: string): Promise<ProviderTransactionStatus> {
-  const provider = getProviderForService("DATA");
+async function askProvider(type: ServiceType, clientReference: string): Promise<ProviderTransactionStatus> {
+  const provider = getProviderForService(type);
   // checkTransactionByClientReference is Amigo-specific; the generic
   // interface takes one ambiguous `reference`.
   return provider instanceof AmigoProvider
@@ -61,14 +64,14 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
   if (txn.status !== "PENDING_RECONCILIATION") {
     return { outcome: "NOT_ELIGIBLE", message: `This transaction is ${txn.status.toLowerCase().replace(/_/g, " ")}, so there is nothing to reconcile.` };
   }
-  if (txn.type !== "DATA") {
-    return { outcome: "NOT_ELIGIBLE", message: "Provider requery is only supported for data purchases." };
+  if (!RECONCILABLE_TYPES.includes(txn.type)) {
+    return { outcome: "NOT_ELIGIBLE", message: "Provider requery is only supported for data, airtime, electricity and cable purchases." };
   }
 
   let status: ProviderTransactionStatus | null = null;
   let notFoundByHttp = false;
   try {
-    status = await askProvider(txn.clientReference);
+    status = await askProvider(txn.type as ServiceType, txn.clientReference);
   } catch (err) {
     if (err instanceof ProviderHttpError && err.httpStatus === 404) {
       notFoundByHttp = true;
@@ -94,6 +97,7 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       .where(and(eq(transactions.id, transactionId), eq(transactions.status, "PENDING_RECONCILIATION")))
       .returning({ id: transactions.id });
     if (!moved) return { outcome: "NOT_ELIGIBLE", message: "Another process resolved this transaction first." };
+    await saveReceipt(transactionId, status.receipt);
 
     await db.insert(transactionEvents).values({
       transactionId,

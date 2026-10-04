@@ -26,6 +26,15 @@ const envSchema = z.object({
     .transform((v) => v === "true"),
   AMIGO_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
 
+  // VTpass: airtime, electricity and cable. Optional so the app still boots for data-only setups;
+  // VtpassClient throws a clear error the first time an unconfigured service is used.
+  VTPASS_ENVIRONMENT: z.enum(["sandbox", "live"]).default("sandbox"),
+  VTPASS_API_BASE_URL: z.string().url().optional(), // override; defaults follow VTPASS_ENVIRONMENT
+  VTPASS_API_KEY: z.string().optional(),
+  VTPASS_PUBLIC_KEY: z.string().optional(), // PK_… — sent on GET requests
+  VTPASS_SECRET_KEY: z.string().optional(), // SK_… — sent on POST requests
+  VTPASS_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
+
   MAX_CONCURRENT_PROVIDER_REQUESTS: z.coerce.number().int().positive().default(5),
 
   PAYSTACK_SECRET_KEY: z.string().optional(),

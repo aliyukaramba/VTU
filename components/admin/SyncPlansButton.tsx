@@ -15,7 +15,8 @@ export function SyncPlansButton() {
     const data = await res.json();
     setState({
       message: res.ok
-        ? `${data.created} new, ${data.updated} updated, ${data.pausedRemoved + data.pausedBelowCost} paused`
+        ? `${data.created} new, ${data.updated} updated, ${data.pausedRemoved + data.pausedBelowCost} paused` +
+          (data.cableError ? ` · cable not synced: ${data.cableError}` : "")
         : friendlyError(res.status, data, "Sync failed"),
     });
     router.refresh();

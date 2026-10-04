@@ -1,4 +1,4 @@
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, inArray, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { transactions } from "@/lib/db/schema";
 import { reconcileTransaction } from "./transaction";
@@ -6,7 +6,7 @@ import { reconcileTransaction } from "./transaction";
 const MIN_AGE_BEFORE_REQUERY_MS = 30_000; // give the provider a moment before we even ask
 
 /**
- * Runs on a schedule (spec §48, §81). For every data purchase stuck in
+ * Runs on a schedule (spec §48, §81). For every data, airtime, electricity or cable purchase stuck in
  * PENDING_RECONCILIATION, ask the provider what actually happened and
  * only then decide — the rules live in ./transaction.ts so the admin
  * "Requery" button behaves identically. Never refunds because of a
@@ -22,7 +22,7 @@ export async function reconcilePendingDataTransactions(limit = 50): Promise<{
   const pending = await db
     .select({ id: transactions.id })
     .from(transactions)
-    .where(and(eq(transactions.status, "PENDING_RECONCILIATION"), eq(transactions.type, "DATA"), lt(transactions.createdAt, cutoff)))
+    .where(and(eq(transactions.status, "PENDING_RECONCILIATION"), inArray(transactions.type, ["DATA", "AIRTIME", "ELECTRICITY", "CABLE"]), lt(transactions.createdAt, cutoff)))
     .limit(limit);
 
   let resolved = 0;

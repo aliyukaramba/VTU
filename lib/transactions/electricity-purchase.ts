@@ -1,3 +1,4 @@
+import { normalizeNigerianPhone, toLocalFormat } from "@/lib/security/phone";
 import { executeGenericPurchase } from "./purchase-engine";
 import type { PurchaseResult } from "./finalize";
 
@@ -9,6 +10,8 @@ export interface PurchaseElectricityInput {
   meterNumber: string;
   meterType: "PREPAID" | "POSTPAID";
   amountKobo: number;
+  /** Customer phone — VTpass requires one on every electricity purchase. */
+  rawPhoneNumber: string;
   /** Populated by a prior customer-name-verification call (spec §23) — stored for the receipt, not re-verified here. */
   verifiedCustomerName?: string;
 }
@@ -17,6 +20,10 @@ export async function purchaseElectricity(input: PurchaseElectricityInput): Prom
   if (!/^\d{6,13}$/.test(input.meterNumber)) {
     throw new Error(`Invalid meter number: ${input.meterNumber}`);
   }
+
+  const normalized = normalizeNigerianPhone(input.rawPhoneNumber);
+  if (!normalized) throw new Error(`Invalid Nigerian phone number: ${input.rawPhoneNumber}`);
+  const localPhone = toLocalFormat(normalized);
 
   return executeGenericPurchase({
     userId: input.userId,
@@ -34,6 +41,7 @@ export async function purchaseElectricity(input: PurchaseElectricityInput): Prom
     },
     callProvider: (provider, clientReference, idempotencyKey) =>
       provider.purchaseElectricity({
+        localPhoneNumber: localPhone,
         discoCode: input.discoCode,
         meterNumber: input.meterNumber,
         meterType: input.meterType,

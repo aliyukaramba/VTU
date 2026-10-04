@@ -3,8 +3,8 @@
  * implement. Nothing outside lib/providers/** and the transaction
  * engine (lib/transactions/**) should ever import a specific provider
  * (e.g. AmigoClient) directly — always go through VTUProvider so
- * swapping AMIGO for VTPASS later is a routing config change, not a
- * rewrite (spec §3, §69).
+ * swapping providers is a routing config change, not a rewrite
+ * (spec §3, §69).
  */
 
 export type NetworkCode = "MTN" | "GLO" | "AIRTEL" | "9MOBILE";
@@ -37,6 +37,8 @@ export interface PurchaseAirtimeParams {
 }
 
 export interface PurchaseElectricityParams {
+  /** Recipient/customer phone, local format (0801...). Required by VTpass; ignored by providers that don't need it. */
+  localPhoneNumber?: string;
   discoCode: string;
   meterNumber: string;
   meterType: "PREPAID" | "POSTPAID";
@@ -46,6 +48,10 @@ export interface PurchaseElectricityParams {
 }
 
 export interface PurchaseCableParams {
+  /** Customer phone, local format (0801...). Required by VTpass; ignored by providers that don't need it. */
+  localPhoneNumber?: string;
+  /** Amount in kobo we are charging the provider for (the package's provider cost). */
+  amountKobo?: number;
   cableProvider: "DSTV" | "GOTV" | "STARTIMES";
   smartcardNumber: string;
   packageCode: string;
@@ -72,6 +78,8 @@ export interface VerifyCustomerResult {
 export type ProviderTransactionState = "SUCCESS" | "FAILED" | "PENDING" | "UNKNOWN";
 
 export interface ProviderTransactionResult {
+  /** Customer-facing delivery details (electricity token, units…), merged into transactions.metadata on success. */
+  receipt?: Record<string, unknown>;
   providerReference: string | null;
   clientReference: string;
   state: ProviderTransactionState;
@@ -83,11 +91,21 @@ export interface ProviderTransactionResult {
 }
 
 export interface ProviderTransactionStatus {
+  /** Same as ProviderTransactionResult.receipt — filled when a requery finds the purchase delivered. */
+  receipt?: Record<string, unknown>;
   providerReference: string | null;
   clientReference: string;
   state: ProviderTransactionState;
   providerMessage: string;
   raw: Record<string, unknown>;
+}
+
+/** A cable/TV bouquet as listed by the provider; mirrored into service_products by syncCablePlans(). */
+export interface CablePlan {
+  cableProvider: "DSTV" | "GOTV" | "STARTIMES";
+  providerPlanId: string; // unique per provider across all cable services
+  name: string;
+  providerCostKobo: number;
 }
 
 export interface ProviderBalance {
@@ -116,6 +134,8 @@ export interface VTUProvider {
   purchaseElectricity(params: PurchaseElectricityParams): Promise<ProviderTransactionResult>;
   purchaseCable(params: PurchaseCableParams): Promise<ProviderTransactionResult>;
   checkTransaction(reference: string): Promise<ProviderTransactionStatus>;
+  /** Optional: providers that sell cable list their bouquets here. */
+  getCablePlans?(): Promise<CablePlan[]>;
   getBalance(): Promise<ProviderBalance>;
   healthCheck(): Promise<ProviderHealth>;
 

@@ -6,7 +6,8 @@ import { getProviderForService, type ServiceType } from "@/lib/providers/router"
 import { generateClientReference, generateProviderIdempotencyKey, ledgerReferenceForTransaction } from "./reference";
 import { ProviderTimeoutError, ProviderHttpError } from "@/lib/providers/errors";
 import { resolveProviderRowId } from "@/lib/providers/registry-lookup";
-import { assertServiceAvailable } from "@/lib/settings/service";
+import { assertServiceAvailable, ServiceUnavailableError } from "@/lib/settings/service";
+import { saveReceipt } from "./receipt";
 import { finalizeSuccess, finalizeFailureWithRefund, markPendingReconciliation, type PurchaseResult } from "./finalize";
 import type { ProviderTransactionResult, VTUProvider } from "@/lib/providers/types";
 
@@ -37,6 +38,16 @@ export async function executeGenericPurchase(input: GenericPurchaseInput): Promi
   }
   // Before anything else: if this throws, no money has moved.
   await assertServiceAvailable(input.type);
+
+  // Resolve the provider BEFORE debiting. If it can't be built (e.g. VTpass keys not configured yet),
+  // fail now, while no money has moved, instead of after the wallet has already been charged.
+  let provider: VTUProvider;
+  try {
+    provider = getProviderForService(input.serviceType);
+  } catch (err) {
+    console.error(`[purchase] provider for ${input.serviceType} is not available`, err);
+    throw new ServiceUnavailableError(input.type, "This service isn't available right now.");
+  }
 
   const clientReference = generateClientReference(input.type);
 
@@ -81,7 +92,6 @@ export async function executeGenericPurchase(input: GenericPurchaseInput): Promi
     return txnRow.id;
   });
 
-  const provider = getProviderForService(input.serviceType);
   const idempotencyKey = generateProviderIdempotencyKey(input.type.toLowerCase(), transactionId);
 
   try {
@@ -99,6 +109,7 @@ export async function executeGenericPurchase(input: GenericPurchaseInput): Promi
     });
 
     if (result.state === "SUCCESS") {
+      await saveReceipt(transactionId, result.receipt);
       return finalizeSuccess(transactionId, input.amountKobo, result.providerCostKobo, result.providerMessage);
     }
     if (result.state === "FAILED") {

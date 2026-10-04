@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { syncDataPlans } from "@/lib/providers/sync";
+import { syncAllPlans } from "@/lib/providers/sync";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    return NextResponse.json(await syncDataPlans());
+    return NextResponse.json(await syncAllPlans());
   } catch (err) {
     console.error("[cron:sync-plans] failed", err);
     return NextResponse.json({ error: err instanceof Error ? err.message : "Sync failed" }, { status: 502 });

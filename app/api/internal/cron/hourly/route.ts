@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { syncDataPlans } from "@/lib/providers/sync";
+import { syncAllPlans } from "@/lib/providers/sync";
 import { pruneHealthLogs } from "@/lib/providers/health";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const errors: Record<string, string> = {};
 
   try {
-    results.syncPlans = await syncDataPlans();
+    results.syncPlans = await syncAllPlans();
   } catch (err) {
     errors.syncPlans = err instanceof Error ? err.message : "Unknown error";
     console.error("[cron:hourly] syncPlans failed", err);

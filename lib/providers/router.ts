@@ -1,19 +1,21 @@
 import { AmigoProvider } from "./amigo/provider";
+import { VtpassProvider } from "./vtpass/provider";
 import type { VTUProvider } from "./types";
 
 export type ServiceType = "DATA" | "AIRTIME" | "ELECTRICITY" | "CABLE";
 
 /**
  * The ONLY place that maps a provider name to a VTUProvider instance.
- * Amigo is the sole provider. It sells DATA only — airtime, electricity
- * and cable throw ProviderValidationError if ever reached (see
- * amigo/provider.ts) and their routes/pages are disabled.
+ *
+ *   DATA                          -> Amigo   (Amigo sells data only)
+ *   AIRTIME / ELECTRICITY / CABLE -> VTpass  (sandbox or live, see VTPASS_ENVIRONMENT)
  *
  * To add another provider later, implement VTUProvider, register it
  * here, and route the relevant service to it in resolveProviderName().
  */
 const PROVIDER_REGISTRY: Record<string, () => VTUProvider> = {
   amigo: () => new AmigoProvider(),
+  vtpass: () => new VtpassProvider(),
 };
 
 /** Upper-case names of the adapters that exist in code (matches `providers.name` in the database). */
@@ -23,8 +25,8 @@ export function registeredProviderNames(): string[] {
 
 let cache: Partial<Record<ServiceType, VTUProvider>> = {};
 
-function resolveProviderName(_service: ServiceType): string {
-  return "amigo";
+function resolveProviderName(service: ServiceType): string {
+  return service === "DATA" ? "amigo" : "vtpass";
 }
 
 export function getProviderForService(service: ServiceType): VTUProvider {

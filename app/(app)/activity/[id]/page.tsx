@@ -25,7 +25,10 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
   if (!txn || txn.userId !== session.user.id) notFound();
 
   const metadata = (txn.metadata ?? {}) as Record<string, unknown>;
-  const summary = `${txn.service ?? txn.type} — ${formatNaira(txn.amountKobo)} — ${txn.status}\nRef: ${txn.clientReference}`;
+  const token = typeof metadata.token === "string" ? metadata.token : null;
+  const summary =
+    `${txn.service ?? txn.type} — ${formatNaira(txn.amountKobo)} — ${txn.status}\nRef: ${txn.clientReference}` +
+    (token ? `\nToken: ${token}` : "");
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,6 +42,14 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
         </div>
       </GlassCard>
 
+      {token && txn.status === "SUCCESS" && (
+        <GlassCard className="text-center">
+          <p className="text-[13px] text-ink-muted">Your meter token — enter this on your meter</p>
+          <p className="font-display mt-2 select-all break-all text-[24px] font-semibold tracking-wider">{token}</p>
+          {typeof metadata.units === "string" && <p className="mt-2 text-[13px] text-ink-muted">{metadata.units}</p>}
+        </GlassCard>
+      )}
+
       <GlassCard>
         <Row label="Transaction ID" value={txn.id} />
         <Row label="Date" value={new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })} />
@@ -46,6 +57,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
         {typeof metadata.network === "string" && <Row label="Network" value={metadata.network} />}
         {typeof metadata.meterNumber === "string" && <Row label="Meter number" value={metadata.meterNumber} />}
         {typeof metadata.smartcardNumber === "string" && <Row label="Smartcard number" value={metadata.smartcardNumber} />}
+        {typeof metadata.verifiedCustomerName === "string" && <Row label="Customer" value={metadata.verifiedCustomerName} />}
         <Row label="Reference" value={txn.clientReference} />
         {txn.providerReference && <Row label="Provider reference" value={txn.providerReference} />}
       </GlassCard>
