@@ -14,11 +14,13 @@ import { createHmac, timingSafeEqual } from "crypto";
 export const WINDOW_MS = 5 * 60_000;
 
 export type VerificationChannel = "EMAIL" | "PHONE";
+/** What a code is for. Codes for one purpose never validate for another. */
+export type CodePurpose = VerificationChannel | "PASSWORD_RESET";
 
 interface CodeInput {
   secret: string;
   userId: string;
-  channel: VerificationChannel;
+  channel: CodePurpose;
   target: string; // the email address or E.164 phone the code is for
 }
 

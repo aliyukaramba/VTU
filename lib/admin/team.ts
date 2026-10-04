@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { permissions, profiles, rolePermissions, roles, userRoles, users } from "@/lib/db/schema";
 import { getPlatformPermissionKeys } from "@/lib/auth/rbac";
 import { recordAuditLog } from "@/lib/security/audit";
+import { notifyUser } from "@/lib/notifications/service";
+import { disableTwoFactor } from "@/lib/security/two-factor";
 
 /**
  * SUPER_ADMIN is minted from the command line only (`npm run db:make-admin`),
@@ -64,6 +66,7 @@ export interface AdminMember {
   email: string;
   name: string;
   status: string;
+  twoFactorEnabled: boolean;
   roleKeys: string[];
 }
 
@@ -74,6 +77,7 @@ export async function listAdmins(): Promise<AdminMember[]> {
       userId: users.id,
       email: users.email,
       status: users.status,
+      twoFactorEnabled: users.twoFactorEnabled,
       firstName: profiles.firstName,
       lastName: profiles.lastName,
       roleKey: roles.key,
@@ -91,6 +95,7 @@ export async function listAdmins(): Promise<AdminMember[]> {
       email: r.email,
       name: `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim(),
       status: r.status,
+      twoFactorEnabled: r.twoFactorEnabled,
       roleKeys: [],
     };
     m.roleKeys.push(r.roleKey);
@@ -181,4 +186,33 @@ export async function revokeRole(params: { actorId: string; targetUserId: string
     entityId: targetUserId,
     metadata: { roleKey, reason, email: target.email },
   });
+}
+
+/**
+ * Lost phone AND lost recovery codes: another admin switches two-factor off so the
+ * person can sign in and set it up again. Guarded because it is the weakest link:
+ * never your own account, and never an account with more power than you have.
+ */
+export async function resetTwoFactor(params: { actorId: string; targetUserId: string; reason: string }) {
+  const { actorId, targetUserId, reason } = params;
+  assertNotSelf(actorId, targetUserId);
+
+  const target = await db.query.users.findFirst({ where: eq(users.id, targetUserId) });
+  if (!target) throw new TeamError("User not found", 404);
+  if (!target.twoFactorEnabled) throw new TeamError(`${target.email} doesn't have two-factor sign-in turned on.`, 409);
+
+  const missing = missingPermissions(await getPlatformPermissionKeys(actorId), await getPlatformPermissionKeys(targetUserId));
+  if (missing.length > 0) {
+    throw new TeamError("You can't reset two-factor for someone with more access than you. Ask a Super Admin.", 403);
+  }
+
+  await disableTwoFactor(targetUserId);
+  await recordAuditLog({
+    actor: `ADMIN:${actorId}`,
+    action: "TWO_FACTOR_RESET_BY_ADMIN",
+    entity: "user",
+    entityId: targetUserId,
+    metadata: { reason, email: target.email },
+  });
+  await notifyUser(targetUserId, "Two-factor sign-in was reset", "An administrator turned off two-factor sign-in on your account. Please sign in and turn it on again. If you didn't ask for this, contact support right away.");
 }

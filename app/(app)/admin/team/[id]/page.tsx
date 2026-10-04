@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { RoleAssignment } from "@/components/admin/RoleAssignment";
+import { ResetTwoFactorButton } from "@/components/admin/ResetTwoFactorButton";
 import { Avatar, SectionTitle } from "@/components/admin/ui";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,18 @@ export default async function AdminTeamMemberPage({ params }: { params: { id: st
         </div>
         {user.status !== "ACTIVE" && <p className="mt-3 text-[12px] text-warn">Only active accounts can be given new admin roles.</p>}
       </GlassCard>
+
+      {held.length > 0 && (
+        <section>
+          <SectionTitle>Two-factor sign-in</SectionTitle>
+          <GlassCard className="flex flex-col gap-3">
+            <p className="text-[13px] text-ink-muted">
+              {user.twoFactorEnabled ? "On. They need a code from their authenticator app to sign in." : "Off. They sign in with just a password."}
+            </p>
+            {user.twoFactorEnabled && user.id !== session.user.id && <ResetTwoFactorButton userId={user.id} />}
+          </GlassCard>
+        </section>
+      )}
 
       <section>
         <SectionTitle>Admin roles</SectionTitle>

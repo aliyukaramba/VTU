@@ -40,6 +40,7 @@ const envSchema = z.object({
   // Verification codes. Email goes through Resend; SMS through the provider
   // adapter in lib/verification/delivery.ts. Both optional: with neither set,
   // sending a code fails with a clear message instead of pretending to work.
+  APP_NAME: z.string().optional(), // shown in authenticator apps and emails; defaults to the site's hostname
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(), // e.g. "Your App <no-reply@yourdomain.com>"
   SMS_PROVIDER_API_KEY: z.string().optional(),
@@ -50,6 +51,12 @@ const envSchema = z.object({
   // super admin always comes from `npm run db:make-admin`.
   ADMIN_SIGNUP_CODE: z.string().min(24).optional(),
   ADMIN_SIGNUP_ROLE: z.enum(["SUPPORT_AGENT", "RISK_ANALYST", "FINANCE_ADMIN"]).default("SUPPORT_AGENT"),
+
+  // When "true", staff must have two-factor sign-in switched on to use /admin.
+  REQUIRE_ADMIN_2FA: z
+    .string()
+    .default("false")
+    .transform((v) => v === "true"),
 
   MAINTENANCE_MODE: z
     .string()

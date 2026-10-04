@@ -7,6 +7,10 @@ import { verifyPassword } from "@/lib/auth/password";
 import { env } from "@/lib/env";
 import { recordAuditLog } from "@/lib/security/audit";
 import { checkLoginRateLimit } from "@/lib/rate-limit/login";
+import { verifySecondFactor } from "@/lib/security/two-factor";
+import { countRecentAudit } from "@/lib/security/audit-query";
+import { notifyUser } from "@/lib/notifications/service";
+import { TWO_FACTOR_INVALID, TWO_FACTOR_REQUIRED } from "@/lib/errors/friendly";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 7 }, // 7 days
@@ -21,6 +25,7 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        totp: { label: "Authentication code", type: "text" },
       },
       async authorize(credentials, req) {
         const email = credentials?.email?.trim().toLowerCase();
@@ -55,6 +60,32 @@ export const authOptions: NextAuthOptions = {
 
         if (user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
           throw new Error("This account is not able to sign in. Contact support.");
+        }
+
+        // Second factor. Reached only after the password was right, so asking for a
+        // code reveals nothing to someone who doesn't already know the password.
+        if (user.twoFactorEnabled) {
+          const code = credentials?.totp?.trim();
+          if (!code) throw new Error(TWO_FACTOR_REQUIRED);
+
+          const recentFailures = await countRecentAudit({
+            action: "LOGIN_2FA_FAILED",
+            entityId: user.id,
+            since: new Date(Date.now() - 15 * 60_000),
+          });
+          if (recentFailures >= 5) {
+            throw new Error("Too many incorrect codes. Please wait about 15 minutes and try again.");
+          }
+
+          const second = await verifySecondFactor(user.id, code);
+          if (!second.ok) {
+            await recordAuditLog({ actor: "SYSTEM", action: "LOGIN_2FA_FAILED", entity: "user", entityId: user.id, ipAddress: ip });
+            throw new Error(TWO_FACTOR_INVALID);
+          }
+          if (second.method === "recovery") {
+            await recordAuditLog({ actor: `USER:${user.id}`, action: "LOGIN_RECOVERY_CODE_USED", entity: "user", entityId: user.id, ipAddress: ip });
+            await notifyUser(user.id, "Recovery code used", "A recovery code was just used to sign in to your account. If this wasn't you, change your password and contact support.");
+          }
         }
 
         await recordAuditLog({

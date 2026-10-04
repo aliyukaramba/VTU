@@ -47,6 +47,7 @@ export default async function AdminTeamPage() {
                         {label(k)}
                       </Pill>
                     ))}
+                    <Pill tone={a.twoFactorEnabled ? "ok" : "warn"}>{a.twoFactorEnabled ? "2FA on" : "2FA off"}</Pill>
                     {a.status !== "ACTIVE" && <Pill tone="danger">Suspended</Pill>}
                   </span>
                 }

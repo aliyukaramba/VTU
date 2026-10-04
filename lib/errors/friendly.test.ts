@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { friendlyError, friendlySignInError, GENERIC_ERROR, SESSION_EXPIRED, looksTechnical } from "./friendly";
+import { friendlyError, friendlySignInError, GENERIC_ERROR, SESSION_EXPIRED, TWO_FACTOR_INVALID, looksTechnical } from "./friendly";
 
 describe("friendlyError", () => {
   it("keeps a message that was already written for customers", () => {
@@ -65,6 +65,12 @@ describe("friendlySignInError", () => {
   it("explains a wrong email or password without saying which was wrong", () => {
     expect(friendlySignInError("CredentialsSignin")).toMatch(/don't match/);
     expect(friendlySignInError(undefined)).toMatch(/don't match/);
+  });
+
+  it("explains a wrong two-factor code without code jargon", () => {
+    const msg = friendlySignInError(TWO_FACTOR_INVALID);
+    expect(msg).toMatch(/authenticator app/);
+    expect(msg).not.toMatch(/TWO_FACTOR/);
   });
 
   it("hides setup problems behind a calm message", () => {

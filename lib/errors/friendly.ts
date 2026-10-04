@@ -14,6 +14,10 @@
 
 export const GENERIC_ERROR = "Something went wrong on our side. Please try again in a moment.";
 export const NETWORK_ERROR = "We couldn't reach the server. Check your internet connection and try again.";
+/** Sent by the sign-in step when the password was right but a second factor is needed (or was wrong). */
+export const TWO_FACTOR_REQUIRED = "TWO_FACTOR_REQUIRED";
+export const TWO_FACTOR_INVALID = "TWO_FACTOR_INVALID";
+
 export const SESSION_EXPIRED = "Your session has expired. Please sign in again.";
 
 const STATUS_MESSAGES: Record<number, string> = {
@@ -101,6 +105,9 @@ export function friendlyError(status: number, data: unknown, fallback?: string):
  * Messages we wrote are shown; codes become something a person can act on.
  */
 export function friendlySignInError(code: string | null | undefined): string {
+  if (code === TWO_FACTOR_INVALID) {
+    return "That code isn't right, or it has expired. Check your authenticator app and try again, or use a recovery code.";
+  }
   if (!code || code === "CredentialsSignin") return "That email and password don't match. Check them and try again.";
   const looksLikeCode = /^[A-Z][A-Za-z]+$/.test(code);
   if (looksLikeCode || looksTechnical(code)) return "We're having trouble signing you in right now. Please try again in a moment.";

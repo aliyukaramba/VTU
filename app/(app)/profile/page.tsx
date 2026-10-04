@@ -11,6 +11,10 @@ import { Avatar } from "@/components/ui/Avatar";
 import { VerificationCard } from "@/components/profile/VerificationCard";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { PasswordForm } from "@/components/profile/PasswordForm";
+import { TwoFactorCard } from "@/components/profile/TwoFactorCard";
+import { getPlatformPermissionKeys } from "@/lib/auth/rbac";
+import { getTwoFactorStatus } from "@/lib/security/two-factor";
+import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -27,9 +31,11 @@ function Section({ id, title, hint, children }: { id?: string; title: string; hi
 export default async function ProfilePage({ searchParams }: { searchParams: { verify?: string } }) {
   const session = await requirePageSession();
 
-  const [user, profile] = await Promise.all([
+  const [user, profile, twoFactor, platformPermissions] = await Promise.all([
     db.query.users.findFirst({ where: eq(users.id, session.user.id) }),
     db.query.profiles.findFirst({ where: eq(profiles.userId, session.user.id) }),
+    getTwoFactorStatus(session.user.id),
+    getPlatformPermissionKeys(session.user.id),
   ]);
   if (!user) {
     // Session points at an account that no longer exists.
@@ -96,6 +102,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: { ve
 
       <Section title="Security">
         <div className="flex flex-col gap-3">
+          <TwoFactorCard
+            enabled={twoFactor.enabled}
+            recoveryCodesLeft={twoFactor.recoveryCodesLeft}
+            isStaff={platformPermissions.length > 0}
+            requiredForStaff={env.REQUIRE_ADMIN_2FA}
+          />
           <PasswordForm />
           <Link href="/settings" className="tap-scale glass-card flex items-center gap-3 px-4 py-3.5">
             <IconTile icon={KeyRound} tone="violet" size="sm" />

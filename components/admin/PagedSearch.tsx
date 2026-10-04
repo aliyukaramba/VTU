@@ -18,6 +18,8 @@ export function PagedSearch<T extends { id: string }>({
   ariaLabel,
   noun,
   renderRow,
+  showSearch = true,
+  emptyHint,
 }: {
   endpoint: string;
   icon: LucideIcon;
@@ -26,6 +28,9 @@ export function PagedSearch<T extends { id: string }>({
   /** plural, lower case: "users", "businesses" */
   noun: string;
   renderRow: (item: T) => ReactNode;
+  /** Set false when the page supplies its own filters and the endpoint already carries them. */
+  showSearch?: boolean;
+  emptyHint?: string;
 }) {
   const [q, setQ] = useState("");
   const [items, setItems] = useState<T[]>([]);
@@ -69,14 +74,16 @@ export function PagedSearch<T extends { id: string }>({
 
   return (
     <div className="flex flex-col gap-4">
-      <SearchInput icon={icon} value={q} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} autoComplete="off" />
+      {showSearch && (
+        <SearchInput icon={icon} value={q} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={ariaLabel} autoComplete="off" />
+      )}
 
       {error && <ErrorText>{error}</ErrorText>}
 
-      {!searching && items.length > 0 && <p className="text-[13px] text-ink-muted">Newest {noun} first. Type to search.</p>}
+      {showSearch && !searching && items.length > 0 && <p className="text-[13px] text-ink-muted">Newest {noun} first. Type to search.</p>}
 
       {!loading && !error && items.length === 0 && (
-        <EmptyState icon={icon} title={searching ? `No ${noun} found` : `No ${noun} yet`} hint={searching ? "Check the spelling or try a different search." : undefined} />
+        <EmptyState icon={icon} title={searching ? `No ${noun} found` : `No ${noun} yet`} hint={searching ? "Check the spelling or try a different search." : emptyHint} />
       )}
 
       {items.length > 0 && <RowGroup>{items.map((item) => <div key={item.id}>{renderRow(item)}</div>)}</RowGroup>}

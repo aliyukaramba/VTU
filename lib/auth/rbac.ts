@@ -1,6 +1,7 @@
 import { eq, and } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { businessMembers, permissions, rolePermissions, roles, userRoles } from "@/lib/db/schema";
+import { businessMembers, permissions, rolePermissions, roles, userRoles, users } from "@/lib/db/schema";
+import { env } from "@/lib/env";
 
 /**
  * Business team permissions (spec §45). Keep this list and the seeded
@@ -109,5 +110,13 @@ export async function requireAdminSession(permissionKey: string) {
   const { requireSession } = await import("@/lib/auth/session");
   const session = await requireSession();
   await requirePlatformPermission(session.user.id, permissionKey);
+  if (env.REQUIRE_ADMIN_2FA && !(await hasTwoFactorEnabled(session.user.id))) {
+    throw new ForbiddenError("Turn on two-factor sign-in in your profile to keep using the admin area.");
+  }
   return session;
+}
+
+export async function hasTwoFactorEnabled(userId: string): Promise<boolean> {
+  const row = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { twoFactorEnabled: true } });
+  return !!row?.twoFactorEnabled;
 }
