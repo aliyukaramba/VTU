@@ -7,10 +7,8 @@ import { Home, Gift, Wallet, Clock, LayoutGrid } from "lucide-react";
 import type { CSSProperties } from "react";
 
 /**
- * Curved bottom bar. The white bar has a circular notch cut out of its top edge
- * under the active tab, and a navy bubble holding the active icon sits in that
- * notch. When the route changes, the notch and bubble slide to the new tab
- * (see the .curvenav-* rules in globals.css for the geometry).
+ * Floating pill bottom bar. A navy pill highlight sits behind the active tab and slides
+ * to the new tab when the route changes (see the .pillnav-* rules in globals.css).
  *
  * `match` lists every route prefix that should light up a tab, so pages that
  * live under "More" (settings, groups, ...) or "Home" (buy data) still show a
@@ -39,25 +37,15 @@ export function BottomNav() {
   const idle = activeIndex === -1;
 
   return (
-    <nav aria-label="Main" className="curvenav fixed inset-x-0 bottom-0 z-40 lg:hidden" data-idle={idle ? "true" : undefined}>
-      <div className="curvenav-bar mx-auto max-w-[480px]" style={{ "--i": Math.max(activeIndex, 0) } as CSSProperties}>
-        {/* Background: three white pieces so the notch can slide; one shadow for the whole shape. */}
-        <div className="curvenav-shadow" aria-hidden="true">
-          <div className="curvenav-clip">
-            <span className="curvenav-fill-l" />
-            <span className="curvenav-notch">
-              <svg viewBox="0 0 76 26" preserveAspectRatio="none" focusable="false">
-                <path d="M0,0 H1.6 A9,9 0 0 1 10,5.77 A30,30 0 0 0 66,5.77 A9,9 0 0 1 74.4,0 H76 V26 H0 Z" fill="currentColor" />
-              </svg>
-              <i />
-            </span>
-            <span className="curvenav-fill-r" />
-          </div>
-        </div>
+    <nav
+      aria-label="Main"
+      className="pillnav fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] lg:hidden"
+      data-idle={idle ? "true" : undefined}
+    >
+      <div className="pillnav-bar mx-auto max-w-[480px]" style={{ "--i": Math.max(activeIndex, 0) } as CSSProperties}>
+        <span className="pillnav-highlight" aria-hidden="true" />
 
-        <span className="curvenav-bubble" aria-hidden="true" />
-
-        <div className="curvenav-items">
+        <div className="pillnav-items">
           {ITEMS.map(({ href, label, icon: Icon }, index) => {
             const active = index === activeIndex;
             return (
@@ -65,9 +53,9 @@ export function BottomNav() {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className="curvenav-link tap-scale flex flex-1 flex-col items-center pt-[10px]"
+                className="pillnav-link tap-scale flex flex-1 flex-col items-center justify-center gap-[5px]"
               >
-                <span className={clsx("curvenav-icon flex h-6 w-6 items-center justify-center", active ? "text-white" : "text-ink-faint")}>
+                <span className={clsx("pillnav-icon flex h-6 w-6 items-center justify-center", active ? "text-white" : "text-ink-faint")}>
                   <Icon
                     size={22}
                     strokeWidth={active ? 2.1 : 1.8}
@@ -75,7 +63,7 @@ export function BottomNav() {
                     fillOpacity={active ? 0.22 : 0}
                   />
                 </span>
-                <span className={clsx("mt-[6px] text-[10.5px] leading-none", active ? "font-bold text-accent" : "font-medium text-ink-muted")}>
+                <span className={clsx("text-[10.5px] leading-none", active ? "font-bold text-accent" : "font-medium text-ink-muted")}>
                   {label}
                 </span>
               </Link>
