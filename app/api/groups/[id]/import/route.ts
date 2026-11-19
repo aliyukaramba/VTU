@@ -19,7 +19,8 @@ const schema = z.object({ csv: z.string() });
  * a preview of what happened per row rather than silently skipping
  * bad ones.
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

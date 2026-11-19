@@ -8,7 +8,8 @@ import { checkRateLimit } from "@/lib/rate-limit/limiter";
 
 const schema = z.object({ body: z.string().min(1).max(2000) });
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

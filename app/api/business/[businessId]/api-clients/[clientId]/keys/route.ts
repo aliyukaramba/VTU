@@ -16,7 +16,11 @@ const schema = z.object({
   permissions: z.array(z.enum(["MAKE_TRANSACTION", "VIEW_TRANSACTIONS", "VIEW_WALLET"])).min(1),
 });
 
-export async function POST(req: Request, { params }: { params: { businessId: string; clientId: string } }) {
+export async function POST(
+  req: Request,
+  props: { params: Promise<{ businessId: string; clientId: string }> }
+) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

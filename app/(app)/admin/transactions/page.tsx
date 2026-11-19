@@ -23,7 +23,8 @@ const label = (s: string) => s.replace(/_/g, " ").toLowerCase().replace(/^./, (c
 const FIELD =
   "w-full rounded-tile border border-border-strong bg-surface-strong/60 px-3.5 py-2.5 text-[14px] text-ink outline-none focus:border-[#16bac6] focus:ring-2 focus:ring-[#16bac6]/30";
 
-export default async function AdminTransactionsPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function AdminTransactionsPage(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const filters = parseTxFilters(searchParams);
   const query = txFiltersToQuery(filters);
   const total = await countTransactions(filters);

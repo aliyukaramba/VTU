@@ -18,7 +18,8 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default async function ReceiptPage({ params }: { params: { id: string } }) {
+export default async function ReceiptPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession();
 
   const txn = await db.query.transactions.findFirst({ where: eq(transactions.id, params.id) });

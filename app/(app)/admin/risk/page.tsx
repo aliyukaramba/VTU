@@ -19,7 +19,8 @@ const VIEWS = [
 
 const label = (s: string) => s.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
-export default async function AdminRiskPage({ searchParams }: { searchParams: { view?: string } }) {
+export default async function AdminRiskPage(props: { searchParams: Promise<{ view?: string }> }) {
+  const searchParams = await props.searchParams;
   const view = searchParams.view === "resolved" ? "resolved" : "open";
 
   const events = await db

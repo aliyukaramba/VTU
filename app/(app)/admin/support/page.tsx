@@ -18,7 +18,8 @@ const VIEWS = [
   { key: "all", label: "All" },
 ] as const;
 
-export default async function AdminSupportPage({ searchParams }: { searchParams: { view?: string } }) {
+export default async function AdminSupportPage(props: { searchParams: Promise<{ view?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requirePageSession("/admin-login");
   const view = VIEWS.find((v) => v.key === searchParams.view)?.key ?? "open";
 

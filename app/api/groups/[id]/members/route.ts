@@ -15,7 +15,8 @@ async function loadOwnedGroup(groupId: string, userId: string) {
 
 const addSchema = z.object({ phoneNumber: z.string().min(1), name: z.string().optional() });
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();
@@ -50,7 +51,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
 const removeSchema = z.object({ memberId: z.string().min(1) });
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

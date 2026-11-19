@@ -11,7 +11,8 @@ import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: { businessId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ businessId: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();
@@ -41,7 +42,8 @@ const inviteSchema = z.object({
   role: z.enum(["ADMIN", "FINANCE", "DEVELOPER", "STAFF", "VIEWER"]),
 });
 
-export async function POST(req: Request, { params }: { params: { businessId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ businessId: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

@@ -12,7 +12,8 @@ import { AssignTicketButton } from "@/components/admin/AssignTicketButton";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { Avatar, LinkRow, RowGroup, SectionTitle, formatDateTime } from "@/components/admin/ui";
 
-export default async function AdminTicketDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminTicketDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession("/admin-login");
   const ticket = await db.query.supportTickets.findFirst({ where: eq(supportTickets.id, params.id) });
   if (!ticket) notFound();

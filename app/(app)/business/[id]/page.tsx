@@ -10,7 +10,8 @@ import { ApiClientManager } from "@/components/business/ApiClientManager";
 import { TeamManager } from "@/components/business/TeamManager";
 import { userHasBusinessPermission } from "@/lib/auth/rbac";
 
-export default async function BusinessDashboardPage({ params }: { params: { id: string } }) {
+export default async function BusinessDashboardPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession();
 
   const membership = await db.query.businessMembers.findFirst({

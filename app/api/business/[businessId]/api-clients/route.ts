@@ -10,7 +10,8 @@ import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: { businessId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ businessId: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();
@@ -26,7 +27,8 @@ export async function GET(_req: Request, { params }: { params: { businessId: str
 
 const schema = z.object({ name: z.string().min(2).max(120) });
 
-export async function POST(req: Request, { params }: { params: { businessId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ businessId: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

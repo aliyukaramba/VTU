@@ -47,7 +47,11 @@ async function authorize(params: { businessId: string; clientId: string }) {
   return { session, client };
 }
 
-export async function GET(_req: Request, { params }: { params: { businessId: string; clientId: string } }) {
+export async function GET(
+  _req: Request,
+  props: { params: Promise<{ businessId: string; clientId: string }> }
+) {
+  const params = await props.params;
   try {
     const { client } = await authorize(params);
     if (!client) return NextResponse.json({ error: "We couldn't find that API client." }, { status: 404 });
@@ -68,7 +72,11 @@ const createSchema = z.object({
   events: z.array(z.enum(EVENTS)).min(1),
 });
 
-export async function POST(req: Request, { params }: { params: { businessId: string; clientId: string } }) {
+export async function POST(
+  req: Request,
+  props: { params: Promise<{ businessId: string; clientId: string }> }
+) {
+  const params = await props.params;
   let ctx;
   try {
     ctx = await authorize(params);
@@ -113,7 +121,11 @@ export async function POST(req: Request, { params }: { params: { businessId: str
 
 const deleteSchema = z.object({ webhookId: z.string().min(1) });
 
-export async function DELETE(req: Request, { params }: { params: { businessId: string; clientId: string } }) {
+export async function DELETE(
+  req: Request,
+  props: { params: Promise<{ businessId: string; clientId: string }> }
+) {
+  const params = await props.params;
   let ctx;
   try {
     ctx = await authorize(params);

@@ -14,7 +14,8 @@ import { Avatar, SectionTitle } from "@/components/admin/ui";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminTeamMemberPage({ params }: { params: { id: string } }) {
+export default async function AdminTeamMemberPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession("/admin-login");
   if (!(await userHasPlatformPermission(session.user.id, "MANAGE_ADMINS"))) notFound();
 

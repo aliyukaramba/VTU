@@ -12,7 +12,8 @@ import { CsvImportForm } from "@/components/groups/CsvImportForm";
 import { RemoveMemberButton } from "@/components/groups/RemoveMemberButton";
 import { DeleteGroupButton } from "@/components/groups/DeleteGroupButton";
 
-export default async function GroupDetailPage({ params }: { params: { id: string } }) {
+export default async function GroupDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession();
 
   const group = await db.query.recipientGroups.findFirst({ where: eq(recipientGroups.id, params.id) });

@@ -25,7 +25,8 @@ const SORTS = [
   { key: "newest", label: "Newest" },
 ] as const;
 
-export default async function AdminWalletsPage({ searchParams }: { searchParams: { filter?: string; sort?: string } }) {
+export default async function AdminWalletsPage(props: { searchParams: Promise<{ filter?: string; sort?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requirePageSession("/admin-login");
   if (!(await userHasPlatformPermission(session.user.id, "VIEW_ALL_TRANSACTIONS"))) notFound();
 

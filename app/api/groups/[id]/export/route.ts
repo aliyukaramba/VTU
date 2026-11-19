@@ -6,7 +6,8 @@ import { recipientGroups, recipientGroupMembers } from "@/lib/db/schema";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

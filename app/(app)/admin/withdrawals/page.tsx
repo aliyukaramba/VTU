@@ -19,7 +19,8 @@ const VIEWS = [
   { key: "REJECTED", label: "Rejected" },
 ] as const;
 
-export default async function AdminWithdrawalsPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function AdminWithdrawalsPage(props: { searchParams: Promise<{ status?: string }> }) {
+  const searchParams = await props.searchParams;
   const view = VIEWS.find((v) => v.key === searchParams.status)?.key ?? "PENDING";
 
   const rows = await db

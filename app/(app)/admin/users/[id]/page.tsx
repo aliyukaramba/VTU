@@ -13,7 +13,8 @@ import { requirePageSession } from "@/lib/auth/require-page-session";
 import { userHasPlatformPermission } from "@/lib/auth/rbac";
 import { Avatar, LinkRow, RowGroup, SectionTitle, formatDateTime } from "@/components/admin/ui";
 
-export default async function AdminUserDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminUserDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession("/admin-login");
   const user = await db.query.users.findFirst({ where: eq(users.id, params.id) });
   if (!user) notFound();

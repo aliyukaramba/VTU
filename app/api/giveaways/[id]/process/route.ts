@@ -20,7 +20,8 @@ export const maxDuration = 60;
  * (spec §40) is expected to call this once right after creation, then
  * poll it every couple of seconds while `remainingPending > 0`.
  */
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

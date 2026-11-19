@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
  * both return 404, so IDs cannot be probed for existence.
  * `metadata` is deliberately not returned: it holds raw provider payloads.
  */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

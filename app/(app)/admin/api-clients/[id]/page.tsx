@@ -14,7 +14,8 @@ import { RevokeKeyButton } from "@/components/admin/RevokeKeyButton";
 import { DetailList, Pill, RowGroup, SectionTitle, StatTile, formatDateTime } from "@/components/admin/ui";
 import { Activity, AlertTriangle, Gauge } from "lucide-react";
 
-export default async function AdminApiClientDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminApiClientDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession("/admin-login");
   if (!(await userHasPlatformPermission(session.user.id, "MANAGE_API_CLIENTS"))) notFound();
 

@@ -28,7 +28,8 @@ function Section({ id, title, hint, children }: { id?: string; title: string; hi
   );
 }
 
-export default async function ProfilePage({ searchParams }: { searchParams: { verify?: string } }) {
+export default async function ProfilePage(props: { searchParams: Promise<{ verify?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await requirePageSession();
 
   const [user, profile, twoFactor, platformPermissions] = await Promise.all([

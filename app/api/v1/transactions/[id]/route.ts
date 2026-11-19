@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
  * client must never read another business's transaction) is impossible
  * to accidentally skip by being buried in a shared wrapper.
  */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const start = Date.now();
   let statusCode = 500;
   let apiKeyId: string | undefined;

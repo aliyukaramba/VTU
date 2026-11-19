@@ -11,7 +11,8 @@ import { recordAuditLog } from "@/lib/security/audit";
  * permissions yet (userHasBusinessPermission requires acceptedAt), and
  * the only thing this route can do is flip THEIR OWN row's acceptedAt.
  */
-export async function POST(_req: Request, { params }: { params: { businessId: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ businessId: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

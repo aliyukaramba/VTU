@@ -7,7 +7,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TicketThread } from "@/components/support/TicketThread";
 
-export default async function TicketDetailPage({ params }: { params: { id: string } }) {
+export default async function TicketDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession();
 
   const ticket = await db.query.supportTickets.findFirst({ where: eq(supportTickets.id, params.id) });

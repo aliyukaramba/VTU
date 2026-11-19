@@ -14,7 +14,8 @@ import { userHasPlatformPermission } from "@/lib/auth/rbac";
 import { hasRefundEntry } from "@/lib/transactions/refund-wallet";
 import { DetailList, Row, RowGroup, SectionTitle, formatDateTime } from "@/components/admin/ui";
 
-export default async function AdminTransactionDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminTransactionDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession("/admin-login");
   const txn = await db.query.transactions.findFirst({ where: eq(transactions.id, params.id) });
   if (!txn) notFound();

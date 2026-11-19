@@ -14,7 +14,8 @@ async function loadOwnedGroup(groupId: string, userId: string) {
   return group;
 }
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();
@@ -31,7 +32,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
 const renameSchema = z.object({ name: z.string().min(1).max(100) });
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();
@@ -50,7 +52,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json({ renamed: true });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let session;
   try {
     session = await requireSession();

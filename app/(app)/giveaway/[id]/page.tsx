@@ -9,7 +9,8 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { GiveawayProgress } from "@/components/giveaway/GiveawayProgress";
 import { formatNaira } from "@/lib/wallet/money";
 
-export default async function GiveawayDetailPage({ params }: { params: { id: string } }) {
+export default async function GiveawayDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession();
 
   const giveaway = await db.query.giveaways.findFirst({ where: eq(giveaways.id, params.id) });

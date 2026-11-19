@@ -13,7 +13,8 @@ import { requirePageSession } from "@/lib/auth/require-page-session";
 import { userHasPlatformPermission } from "@/lib/auth/rbac";
 import { Avatar, Pill, Row, RowGroup, SectionTitle } from "@/components/admin/ui";
 
-export default async function AdminBusinessDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminBusinessDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await requirePageSession("/admin-login");
   const business = await db.query.businesses.findFirst({ where: eq(businesses.id, params.id) });
   if (!business) notFound();

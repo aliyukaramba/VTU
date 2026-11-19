@@ -22,7 +22,7 @@ export class UnauthenticatedError extends Error {
 async function sessionFromBearer(): Promise<Session | null> {
   let authorization: string | null = null;
   try {
-    authorization = headers().get("authorization");
+    authorization = (await headers()).get("authorization");
   } catch {
     // Called outside a request scope (e.g. a background job). No bearer token is possible there.
     return null;
