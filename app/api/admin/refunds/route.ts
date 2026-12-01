@@ -10,6 +10,8 @@ import { DuplicateReferenceError } from "@/lib/wallet/errors";
 import { getDebitedWalletId, hasRefundEntry } from "@/lib/transactions/refund-wallet";
 import { recordAuditLog } from "@/lib/security/audit";
 import { validationResponse } from "@/lib/http/validation";
+import { refundScForTransaction } from "@/lib/referrals/service";
+import { KOBO_PER_SC, scSpendFromMetadata } from "@/lib/referrals/rules";
 
 const schema = z.object({
   transactionId: z.string().min(1),
@@ -56,12 +58,17 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
   const refundWalletId = debitedWalletId ?? matchingWallet?.id;
   if (!refundWalletId) return NextResponse.json({ error: "Wallet not found for this transaction's owner" }, { status: 500 });
 
+  // Part of the price may have been paid in SC. The naira part goes to the wallet
+  // and the SC part goes back to the SC balance.
+  const scSpend = scSpendFromMetadata(txn.metadata);
+  const nairaRefundKobo = txn.amountKobo - scSpend * KOBO_PER_SC;
+
   const [refundRow] = await db
     .insert(refunds)
     .values({
       transactionId: txn.id,
       userId: txn.userId,
-      amountKobo: txn.amountKobo,
+      amountKobo: nairaRefundKobo,
       reason: parsed.data.reason,
       status: "PENDING",
       approvedByUserId: session.user.id,
@@ -70,17 +77,22 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
   if (!refundRow) return NextResponse.json({ error: "Failed to create refund record" }, { status: 500 });
 
   try {
-    const ledgerResult = await creditWalletRefund({
-      walletId: refundWalletId,
-      amountKobo: txn.amountKobo,
-      reference: ledgerReferenceForTransaction(txn.id, "admin-refund"),
-      description: `Manual admin refund: ${parsed.data.reason}`,
-      relatedTransactionId: txn.id,
-    });
+    const ledgerResult = nairaRefundKobo > 0
+      ? await creditWalletRefund({
+          walletId: refundWalletId,
+          amountKobo: nairaRefundKobo,
+          reference: ledgerReferenceForTransaction(txn.id, "admin-refund"),
+          description: `Manual admin refund: ${parsed.data.reason}`,
+          relatedTransactionId: txn.id,
+        })
+      : null;
+    if (scSpend > 0) {
+      await refundScForTransaction(txn.id, txn.userId, scSpend);
+    }
 
     await db
       .update(refunds)
-      .set({ status: "PROCESSED", ledgerEntryId: ledgerResult.id })
+      .set({ status: "PROCESSED", ledgerEntryId: ledgerResult?.id ?? null })
       .where(eq(refunds.id, refundRow.id));
 
     await db.update(transactions).set({ status: "REFUNDED" }).where(eq(transactions.id, txn.id));
@@ -90,7 +102,7 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
       action: "REFUND_ISSUED",
       entity: "transaction",
       entityId: txn.id,
-      metadata: { reason: parsed.data.reason, amountKobo: txn.amountKobo },
+      metadata: { reason: parsed.data.reason, amountKobo: nairaRefundKobo, scRefunded: scSpend },
     });
 
     return NextResponse.json({ refundId: refundRow.id, status: "PROCESSED" });

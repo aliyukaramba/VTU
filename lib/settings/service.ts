@@ -46,6 +46,13 @@ export const settingsSchema = z.object({
     maxWithdrawalKobo: kobo(1_000_000_000),
     lowBalanceThresholdKobo: kobo(50_000_000),
   }),
+  // Referral program (SC coins). Paid to the referrer on the referee's first
+  // successful purchase. Changing these only affects referrals not yet rewarded.
+  referrals: z.object({
+    enabled: z.boolean(),
+    rewardSc: z.number().int().min(0).max(100_000),
+    maxRewardsPerReferrer: z.number().int().min(0).max(100_000),
+  }),
 });
 
 export type PlatformSettings = z.infer<typeof settingsSchema>;
@@ -65,6 +72,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     maxWithdrawalKobo: 200_000_00,
     lowBalanceThresholdKobo: 5_000_00,
   },
+  referrals: { enabled: false, rewardSc: 50, maxRewardsPerReferrer: 50 },
 };
 
 const SETTINGS_KEY = "platform";
@@ -76,6 +84,7 @@ function merge(stored: Record<string, unknown> | undefined): PlatformSettings {
     maintenance: { ...DEFAULT_SETTINGS.maintenance, ...(s.maintenance ?? {}) },
     services: { ...DEFAULT_SETTINGS.services, ...(s.services ?? {}) },
     limits: { ...DEFAULT_SETTINGS.limits, ...(s.limits ?? {}) },
+    referrals: { ...DEFAULT_SETTINGS.referrals, ...(s.referrals ?? {}) },
   };
   const parsed = settingsSchema.safeParse(candidate);
   // A corrupt stored value must never brick purchases: fall back to defaults and say so loudly.
@@ -101,6 +110,7 @@ export async function updateSettings(patch: SettingsPatch, adminUserId: string):
     maintenance: { ...before.maintenance, ...(patch.maintenance ?? {}) },
     services: { ...before.services, ...(patch.services ?? {}) },
     limits: { ...before.limits, ...(patch.limits ?? {}) },
+    referrals: { ...before.referrals, ...(patch.referrals ?? {}) },
   });
 
   if (next.limits.minFundingKobo > next.limits.maxFundingKobo) {

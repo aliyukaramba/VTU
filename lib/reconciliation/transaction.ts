@@ -14,6 +14,8 @@ import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
 import { saveReceipt } from "@/lib/transactions/receipt";
 import { looksLikeNotFound, shouldEscalate } from "./rules";
+import { refundScForTransaction, rewardReferrerOnFirstPurchase } from "@/lib/referrals/service";
+import { KOBO_PER_SC, scSpendFromMetadata } from "@/lib/referrals/rules";
 
 const RECONCILABLE_TYPES: readonly string[] = ["DATA", "AIRTIME", "ELECTRICITY", "CABLE"];
 
@@ -108,6 +110,7 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       metadata: { providerMessage: status.providerMessage },
     });
     await notifyUser(txn.userId, "Purchase successful", `${txn.service ?? "Your purchase"} — ${formatNaira(txn.amountKobo)} delivered.`, { transactionId }).catch(() => {});
+    await rewardReferrerOnFirstPurchase(txn.userId, transactionId);
     return { outcome: "DELIVERED", message: status.providerMessage };
   }
 
@@ -116,11 +119,14 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
     if (!walletId) return { outcome: "NOT_ELIGIBLE", message: "The provider says this failed, but no wallet was found to refund." };
 
     // A refund may already exist from another path; never pay twice.
-    if (!(await hasRefundEntry(transactionId))) {
+    // Only the naira part goes to the wallet. Any SC part goes back to the SC balance.
+    const scSpend = scSpendFromMetadata(txn.metadata);
+    const nairaRefundKobo = txn.amountKobo - scSpend * KOBO_PER_SC;
+    if (nairaRefundKobo > 0 && !(await hasRefundEntry(transactionId))) {
       try {
         await creditWalletRefund({
           walletId,
-          amountKobo: txn.amountKobo,
+          amountKobo: nairaRefundKobo,
           reference: ledgerReferenceForTransaction(transactionId, "reconcile-refund"),
           description: "Refund: reconciliation confirmed the provider did not fulfil this purchase",
           relatedTransactionId: transactionId,
@@ -128,6 +134,9 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       } catch (err) {
         if (!(err instanceof DuplicateReferenceError)) throw err; // already refunded by a racing run: fine
       }
+    }
+    if (scSpend > 0) {
+      await refundScForTransaction(transactionId, txn.userId, scSpend);
     }
 
     await db

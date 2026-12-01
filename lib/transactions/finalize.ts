@@ -7,6 +7,8 @@ import { ledgerReferenceForTransaction } from "./reference";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
 import { formatNaira } from "@/lib/wallet/money";
+import { refundScForTransaction, rewardReferrerOnFirstPurchase } from "@/lib/referrals/service";
+import { KOBO_PER_SC, scSpendFromMetadata } from "@/lib/referrals/rules";
 
 export interface PurchaseResult {
   transactionId: string;
@@ -62,6 +64,8 @@ export async function finalizeSuccess(
       `${updatedRow.service ?? "Your purchase"} — ${formatNaira(amountKobo)} delivered.`,
       { transactionId }
     );
+    // The referrer is paid on the referee's first success. This never throws.
+    await rewardReferrerOnFirstPurchase(updatedRow.userId, transactionId);
   }
 
   return { transactionId, status: "SUCCESS", amountKobo, providerMessage };
@@ -73,13 +77,27 @@ export async function finalizeFailureWithRefund(
   amountKobo: number,
   providerMessage: string
 ): Promise<PurchaseResult> {
-  await creditWalletRefund({
-    walletId,
-    amountKobo,
-    reference: ledgerReferenceForTransaction(transactionId, "refund"),
-    description: "Refund: provider confirmed the purchase failed",
-    relatedTransactionId: transactionId,
-  });
+  // Part of the price may have been paid in SC. Only the naira part goes back
+  // to the wallet, and the SC part goes back to the SC balance.
+  const [txnForRefund] = await db
+    .select({ userId: transactions.userId, metadata: transactions.metadata })
+    .from(transactions)
+    .where(eq(transactions.id, transactionId));
+  const scSpend = scSpendFromMetadata(txnForRefund?.metadata);
+  const nairaRefundKobo = amountKobo - scSpend * KOBO_PER_SC;
+
+  if (nairaRefundKobo > 0) {
+    await creditWalletRefund({
+      walletId,
+      amountKobo: nairaRefundKobo,
+      reference: ledgerReferenceForTransaction(transactionId, "refund"),
+      description: "Refund: provider confirmed the purchase failed",
+      relatedTransactionId: transactionId,
+    });
+  }
+  if (scSpend > 0 && txnForRefund) {
+    await refundScForTransaction(transactionId, txnForRefund.userId, scSpend);
+  }
 
   await db.transaction(async (tx: DbTx) => {
     await tx

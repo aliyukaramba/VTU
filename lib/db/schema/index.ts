@@ -4,6 +4,7 @@ export * from "./wallet";
 export * from "./providers";
 export * from "./transactions";
 export * from "./giveaway";
+export * from "./referrals";
 export * from "./api";
 export * from "./payments";
 export * from "./misc";

@@ -8,6 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
+import { ScPaymentField } from "@/components/referrals/ScPaymentField";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
 
@@ -27,6 +28,7 @@ export default function DataPurchasePage() {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scAmount, setScAmount] = useState(0);
 
   useEffect(() => {
     setSelectedPlan(null);
@@ -47,7 +49,7 @@ export default function DataPurchasePage() {
       const res = await safeFetch("/api/data/purchase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ serviceProductId: selectedPlan.id, phoneNumber: phone }),
+        body: JSON.stringify({ serviceProductId: selectedPlan.id, phoneNumber: phone, scAmount }),
       });
       const data = await res.json();
 
@@ -114,10 +116,18 @@ export default function DataPurchasePage() {
         />
       </GlassCard>
 
+      {selectedPlan && <ScPaymentField priceKobo={selectedPlan.priceKobo} onChange={setScAmount} />}
+
       {error && <p className="text-[13px] text-danger">{error}</p>}
 
       <Button fullWidth onClick={handlePurchase} disabled={loading}>
-        {loading ? "Processing…" : selectedPlan ? `Pay ${formatNaira(selectedPlan.priceKobo)}` : "Continue"}
+        {loading
+          ? "Processing…"
+          : selectedPlan
+            ? scAmount * 100 >= selectedPlan.priceKobo
+              ? "Pay with SC"
+              : `Pay ${formatNaira(selectedPlan.priceKobo - scAmount * 100)}`
+            : "Continue"}
       </Button>
     </div>
   );

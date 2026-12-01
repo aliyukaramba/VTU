@@ -12,10 +12,14 @@ import { and } from "drizzle-orm";
 import { enforceVelocityLimits, VelocityLimitError } from "@/lib/risk/velocity";
 import { resolvePrice } from "@/lib/pricing/service";
 import { validationResponse } from "@/lib/http/validation";
+import { getScSummary, InsufficientScError, ScFrozenError } from "@/lib/referrals/service";
+import { splitPurchase } from "@/lib/referrals/rules";
 
 const purchaseSchema = z.object({
   serviceProductId: z.string().min(1),
   phoneNumber: z.string().min(10).max(15),
+  // Whole SC (1 SC = ₦1) paying part of the plan price. The rest is charged in naira.
+  scAmount: z.number().int().min(0).max(50_000).optional().default(0),
 });
 
 /**
@@ -61,6 +65,9 @@ export async function POST(req: Request) {
     const price = await resolvePrice(product.id, "consumer");
     await enforceVelocityLimits(session.user.id, price.priceKobo);
 
+    const { balanceSc } = await getScSummary(session.user.id);
+    const { scSpend } = splitPurchase(price.priceKobo, parsed.data.scAmount, balanceSc);
+
     const result = await purchaseData({
       userId: session.user.id,
       walletId: wallet.id,
@@ -69,6 +76,7 @@ export async function POST(req: Request) {
       network: product.network,
       rawPhoneNumber: parsed.data.phoneNumber,
       priceTier: "consumer",
+      scSpend,
     });
 
     // Never leak raw provider errors to the customer (spec §56).
@@ -108,6 +116,15 @@ export async function POST(req: Request) {
     }
     if (err instanceof VelocityLimitError) {
       return NextResponse.json({ error: err.message }, { status: 429 });
+    }
+    if (err instanceof RangeError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
+    }
+    if (err instanceof InsufficientScError) {
+      return NextResponse.json({ error: `You have ${err.available} SC, which isn't enough for this purchase.` }, { status: 402 });
+    }
+    if (err instanceof ScFrozenError) {
+      return NextResponse.json({ error: "SC spending is paused on your account. Please contact support." }, { status: 403 });
     }
     if (err instanceof ServiceUnavailableError) {
       return NextResponse.json({ error: `${err.userMessage} You have not been charged.` }, { status: 503 });

@@ -39,6 +39,11 @@ export default async function SettingsPage() {
         </Link>
       </GlassCard>
 
+      <Link href="/referrals" className="tap-scale glass-card flex items-center justify-between px-4 py-3.5 text-[14px] font-medium">
+        Refer a friend and earn SC
+        <ChevronRight size={16} />
+      </Link>
+
       <div>
         <h2 className="font-display mb-3 text-[16px] font-semibold">Transaction PIN</h2>
         <PinForm hasPinSet={!!user?.transactionPinHash} />

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { walletLedger } from "@/lib/db/schema";
+import { scLedger, walletLedger } from "@/lib/db/schema";
 import { ledgerReferenceForTransaction } from "./reference";
 
 /**
@@ -30,5 +30,11 @@ export async function hasRefundEntry(transactionId: string): Promise<boolean> {
       eq(walletLedger.status, "POSTED")
     ),
   });
-  return !!row;
+  if (row) return true;
+  // A purchase paid entirely in SC has no naira refund entry, so also check for an SC refund.
+  // Every SC refund uses the reference SC-<txn>-refund, whichever path made it.
+  const scRow = await db.query.scLedger.findFirst({
+    where: eq(scLedger.reference, `SC-${transactionId}-refund`),
+  });
+  return !!scRow;
 }

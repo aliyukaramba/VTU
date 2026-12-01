@@ -13,6 +13,7 @@ const patchSchema = z.object({
   maintenance: settingsSchema.shape.maintenance.partial().optional(),
   services: settingsSchema.shape.services.partial().optional(),
   limits: settingsSchema.shape.limits.partial().optional(),
+  referrals: settingsSchema.shape.referrals.partial().optional(),
 });
 
 export const PUT = withAdminAuth("MANAGE_SETTINGS", async (req, session) => {

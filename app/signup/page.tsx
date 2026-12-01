@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -22,9 +22,15 @@ function checkForm(f: { firstName: string; lastName: string; email: string; phon
 }
 
 export default function SignupPage() {
-  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phoneNumber: "", password: "" });
+  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phoneNumber: "", password: "", referralCode: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Pre-fill the referral code from a shared link, e.g. /signup?ref=ABCD2345.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref) setForm((f) => ({ ...f, referralCode: ref.trim().toUpperCase() }));
+  }, []);
 
   function update<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -43,7 +49,7 @@ export default function SignupPage() {
     const res = await safeFetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({ ...form, referralCode: form.referralCode.trim() || undefined }),
     });
     const data = await res.json();
 
@@ -92,6 +98,14 @@ export default function SignupPage() {
             value={form.password}
             onChange={(e) => update("password", e.target.value)}
             hint="At least 10 characters, with a letter and a number."
+          />
+          <Field
+            label="Referral code (optional)"
+            autoComplete="off"
+            placeholder="ABCD2345"
+            value={form.referralCode}
+            onChange={(e) => update("referralCode", e.target.value.toUpperCase())}
+            hint="Got a code from a friend? Enter it here."
           />
         </GlassCard>
 

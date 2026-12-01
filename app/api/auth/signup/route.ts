@@ -10,6 +10,7 @@ import { recordAuditLog } from "@/lib/security/audit";
 import { normalizeNigerianPhone } from "@/lib/security/phone";
 import { sendVerificationCode } from "@/lib/verification/service";
 import { validationResponse } from "@/lib/http/validation";
+import { attachReferral, findReferrerIdByCode, InvalidReferralCodeError } from "@/lib/referrals/service";
 
 const signupSchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(255, "That email address is too long."),
@@ -19,6 +20,8 @@ const signupSchema = z.object({
   // Any common Nigerian format is accepted (0801..., 801..., 234801..., +234801...)
   // and normalized to E.164 below, so nobody is bounced for typing a leading 0.
   phoneNumber: z.string().trim().min(1, "Enter your phone number.").max(20, "That phone number is too long."),
+  // Optional: the code of the friend who referred this user.
+  referralCode: z.string().trim().max(32).optional(),
 });
 
 export async function POST(req: Request) {
@@ -40,6 +43,19 @@ export async function POST(req: Request) {
 
   const { email, password, firstName, lastName } = parsed.data;
   const normalizedEmail = email.trim().toLowerCase();
+
+  // Checked before anything is created, so a bad code is reported without leaving a half-made account.
+  let referrerId: string | null = null;
+  if (parsed.data.referralCode) {
+    try {
+      referrerId = await findReferrerIdByCode(parsed.data.referralCode);
+    } catch (err) {
+      if (err instanceof InvalidReferralCodeError) {
+        return NextResponse.json({ error: "That referral code isn't valid. Check it, or leave the field empty." }, { status: 422 });
+      }
+      throw err;
+    }
+  }
 
   const phoneNumber = normalizeNigerianPhone(parsed.data.phoneNumber);
   if (!phoneNumber) {
@@ -99,6 +115,11 @@ export async function POST(req: Request) {
   // fails, the user still exists and a retried/backfill job can create
   // the wallet without re-running signup.
   await getOrCreateWallet("USER", user.id);
+
+  if (referrerId) {
+    // Best effort: a failure here must not block signup. The user just won't be linked to the referrer.
+    await attachReferral(user.id, referrerId).catch((err) => console.error("[signup] failed to attach referral", err));
+  }
 
   await recordAuditLog({
     actor: `USER:${user.id}`,

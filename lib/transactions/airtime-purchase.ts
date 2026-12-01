@@ -9,6 +9,8 @@ export interface PurchaseAirtimeInput {
   network: "MTN" | "GLO" | "AIRTEL" | "9MOBILE";
   rawPhoneNumber: string;
   amountKobo: number; // airtime has no plan/margin structure — the amount IS the face value sent
+  /** Whole SC paying part of the face value (1 SC = ₦1). The rest is charged in naira. */
+  scSpend?: number;
   idempotencyKeyOverride?: string;
 }
 
@@ -25,6 +27,7 @@ export async function purchaseAirtime(input: PurchaseAirtimeInput): Promise<Purc
     serviceType: "AIRTIME",
     service: `${input.network}_AIRTIME`,
     amountKobo: input.amountKobo,
+    scSpend: input.scSpend,
     metadata: { network: input.network },
     idempotencyKeyOverride: input.idempotencyKeyOverride,
     callProvider: (provider, clientReference, idempotencyKey) =>

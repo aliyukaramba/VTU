@@ -10,6 +10,8 @@ import { ProviderTimeoutError, ProviderHttpError } from "@/lib/providers/errors"
 import { resolveProviderRowId } from "@/lib/providers/registry-lookup";
 import { assertServiceAvailable } from "@/lib/settings/service";
 import { finalizeSuccess, finalizeFailureWithRefund, markPendingReconciliation, type PurchaseResult } from "./finalize";
+import { spendScForPurchase } from "@/lib/referrals/service";
+import { KOBO_PER_SC } from "@/lib/referrals/rules";
 
 export interface PurchaseDataInput {
   userId: string;
@@ -20,6 +22,8 @@ export interface PurchaseDataInput {
   network: "MTN" | "GLO" | "AIRTEL" | "9MOBILE";
   rawPhoneNumber: string;
   priceTier: PriceTier;
+  /** Whole SC paying part of the plan price (1 SC = ₦1). The rest is charged in naira. */
+  scSpend?: number;
   /** Set by the B2B API layer from the caller's `Idempotency-Key` header (spec §28) — see lib/transactions/idempotency-guard.ts. */
   idempotencyKeyOverride?: string;
 }
@@ -59,6 +63,11 @@ export async function purchaseData(input: PurchaseDataInput): Promise<PurchaseDa
   const localPhone = toLocalFormat(normalizedPhone);
 
   const price = await resolvePrice(input.serviceProductId, input.priceTier);
+  const scSpend = input.scSpend ?? 0;
+  if (!Number.isInteger(scSpend) || scSpend < 0 || scSpend * KOBO_PER_SC > price.priceKobo) {
+    throw new RangeError("SC used must be a whole number no larger than the plan price");
+  }
+  const nairaKobo = price.priceKobo - scSpend * KOBO_PER_SC;
   const clientReference = generateClientReference("DATA");
 
   const transactionId = await db.transaction(async (tx: DbTx) => {
@@ -74,20 +83,33 @@ export async function purchaseData(input: PurchaseDataInput): Promise<PurchaseDa
         amountKobo: price.priceKobo,
         currency: "NGN",
         status: "PENDING",
-        metadata: { serviceProductId: input.serviceProductId, network: input.network, priceTier: input.priceTier },
+        metadata: {
+          serviceProductId: input.serviceProductId,
+          network: input.network,
+          priceTier: input.priceTier,
+          ...(scSpend > 0 ? { scSpend } : {}),
+        },
       })
       .returning();
 
     if (!txnRow) throw new Error("Failed to create transaction row");
 
-    await postLedgerEntry(tx, {
-      walletId: input.walletId,
-      entryType: "DEBIT",
-      amountKobo: price.priceKobo,
-      reference: ledgerReferenceForTransaction(txnRow.id, "debit"),
-      description: `${input.network} data purchase`,
-      relatedTransactionId: txnRow.id,
-      metadata: { clientReference },
+    if (nairaKobo > 0) {
+      await postLedgerEntry(tx, {
+        walletId: input.walletId,
+        entryType: "DEBIT",
+        amountKobo: nairaKobo,
+        reference: ledgerReferenceForTransaction(txnRow.id, "debit"),
+        description: `${input.network} data purchase`,
+        relatedTransactionId: txnRow.id,
+        metadata: { clientReference },
+      });
+    }
+    await spendScForPurchase(tx, {
+      userId: input.userId,
+      transactionId: txnRow.id,
+      scSpend,
+      description: `${input.network} data purchase (SC)`,
     });
 
     await tx.update(transactions).set({ status: "PROCESSING" }).where(eq(transactions.id, txnRow.id));

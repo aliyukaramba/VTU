@@ -26,12 +26,14 @@ export const users = pgTable(
     twoFactorSecret: text("two_factor_secret"), // encrypted at rest, not plaintext TOTP secret
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     lastLoginIp: text("last_login_ip"),
+    referralCode: text("referral_code"), // this user's shareable referral code; generated lazily, nullable until first use
     ...timestamps,
   },
   (t) => ({
     emailUnique: uniqueIndex("users_email_unique").on(t.email),
     phoneUnique: uniqueIndex("users_phone_unique").on(t.phoneNumber),
     statusIdx: index("users_status_idx").on(t.status),
+    referralCodeUnique: uniqueIndex("users_referral_code_unique").on(t.referralCode),
   })
 );
 

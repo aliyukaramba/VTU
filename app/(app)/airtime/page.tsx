@@ -8,6 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
+import { ScPaymentField } from "@/components/referrals/ScPaymentField";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
 const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000, 5000];
@@ -19,6 +20,7 @@ export default function AirtimePurchasePage() {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scAmount, setScAmount] = useState(0);
 
   const amountNaira = Number(amount);
 
@@ -33,7 +35,7 @@ export default function AirtimePurchasePage() {
       const res = await safeFetch("/api/airtime/purchase", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ network, phoneNumber: phone, amountNaira }),
+        body: JSON.stringify({ network, phoneNumber: phone, amountNaira, scAmount }),
       });
       const data = await res.json();
 
@@ -108,10 +110,18 @@ export default function AirtimePurchasePage() {
         />
       </GlassCard>
 
+      {amountNaira >= 50 && <ScPaymentField priceKobo={amountNaira * 100} onChange={setScAmount} />}
+
       {error && <p className="text-[13px] text-danger">{error}</p>}
 
       <Button fullWidth onClick={handlePurchase} disabled={loading}>
-        {loading ? "Processing…" : amountNaira >= 50 ? `Pay ${formatNaira(amountNaira * 100)}` : "Continue"}
+        {loading
+          ? "Processing…"
+          : amountNaira >= 50
+            ? scAmount >= amountNaira
+              ? "Pay with SC"
+              : `Pay ${formatNaira((amountNaira - scAmount) * 100)}`
+            : "Continue"}
       </Button>
     </div>
   );
