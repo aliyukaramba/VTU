@@ -6,13 +6,11 @@ import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { Field, FormNotice } from "@/components/ui/Field";
-import { friendlySignInError, TWO_FACTOR_REQUIRED } from "@/lib/errors/friendly";
+import { friendlySignInError } from "@/lib/errors/friendly";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [needsCode, setNeedsCode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,27 +20,18 @@ export default function LoginPage() {
       setError("Enter your email and password to sign in.");
       return;
     }
-    if (needsCode && !code.trim()) {
-      setError("Enter the code from your authenticator app.");
-      return;
-    }
     setLoading(true);
     setError(null);
 
     let result: Awaited<ReturnType<typeof signIn>>;
     try {
-      result = await signIn("credentials", { email: email.trim(), password, totp: code.trim(), redirect: false });
+      result = await signIn("credentials", { email: email.trim(), password, redirect: false });
     } catch {
       setError("We couldn't reach the server. Check your internet connection and try again.");
       setLoading(false);
       return;
     }
 
-    if (result?.error === TWO_FACTOR_REQUIRED) {
-      setNeedsCode(true);
-      setLoading(false);
-      return;
-    }
     if (!result || result.error) {
       if (result?.error === "Configuration") console.error("[login] NextAuth reported a configuration error (check NEXTAUTH_SECRET / NEXTAUTH_URL)");
       setError(friendlySignInError(result?.error));
@@ -70,24 +59,12 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Your password"
           />
-          {needsCode && (
-            <Field
-              label="Authentication code"
-              inputMode="text"
-              autoComplete="one-time-code"
-              autoFocus
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="123456"
-              hint="Open your authenticator app and type the 6-digit code. Lost your phone? Use one of your recovery codes."
-            />
-          )}
         </GlassCard>
 
         {error && <FormNotice kind="error">{error}</FormNotice>}
 
         <Button type="submit" fullWidth disabled={loading}>
-          {loading ? "Signing in…" : needsCode ? "Verify and sign in" : "Sign in"}
+          {loading ? "Signing in…" : "Sign in"}
         </Button>
       </form>
 
