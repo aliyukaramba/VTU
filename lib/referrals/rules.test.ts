@@ -9,6 +9,7 @@ import {
   rewardFor,
   scSpendFromMetadata,
   splitPurchase,
+  cashRevenueKobo,
 } from "./rules";
 
 describe("makeReferralCode", () => {
@@ -96,6 +97,19 @@ describe("rewardFor", () => {
 
   it("pays nothing when the reward is set to zero", () => {
     expect(rewardFor({ ...on, rewardSc: 0 }, 0)).toBe(0);
+  });
+});
+
+describe("cashRevenueKobo", () => {
+  it("counts the full price when no SC is used", () => {
+    expect(cashRevenueKobo(500_00, 0)).toBe(500_00);
+  });
+  it("excludes the SC part, since no cash came in for it", () => {
+    // ₦500 purchase, 200 SC: only ₦300 is cash
+    expect(cashRevenueKobo(500_00, 200)).toBe(300_00);
+  });
+  it("is zero when SC covers the whole price", () => {
+    expect(cashRevenueKobo(100_00, 100)).toBe(0);
   });
 });
 

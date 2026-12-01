@@ -2,13 +2,12 @@ import { eq } from "drizzle-orm";
 import { db, type DbTx } from "@/lib/db";
 import { transactions, transactionEvents } from "@/lib/db/schema";
 import { creditWalletRefund } from "@/lib/wallet/service";
-import { subtractKobo } from "@/lib/wallet/money";
 import { ledgerReferenceForTransaction } from "./reference";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
 import { formatNaira } from "@/lib/wallet/money";
 import { refundScForTransaction, rewardReferrerOnFirstPurchase } from "@/lib/referrals/service";
-import { KOBO_PER_SC, scSpendFromMetadata } from "@/lib/referrals/rules";
+import { KOBO_PER_SC, cashRevenueKobo, scSpendFromMetadata } from "@/lib/referrals/rules";
 
 export interface PurchaseResult {
   transactionId: string;
@@ -31,7 +30,13 @@ export async function finalizeSuccess(
   providerCostKobo: number | null,
   providerMessage: string
 ): Promise<PurchaseResult> {
-  const profitKobo = providerCostKobo != null ? subtractKobo(amountKobo, providerCostKobo) : null;
+  // Profit is cash received minus what the provider cost. The SC part of the price
+  // brings in no cash, so it's left out of revenue.
+  const [txnForProfit] = await db.select({ metadata: transactions.metadata }).from(transactions).where(eq(transactions.id, transactionId));
+  const cashKobo = cashRevenueKobo(amountKobo, scSpendFromMetadata(txnForProfit?.metadata));
+  // Plain subtraction, not subtractKobo: an SC-funded sale can cost more than the cash it brought in,
+  // so profit can be negative. Throwing here would fail a purchase the provider has already fulfilled.
+  const profitKobo = providerCostKobo != null ? cashKobo - providerCostKobo : null;
 
   const updatedRow = await db.transaction(async (tx: DbTx) => {
     const [row] = await tx

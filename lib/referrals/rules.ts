@@ -71,6 +71,14 @@ export function rewardFor(settings: ReferralSettings, referrerRewardedCount: num
 }
 
 /**
+ * Cash the business actually receives for a purchase. The SC part of the
+ * price brings in no money, so it's excluded.
+ */
+export function cashRevenueKobo(amountKobo: number, scSpend: number): number {
+  return amountKobo - scSpend * KOBO_PER_SC;
+}
+
+/**
  * Reads the SC spent on a purchase from its transaction metadata.
  * Anything missing or malformed counts as zero: a purchase that predates
  * SC spending has no SC leg to refund.
