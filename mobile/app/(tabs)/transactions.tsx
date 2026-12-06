@@ -109,10 +109,10 @@ export default function TransactionsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingHorizontal: spacing.md, paddingTop: spacing.md, gap: spacing.sm },
-  title: { fontSize: fontSize.title, fontWeight: "800" },
+  title: { fontSize: 28, fontWeight: "700", letterSpacing: -0.3 },
   searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.xs, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, minHeight: 48 },
   searchInput: { flex: 1, fontSize: fontSize.body, paddingVertical: 10 },
   filters: { gap: 8, paddingVertical: 2 },
-  chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center" },
+  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center" },
   list: { padding: spacing.md, paddingBottom: spacing.xxl },
 });

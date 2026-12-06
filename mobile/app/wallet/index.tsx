@@ -148,10 +148,10 @@ export default function WalletScreen() {
 }
 
 const styles = StyleSheet.create({
-  balanceLabel: { color: "rgba(255,255,255,0.85)", fontWeight: "600" },
-  balance: { color: "#FFFFFF", fontSize: fontSize.display, fontWeight: "800", marginTop: spacing.xs },
+  balanceLabel: { color: "rgba(255,255,255,0.7)", fontSize: fontSize.caption, fontWeight: "600", letterSpacing: 1, textTransform: "uppercase" },
+  balance: { color: "#FFFFFF", fontSize: 32, fontWeight: "500", letterSpacing: -0.5, marginTop: spacing.xs, fontVariant: ["tabular-nums"] },
   reserved: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: spacing.xxs },
   cardTitle: { fontSize: fontSize.body, fontWeight: "700" },
   body: { fontSize: fontSize.body, lineHeight: 21 },
-  section: { fontSize: fontSize.subtitle, fontWeight: "800", marginTop: spacing.xl, marginBottom: spacing.sm },
+  section: { fontSize: fontSize.subtitle, fontWeight: "700", marginTop: spacing.xl, marginBottom: spacing.sm },
 });
