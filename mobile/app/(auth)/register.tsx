@@ -40,7 +40,7 @@ export default function RegisterScreen() {
   );
 
   return (
-    <Screen>
+    <Screen topInset>
       <Text style={[styles.title, { color: colors.text }]}>Create your account</Text>
       <Text style={[styles.sub, { color: colors.textMuted }]}>Use the same details you'd use on the VTU website.</Text>
 

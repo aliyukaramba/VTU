@@ -56,7 +56,7 @@ export default function LoginScreen() {
   );
 
   return (
-    <Screen>
+    <Screen topInset>
       <View style={{ height: spacing.xl }} />
       <GradientHeader>
         <Text style={styles.brand}>VTU</Text>

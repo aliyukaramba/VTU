@@ -36,7 +36,7 @@ export default function ForgotPasswordScreen() {
   );
 
   return (
-    <Screen>
+    <Screen topInset>
       <Text style={[styles.title, { color: colors.text }]}>Forgot your password?</Text>
       <Text style={[styles.sub, { color: colors.textMuted }]}>
         Enter your account email. If it's registered, we'll send a reset code. We never confirm which emails have accounts.

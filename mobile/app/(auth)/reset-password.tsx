@@ -39,7 +39,7 @@ export default function ResetPasswordScreen() {
   );
 
   return (
-    <Screen>
+    <Screen topInset>
       <Text style={[styles.title, { color: colors.text }]}>Reset your password</Text>
       <Text style={[styles.sub, { color: colors.textMuted }]}>Enter the code from your email and choose a new password.</Text>
       <FormField control={control} name="email" label="Email" keyboardType="email-address" textContentType="emailAddress" />
