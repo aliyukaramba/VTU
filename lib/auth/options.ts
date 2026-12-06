@@ -25,7 +25,7 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         const email = credentials?.email?.trim().toLowerCase();
         const password = credentials?.password;
-        if (!email || !password) return null;
+        if (!email || !password) { console.log("[debug-login] empty credentials"); return null; }
 
         // Brute-force protection keyed on email + IP, independent of
         // any WAF/edge rate limiting — see lib/rate-limit/login.ts.
@@ -42,6 +42,7 @@ export const authOptions: NextAuthOptions = {
         const passwordHash = user?.passwordHash ?? "$argon2id$v=19$m=19456,t=2,p=1$invalidinvalidinvalid$invalidinvalidinvalidinvalid";
         const validPassword = await verifyPassword(passwordHash, password);
 
+        console.log("[debug-login] user found:", !!user, "password valid:", validPassword);
         if (!user || !validPassword) {
           await recordAuditLog({
             actor: "SYSTEM",

@@ -46,6 +46,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "We couldn't sign you in right now. Please try again." }, { status: 500 });
   }
 
+  console.log("[debug-login] route got user:", !!user);
   if (!user) {
     return NextResponse.json({ error: "That email or password isn't right." }, { status: 401 });
   }
