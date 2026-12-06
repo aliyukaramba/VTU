@@ -1,0 +1,94 @@
+import "../global.css";
+import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { Stack, useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ActivityIndicator, View } from "react-native";
+import { queryClient } from "@/query/client";
+import { useAuthStore } from "@/store/auth.store";
+import { ToastProvider } from "@/components/Toast";
+import { useTheme } from "@/theme";
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <AuthGate />
+          </ToastProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+/**
+ * Screens that work without signing in: the Home and Services tabs (which show a
+ * guest view) and the auth screens. Everything else asks the user to sign in.
+ */
+function isPublicRoute(segments: readonly string[]): boolean {
+  const [first, second] = segments;
+  if (first === undefined || first === "index" || first === "(auth)") return true;
+  if (first === "(tabs)") return second === undefined || second === "index" || second === "services";
+  return false;
+}
+
+/**
+ * Signed-out users can browse the public screens; protected screens send them to sign-in.
+ * Signed-in users are kept out of the auth screens.
+ * Clearing the query cache on sign-out stops one account's data showing for the next user.
+ */
+function AuthGate() {
+  const status = useAuthStore((s) => s.status);
+  const bootstrap = useAuthStore((s) => s.bootstrap);
+  const segments = useSegments();
+  const router = useRouter();
+  const { colors, isDark } = useTheme();
+
+  useEffect(() => {
+    bootstrap();
+  }, [bootstrap]);
+
+  useEffect(() => {
+    if (status === "loading") return;
+    const inAuth = segments[0] === "(auth)";
+    if (status === "signedOut") {
+      queryClient.clear();
+      if (!isPublicRoute(segments)) router.replace("/(auth)/login");
+    } else if (status === "signedIn" && inAuth) {
+      router.replace("/(tabs)");
+    }
+  }, [status, segments, router]);
+
+  if (status === "loading") {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <Stack screenOptions={{ headerTintColor: colors.primary, headerStyle: { backgroundColor: colors.background }, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="airtime/index" options={{ title: "Buy airtime" }} />
+        <Stack.Screen name="data/index" options={{ title: "Buy data" }} />
+        <Stack.Screen name="electricity/index" options={{ title: "Electricity" }} />
+        <Stack.Screen name="cable-tv/index" options={{ title: "Cable TV" }} />
+        <Stack.Screen name="wallet/index" options={{ title: "Wallet" }} />
+        <Stack.Screen name="transactions/[id]" options={{ title: "Receipt" }} />
+        <Stack.Screen name="notifications/index" options={{ title: "Notifications" }} />
+        <Stack.Screen name="profile/edit" options={{ title: "Edit profile" }} />
+        <Stack.Screen name="profile/password" options={{ title: "Change password" }} />
+        <Stack.Screen name="profile/pin" options={{ title: "Transaction PIN" }} />
+        <Stack.Screen name="profile/verify" options={{ title: "Verify account" }} />
+      </Stack>
+    </>
+  );
+}

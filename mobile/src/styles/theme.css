@@ -1,0 +1,39 @@
+@layer theme {
+  :root {
+    @variant light {
+      --color-background: #F5F7FA;
+      --color-surface: #FFFFFF;
+      --color-foreground: #0E2A4D;
+      --color-muted: #68747E;
+      --color-border: #E1E4E7;
+      --color-border-strong: #C5CCD3;
+      --color-primary: #123F78;
+      --color-on-primary: #FFFFFF;
+      --color-destructive: #D64545;
+      --color-success: #1E9E6A;
+      --color-warning: #E0A100;
+    }
+
+    @variant dark {
+      --color-background: #0B1A2E;
+      --color-surface: #13263F;
+      --color-foreground: #EAF1F8;
+      --color-muted: #9AA8B8;
+      --color-border: #22364F;
+      --color-border-strong: #33496A;
+      --color-primary: #3B82D6;
+      --color-on-primary: #FFFFFF;
+      --color-destructive: #F06B6B;
+      --color-success: #35C98A;
+      --color-warning: #F2B93B;
+    }
+
+    @variant ios {
+      --font-mono: Menlo;
+    }
+
+    @variant android {
+      --font-mono: monospace;
+    }
+  }
+}

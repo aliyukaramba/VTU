@@ -1,0 +1,34 @@
+import { useRouter } from "expo-router";
+import { Phone, Wifi, Zap, Tv, Wallet } from "lucide-react-native";
+import { Screen } from "@/components/Screen";
+import { ServiceTile } from "@/components/ServiceTile";
+import { Text, View, StyleSheet } from "react-native";
+import { useTheme, spacing, fontSize } from "@/theme";
+
+export default function ServicesScreen() {
+  const router = useRouter();
+  const { colors } = useTheme();
+  return (
+    <Screen>
+      <Text style={[styles.title, { color: colors.text }]}>Services</Text>
+      <Text style={[styles.sub, { color: colors.textMuted }]}>Pay for everyday services from your wallet. Prices come from our live price list.</Text>
+      <View style={styles.grid}>
+        <ServiceTile label="Airtime" description="Top up any network" icon={Phone} onPress={() => router.push("/airtime")} />
+        <ServiceTile label="Data" description="Plans with validity" icon={Wifi} tone="success" onPress={() => router.push("/data")} />
+      </View>
+      <View style={[styles.grid, { marginTop: spacing.sm }]}>
+        <ServiceTile label="Electricity" description="Prepaid and postpaid meters" icon={Zap} tone="warning" onPress={() => router.push("/electricity")} />
+        <ServiceTile label="Cable TV" description="DSTV, GOTV, Startimes" icon={Tv} onPress={() => router.push("/cable-tv")} />
+      </View>
+      <View style={[styles.grid, { marginTop: spacing.sm }]}>
+        <ServiceTile label="Fund wallet" description="Add money with card or transfer" icon={Wallet} tone="success" onPress={() => router.push("/wallet")} />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: fontSize.title, fontWeight: "800", marginTop: spacing.md },
+  sub: { fontSize: fontSize.body, marginTop: spacing.xs, marginBottom: spacing.lg, lineHeight: 21 },
+  grid: { flexDirection: "row", gap: spacing.sm },
+});

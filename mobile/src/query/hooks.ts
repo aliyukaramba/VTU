@@ -1,0 +1,86 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { accountApi } from "@/api/account.api";
+import { transactionsApi, type TransactionQuery } from "@/api/transactions.api";
+import { servicesApi } from "@/api/services.api";
+import { notificationsApi } from "@/api/notifications.api";
+import { walletApi } from "@/api/wallet.api";
+import { queryKeys } from "./keys";
+import type { CableProvider, Network, TransactionStatus, TransactionType } from "@/types/api";
+import { useAuthStore } from "@/store/auth.store";
+
+const signedIn = () => useAuthStore.getState().status === "signedIn";
+
+export function useMe() {
+  return useQuery({ queryKey: queryKeys.me, queryFn: accountApi.me, enabled: signedIn() });
+}
+
+export function useTransactions(filters: { type?: TransactionType; status?: TransactionStatus; q?: string; limit?: number }) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.transactions({ type: filters.type, status: filters.status, q: filters.q }),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const query: TransactionQuery = { ...filters, cursor: pageParam };
+      return transactionsApi.list(query);
+    },
+    getNextPageParam: (last) => last.nextCursor,
+    enabled: signedIn(),
+  });
+}
+
+export function useTransaction(id: string) {
+  return useQuery({ queryKey: queryKeys.transaction(id), queryFn: () => transactionsApi.get(id), enabled: !!id });
+}
+
+export function useDataPlans(network: Network | null) {
+  return useQuery({
+    queryKey: queryKeys.dataPlans(network ?? ""),
+    queryFn: () => servicesApi.dataPlans(network as Network),
+    enabled: !!network,
+  });
+}
+
+export function useCablePackages(provider: CableProvider | null) {
+  return useQuery({
+    queryKey: queryKeys.cablePackages(provider ?? ""),
+    queryFn: () => servicesApi.cablePackages(provider as CableProvider),
+    enabled: !!provider,
+  });
+}
+
+export function useNotifications() {
+  return useQuery({ queryKey: queryKeys.notifications, queryFn: notificationsApi.list, enabled: signedIn() });
+}
+
+export function useUnreadCount() {
+  return useQuery({ queryKey: queryKeys.unreadCount, queryFn: notificationsApi.unreadCount, enabled: signedIn(), refetchInterval: 60_000 });
+}
+
+/** After any money movement: refresh the balance, history and notification count. */
+export function useInvalidateAfterMoney() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: queryKeys.me }),
+      qc.invalidateQueries({ queryKey: queryKeys.transactionsAll }),
+      qc.invalidateQueries({ queryKey: queryKeys.unreadCount }),
+    ]);
+}
+
+export function useMarkAllRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: notificationsApi.markAllRead,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notifications });
+      qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
+    },
+  });
+}
+
+export function useFundWallet() {
+  return useMutation({ mutationFn: (amountNaira: number) => walletApi.fund(amountNaira) });
+}
+
+export function useVerifyFunding() {
+  return useMutation({ mutationFn: (reference: string) => walletApi.verifyFunding(reference) });
+}

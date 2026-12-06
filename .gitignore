@@ -6,3 +6,9 @@ node_modules/
 drizzle/meta/
 *.log
 .DS_Store
+
+# Mobile app (mobile/) has its own dependencies and is excluded from web checks
+mobile/node_modules/
+mobile/.expo/
+mobile/.env
+mobile/.env.local
