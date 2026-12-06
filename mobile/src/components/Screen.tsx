@@ -10,24 +10,27 @@ type Props = {
   onRefresh?: () => void;
   keyboardAware?: boolean;
   padded?: boolean;
+  /** Set when there is no navigation header above this screen (for example, tab screens), so content clears the notch. */
+  topInset?: boolean;
 } & Pick<ScrollViewProps, "contentContainerStyle">;
 
 /** Standard page wrapper: safe areas, theme background, optional pull-to-refresh. */
-export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, contentContainerStyle }: Props) {
+export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, contentContainerStyle, topInset = false }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const edges = topInset ? (["top", "bottom"] as const) : (["bottom"] as const);
   const content = [styles.content, padded && styles.padded, { paddingBottom: insets.bottom + spacing.xl }, contentContainerStyle];
 
   if (!scroll) {
     return (
-      <SafeAreaView edges={["bottom"]} style={[styles.flex, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: colors.background }]}>
         <View style={[styles.flex, padded && styles.padded]}>{children}</View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={["bottom"]} style={[styles.flex, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: colors.background }]}>
       <ScrollView
         style={styles.flex}
         contentContainerStyle={content}
