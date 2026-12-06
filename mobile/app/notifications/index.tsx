@@ -4,10 +4,9 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { SkeletonCard } from "@/components/Skeleton";
 import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
 import { useMarkAllRead, useNotifications } from "@/query/hooks";
 import { formatDateTime } from "@/utils/format";
-import { useTheme, spacing, fontSize } from "@/theme";
+import { useTheme, spacing, fontSize, radius } from "@/theme";
 import type { NotificationRow } from "@/types/api";
 import { useToast } from "@/components/Toast";
 import { toApiError } from "@/api/errors";
@@ -53,12 +52,13 @@ function Item({ row }: { row: NotificationRow }) {
   const { colors } = useTheme();
   const unread = !row.readAt;
   return (
-    <Pressable accessibilityRole="text" accessibilityLabel={`${row.title}. ${row.body}`}>
-      <Card style={{ borderLeftWidth: unread ? 4 : StyleSheet.hairlineWidth, borderLeftColor: unread ? colors.accent : colors.border }}>
+    <Pressable accessibilityRole="text" accessibilityLabel={`${row.title}. ${row.body}`} style={[styles.item, { backgroundColor: colors.surface }]}>
+      <View style={[styles.dot, { backgroundColor: unread ? colors.accent : "transparent" }]} />
+      <View style={{ flex: 1 }}>
         <Text style={[styles.title, { color: colors.text }]}>{row.title}</Text>
         <Text style={[styles.body, { color: colors.textMuted }]}>{row.body}</Text>
         <Text style={[styles.time, { color: colors.textMuted }]}>{formatDateTime(row.createdAt)}</Text>
-      </Card>
+      </View>
     </Pressable>
   );
 }
@@ -68,6 +68,8 @@ const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   barText: { fontSize: fontSize.caption, fontWeight: "600" },
   list: { padding: spacing.md, paddingBottom: spacing.xxl },
+  item: { flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 7 },
   title: { fontSize: fontSize.body, fontWeight: "700" },
   body: { fontSize: fontSize.body, lineHeight: 20 },
   time: { fontSize: fontSize.caption, marginTop: spacing.xxs },

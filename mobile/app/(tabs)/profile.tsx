@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { UserRound, KeyRound, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Gift, Smartphone } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
-import { Card } from "@/components/Card";
+import { GradientHeader } from "@/components/GradientHeader";
 import { Skeleton } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { useMe } from "@/query/hooks";
@@ -45,20 +45,20 @@ export default function ProfileScreen() {
       ) : me.isError ? (
         <ErrorState error={me.error} onRetry={() => me.refetch()} title="Couldn't load your profile" />
       ) : (
-        <Card style={styles.summary}>
-          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <Text style={styles.avatarText}>{initials(profile?.firstName, profile?.lastName, "VT")}</Text>
+        <GradientHeader>
+          <View style={styles.summary}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initials(profile?.firstName, profile?.lastName, "VT")}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name} numberOfLines={1}>
+                {profile ? `${profile.firstName} ${profile.lastName}` : "Your account"}
+              </Text>
+              <Text style={styles.subLight} numberOfLines={1}>{account?.email}</Text>
+              <Text style={[styles.subLight, { fontWeight: "700" }]}>{account?.emailVerified ? "Email verified" : "Email not verified"}</Text>
+            </View>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-              {profile ? `${profile.firstName} ${profile.lastName}` : "Your account"}
-            </Text>
-            <Text style={[styles.sub, { color: colors.textMuted }]} numberOfLines={1}>{account?.email}</Text>
-            <Text style={[styles.sub, { color: account?.emailVerified ? colors.success : colors.warning }]}>
-              {account?.emailVerified ? "Email verified" : "Email not verified"}
-            </Text>
-          </View>
-        </Card>
+        </GradientHeader>
       )}
 
       <Text style={[styles.section, { color: colors.textMuted }]}>Account</Text>
@@ -101,11 +101,12 @@ function Row({ icon: Icon, label, detail, onPress }: { icon: typeof Gift; label:
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: fontSize.title, fontWeight: "800", marginTop: spacing.md, marginBottom: spacing.md },
+  title: { fontSize: 28, fontWeight: "700", letterSpacing: -0.3, marginTop: spacing.md, marginBottom: spacing.md },
   summary: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  avatar: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.18)" },
   avatarText: { color: "#FFFFFF", fontWeight: "800", fontSize: fontSize.subtitle },
-  name: { fontSize: fontSize.subtitle, fontWeight: "700" },
+  name: { fontSize: fontSize.subtitle, fontWeight: "700", color: "#FFFFFF" },
+  subLight: { fontSize: fontSize.caption, marginTop: 2, color: "rgba(255,255,255,0.8)" },
   sub: { fontSize: fontSize.caption, marginTop: 2 },
   section: { fontSize: fontSize.caption, fontWeight: "700", letterSpacing: 0.5, textTransform: "uppercase", marginTop: spacing.xl, marginBottom: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, marginBottom: spacing.xs, minHeight: 52 },
