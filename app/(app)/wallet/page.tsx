@@ -7,7 +7,6 @@ import { formatNaira } from "@/lib/wallet/money";
 import { getSettings } from "@/lib/settings/service";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Button } from "@/components/ui/Button";
 
 export default async function WalletPage() {
   const session = await requirePageSession();
@@ -25,20 +24,27 @@ export default async function WalletPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Wallet" />
 
-      <GlassCard className="bg-gradient-to-br from-tint-blue to-white">
-        <p className="text-[13px] text-ink-muted">Available balance</p>
-        <p className="font-display mt-1 text-[32px] font-semibold tracking-tight">{formatNaira(wallet?.balanceKobo ?? 0)}</p>
-        <div className="mt-4 flex gap-3">
-          <Link href="/wallet/fund" className="flex-1">
-            <Button fullWidth>Fund wallet</Button>
+      <section className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(150deg,#1d5ca3_0%,#123f78_60%,#16bac6_140%)] p-6 text-white shadow-[0_18px_40px_-16px_rgba(18,63,120,0.55)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full border border-white/10" />
+        <p className="text-[13px] text-white/75">Available balance</p>
+        <p className="font-display mt-1 text-[34px] font-semibold tracking-tight">{formatNaira(wallet?.balanceKobo ?? 0)}</p>
+        <div className="mt-5 flex gap-3">
+          <Link
+            href="/wallet/fund"
+            className="tap-scale inline-flex flex-1 items-center justify-center rounded-pill bg-white px-5 py-3 text-[14px] font-semibold text-accent"
+          >
+            Fund wallet
           </Link>
           {settings.limits.withdrawalsEnabled && (
-            <Link href="/wallet/withdraw" className="flex-1">
-              <Button variant="secondary" fullWidth>Withdraw</Button>
+            <Link
+              href="/wallet/withdraw"
+              className="tap-scale inline-flex flex-1 items-center justify-center rounded-pill border border-white/30 px-5 py-3 text-[14px] font-semibold text-white"
+            >
+              Withdraw
             </Link>
           )}
         </div>
-      </GlassCard>
+      </section>
 
       <div className="grid grid-cols-2 gap-3">
         <GlassCard>
