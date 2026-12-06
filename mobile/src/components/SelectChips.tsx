@@ -33,7 +33,7 @@ export function SelectChips<T extends string>({ options, value, onChange, label 
 
 const styles = StyleSheet.create({
   row: { gap: 8, paddingVertical: 2 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 8 },
+  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  text: { fontSize: fontSize.body, fontWeight: "600" },
+  text: { fontSize: 15, fontWeight: "600" },
 });
