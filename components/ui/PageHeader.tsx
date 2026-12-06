@@ -6,7 +6,7 @@ export function PageHeader({ title, backHref, action }: { title: string; backHre
     <header className="mb-6 flex items-center justify-between">
       <div className="flex items-center gap-2">
         {backHref && (
-          <Link href={backHref} className="tap-scale -ml-2 rounded-pill p-2 text-accent">
+          <Link href={backHref} aria-label="Go back" className="tap-scale flex h-10 w-10 items-center justify-center rounded-full bg-surface text-accent shadow-card">
             <ChevronLeft size={22} />
           </Link>
         )}
