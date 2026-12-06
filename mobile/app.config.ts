@@ -1,0 +1,44 @@
+import type { ExpoConfig, ConfigContext } from "expo/config";
+
+/**
+ * PROPOSED VALUES — confirm before any store submission (see README §Identifiers).
+ * The brief asked that app name, bundle ID and package name are not invented
+ * silently; these are placeholders that are clearly marked and easy to change.
+ */
+const APP_NAME = "VTU";
+const APP_SLUG = "vtu-mobile";
+const IOS_BUNDLE_ID = "com.example.vtu.mobile";
+const ANDROID_PACKAGE = "com.example.vtu.mobile";
+const SCHEME = "vtu";
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: APP_NAME,
+  slug: APP_SLUG,
+  scheme: SCHEME,
+  version: "1.0.0",
+  orientation: "portrait",
+  userInterfaceStyle: "automatic",
+  icon: "./assets/icon.png",
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: IOS_BUNDLE_ID,
+    infoPlist: { ITSAppUsesNonExemptEncryption: false },
+  },
+  android: {
+    package: ANDROID_PACKAGE,
+    adaptiveIcon: {
+      foregroundImage: "./assets/adaptive-icon.png",
+      backgroundColor: "#123F78",
+    },
+    permissions: [],
+    blockedPermissions: ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
+  },
+  plugins: ["expo-router", "expo-secure-store"],
+  experiments: { typedRoutes: true },
+  extra: {
+    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+    appEnv: process.env.EXPO_PUBLIC_APP_ENV ?? "development",
+    eas: { projectId: process.env.EAS_PROJECT_ID ?? "" },
+  },
+});
