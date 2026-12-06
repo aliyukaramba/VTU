@@ -12,10 +12,12 @@ import { and } from "drizzle-orm";
 import { enforceVelocityLimits, VelocityLimitError } from "@/lib/risk/velocity";
 import { resolvePrice } from "@/lib/pricing/service";
 import { validationResponse } from "@/lib/http/validation";
+import { checkPurchasePin, isMobileRequest } from "@/lib/auth/purchase-pin";
 import { getScSummary, InsufficientScError, ScFrozenError } from "@/lib/referrals/service";
 import { splitPurchase } from "@/lib/referrals/rules";
 
 const purchaseSchema = z.object({
+  transactionPin: z.string().max(6).optional(),
   serviceProductId: z.string().min(1),
   phoneNumber: z.string().min(10).max(15),
   // Whole SC (1 SC = ₦1) paying part of the plan price. The rest is charged in naira.
@@ -46,6 +48,8 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return validationResponse(parsed.error);
   }
+  const pinBlock = isMobileRequest(req) ? await checkPurchasePin(session.user.id, parsed.data.transactionPin) : null;
+  if (pinBlock) return pinBlock;
 
   const product = await db.query.serviceProducts.findFirst({
     where: eq(serviceProducts.id, parsed.data.serviceProductId),

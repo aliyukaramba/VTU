@@ -5,6 +5,7 @@ import { purchaseCable } from "@/lib/transactions/cable-purchase";
 import { resolvePrice } from "@/lib/pricing/service";
 import { enforceVelocityLimits } from "@/lib/risk/velocity";
 import { validationResponse } from "@/lib/http/validation";
+import { checkPurchasePin, isMobileRequest } from "@/lib/auth/purchase-pin";
 import {
   authenticate,
   findUserWalletId,
@@ -17,6 +18,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const schema = z.object({
+  transactionPin: z.string().max(6).optional(),
   cableProvider: z.enum(["DSTV", "GOTV", "STARTIMES"]),
   smartcardNumber: z.string().regex(/^\d{8,12}$/, "Enter a valid smartcard / IUC number"),
   serviceProductId: z.string().min(1),
@@ -30,6 +32,8 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return validationResponse(parsed.error);
+  const pinBlock = isMobileRequest(req) ? await checkPurchasePin(auth.userId, parsed.data.transactionPin) : null;
+  if (pinBlock) return pinBlock;
   const { cableProvider, smartcardNumber, serviceProductId, phoneNumber } = parsed.data;
 
   const walletId = await findUserWalletId(auth.userId);

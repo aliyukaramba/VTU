@@ -3,6 +3,7 @@ import { z } from "zod";
 import { purchaseAirtime } from "@/lib/transactions/airtime-purchase";
 import { enforceVelocityLimits } from "@/lib/risk/velocity";
 import { validationResponse } from "@/lib/http/validation";
+import { checkPurchasePin, isMobileRequest } from "@/lib/auth/purchase-pin";
 import { authenticate, findUserWalletId, purchaseErrorResponse, purchaseResponse, walletMissingResponse } from "@/lib/http/purchase-route";
 import { getScSummary, InsufficientScError, ScFrozenError } from "@/lib/referrals/service";
 import { splitPurchase } from "@/lib/referrals/rules";
@@ -10,6 +11,7 @@ import { splitPurchase } from "@/lib/referrals/rules";
 export const dynamic = "force-dynamic";
 
 const schema = z.object({
+  transactionPin: z.string().max(6).optional(),
   network: z.enum(["MTN", "GLO", "AIRTEL", "9MOBILE"]),
   phoneNumber: z.string().min(10).max(15),
   amountNaira: z.number().int().min(50).max(50_000),
@@ -24,6 +26,8 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return validationResponse(parsed.error);
+  const pinBlock = isMobileRequest(req) ? await checkPurchasePin(auth.userId, parsed.data.transactionPin) : null;
+  if (pinBlock) return pinBlock;
 
   const walletId = await findUserWalletId(auth.userId);
   if (!walletId) return walletMissingResponse();

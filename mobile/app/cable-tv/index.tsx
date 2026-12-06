@@ -73,12 +73,13 @@ export default function CableScreen() {
     if (!isVerified || !selected || !verified) return;
     purchase.submit(
       `${selected.name} for smartcard ${form.smartcardNumber} (${verified.data.customerName}). You pay ${formatKobo(selected.priceKobo)}.`,
-      () =>
+      (transactionPin) =>
         servicesApi.cablePurchase({
           cableProvider: form.cableProvider,
           smartcardNumber: form.smartcardNumber,
           serviceProductId: form.serviceProductId,
           phoneNumber: form.phoneNumber,
+          transactionPin,
         })
     );
   });
@@ -170,6 +171,7 @@ export default function CableScreen() {
         disabled={!isVerified || !selected || lowBalance}
         accessibilityHint={isVerified ? undefined : "Check the smartcard first"}
       />
+      {purchase.pinModal}
     </Screen>
   );
 }

@@ -63,13 +63,14 @@ export default function ElectricityScreen() {
     const disco = DISCO_OPTIONS.find((d) => d.value === form.discoCode)?.label ?? form.discoCode;
     purchase.submit(
       `${formatNaira(Number(form.amountNaira))} electricity for meter ${form.meterNumber} (${verified.data.customerName}). ${disco}. You pay ${formatNaira(Number(form.amountNaira))}.`,
-      () =>
+      (transactionPin) =>
         servicesApi.electricityPurchase({
           discoCode: form.discoCode,
           meterNumber: form.meterNumber,
           meterType: form.meterType as MeterType,
           amountNaira: Number(form.amountNaira),
           phoneNumber: form.phoneNumber,
+          transactionPin,
         })
     );
   });
@@ -147,6 +148,7 @@ export default function ElectricityScreen() {
         disabled={!isVerified || belowMinimum || lowBalance}
         accessibilityHint={isVerified ? undefined : "Check the meter first"}
       />
+      {purchase.pinModal}
     </Screen>
   );
 }

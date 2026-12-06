@@ -5,6 +5,7 @@ import { isKnownDisco } from "@/lib/providers/vtpass/mapping";
 import { purchaseElectricity } from "@/lib/transactions/electricity-purchase";
 import { enforceVelocityLimits } from "@/lib/risk/velocity";
 import { validationResponse } from "@/lib/http/validation";
+import { checkPurchasePin, isMobileRequest } from "@/lib/auth/purchase-pin";
 import {
   authenticate,
   findUserWalletId,
@@ -17,6 +18,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const schema = z.object({
+  transactionPin: z.string().max(6).optional(),
   discoCode: z.string().refine(isKnownDisco, "Choose your electricity company"),
   meterNumber: z.string().regex(/^\d{6,13}$/, "Enter a valid meter number"),
   meterType: z.enum(["PREPAID", "POSTPAID"]),
@@ -35,6 +37,8 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return validationResponse(parsed.error);
+  const pinBlock = isMobileRequest(req) ? await checkPurchasePin(auth.userId, parsed.data.transactionPin) : null;
+  if (pinBlock) return pinBlock;
   const { discoCode, meterNumber, meterType, amountNaira, phoneNumber } = parsed.data;
 
   const walletId = await findUserWalletId(auth.userId);

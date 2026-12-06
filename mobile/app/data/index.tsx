@@ -44,7 +44,7 @@ export default function DataScreen() {
     if (!selected) return;
     purchase.submit(
       `${selected.name} (${selected.validity}) for ${v.phoneNumber}. You pay ${formatKobo(selected.priceKobo)}.`,
-      () => servicesApi.dataPurchase({ serviceProductId: v.serviceProductId, phoneNumber: v.phoneNumber })
+      (transactionPin) => servicesApi.dataPurchase({ serviceProductId: v.serviceProductId, phoneNumber: v.phoneNumber, transactionPin })
     );
   });
 
@@ -107,6 +107,7 @@ export default function DataScreen() {
 
       <View style={{ height: spacing.md }} />
       <Button title="Review and pay" icon={Wifi} onPress={onPay} loading={purchase.submitting} disabled={!selected || lowBalance} />
+      {purchase.pinModal}
     </Screen>
   );
 }

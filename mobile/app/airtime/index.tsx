@@ -38,7 +38,7 @@ export default function AirtimeScreen() {
     const amountNaira = Number(v.amountNaira);
     purchase.submit(
       `${NETWORKS.find((n) => n.value === network)?.label} airtime of ${formatNaira(amountNaira)} to ${v.phoneNumber}. You pay ${formatNaira(amountNaira)}.`,
-      () => servicesApi.airtimePurchase({ network, phoneNumber: v.phoneNumber, amountNaira })
+      (transactionPin) => servicesApi.airtimePurchase({ network, phoneNumber: v.phoneNumber, amountNaira, transactionPin })
     );
   });
 
@@ -100,6 +100,7 @@ export default function AirtimeScreen() {
 
       <View style={{ height: spacing.lg }} />
       <Button title="Review and pay" icon={Phone} onPress={onPay} loading={purchase.submitting} disabled={lowBalance} />
+      {purchase.pinModal}
     </Screen>
   );
 }
