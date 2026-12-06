@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Animated, LayoutAnimation, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme, fontSize, spacing } from "@/theme";
@@ -29,26 +29,76 @@ export function CapsuleTabBar({ state, descriptors }: TabBarProps) {
           const color = focused ? colors.primary : colors.textMuted;
           const onPress = () => {
             if (focused) return;
+            // Animate the pill growing or shrinking on the next layout pass.
+            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
             // The Home screen is the tabs folder's index route, so it has no /index path.
             const href = route.name === "index" ? "/(tabs)" : `/(tabs)/${route.name}`;
             router.navigate(href as Href);
           };
           return (
-            <Pressable
+            <TabItem
               key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
+              focused={focused}
+              label={label}
               accessibilityLabel={label}
+              color={color}
+              activeBg={colors.accentSoft}
+              icon={options?.tabBarIcon ? options.tabBarIcon({ color, size: 22, focused }) : null}
               onPress={onPress}
-              style={[styles.item, focused && { backgroundColor: colors.accentSoft }]}
-            >
-              {options?.tabBarIcon ? options.tabBarIcon({ color, size: 22, focused }) : null}
-              {focused ? <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text> : null}
-            </Pressable>
+            />
           );
         })}
       </View>
     </View>
+  );
+}
+
+function TabItem({
+  focused,
+  label,
+  accessibilityLabel,
+  color,
+  activeBg,
+  icon,
+  onPress,
+}: {
+  focused: boolean;
+  label: string;
+  accessibilityLabel: string;
+  color: string;
+  activeBg: string;
+  icon: ReactNode;
+  onPress: () => void;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const labelOpacity = useRef(new Animated.Value(focused ? 1 : 0)).current;
+
+  useEffect(() => {
+    // Icon bounce when the tab becomes active, plus a fade-in for its label.
+    Animated.parallel([
+      Animated.sequence([
+        Animated.timing(scale, { toValue: focused ? 1.15 : 0.92, duration: 120, useNativeDriver: true }),
+        Animated.spring(scale, { toValue: 1, friction: 5, tension: 180, useNativeDriver: true }),
+      ]),
+      Animated.timing(labelOpacity, { toValue: focused ? 1 : 0, duration: 220, useNativeDriver: true }),
+    ]).start();
+  }, [focused, scale, labelOpacity]);
+
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={[styles.item, focused && { backgroundColor: activeBg }]}
+    >
+      <Animated.View style={{ transform: [{ scale }] }}>{icon}</Animated.View>
+      {focused ? (
+        <Animated.Text style={[styles.label, { color, opacity: labelOpacity }]} numberOfLines={1}>
+          {label}
+        </Animated.Text>
+      ) : null}
+    </Pressable>
   );
 }
 
