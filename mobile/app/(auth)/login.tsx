@@ -57,8 +57,7 @@ export default function LoginScreen() {
   return (
     <Screen topInset>
       <View style={styles.header}>
-        <Text style={[styles.brand, { color: colors.primary }]}>VTU</Text>
-        <Text style={[styles.product, { color: colors.textMuted }]}>Student Companion</Text>
+        <Text style={[styles.brand, { color: colors.primary }]}>SC Data</Text>
       </View>
 
       <View style={styles.titleBlock}>
@@ -96,7 +95,6 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   header: { alignItems: "center", paddingTop: spacing.xxl, paddingBottom: spacing.lg },
   brand: { fontSize: 32, fontWeight: "800", letterSpacing: 2 },
-  product: { fontSize: fontSize.caption, letterSpacing: 1, marginTop: spacing.xxs },
   titleBlock: { marginBottom: spacing.xl },
   title: { fontSize: fontSize.display, fontWeight: "800" },
   subtitle: { fontSize: fontSize.body, lineHeight: 22, marginTop: spacing.xxs },
