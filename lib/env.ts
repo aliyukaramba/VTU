@@ -37,6 +37,10 @@ const envSchema = z.object({
 
   MAX_CONCURRENT_PROVIDER_REQUESTS: z.coerce.number().int().positive().default(5),
 
+  TOPIFY_PUBLIC_KEY: z.string().optional(),
+  TOPIFY_SECRET_KEY: z.string().optional(),
+  TOPIFY_WEBHOOK_SECRET: z.string().optional(),
+
   REDIS_URL: z.string().optional(),
 
   WEBHOOK_SIGNING_SECRET: z.string().optional(),
