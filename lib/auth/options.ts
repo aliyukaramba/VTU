@@ -23,6 +23,7 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials, req) {
+        console.log("[debug-login] authorize input:", typeof credentials, credentials ? Object.keys(credentials).join(",") : "none", "email len:", String(credentials?.email ?? "").length, "password len:", String(credentials?.password ?? "").length);
         const email = credentials?.email?.trim().toLowerCase();
         const password = credentials?.password;
         if (!email || !password) { console.log("[debug-login] empty credentials"); return null; }

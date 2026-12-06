@@ -32,6 +32,7 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return validationResponse(parsed.error);
 
+  console.log("[debug-login] route parsed lengths:", parsed.data.email.length, parsed.data.password.length);
   let user: AuthorizedUser | null;
   try {
     user = await credentialsAuthorize()(
