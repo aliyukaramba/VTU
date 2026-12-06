@@ -13,7 +13,7 @@ import { useSubmitGuard } from "@/hooks/useSubmitGuard";
 import { useToast } from "@/components/Toast";
 import { useTheme, fontSize, spacing } from "@/theme";
 
-type Values = { firstName: string; lastName: string; email: string; phoneNumber: string; password: string };
+type Values = { firstName: string; lastName: string; email: string; phoneNumber: string; password: string; referralCode?: string };
 
 export default function RegisterScreen() {
   const { colors } = useTheme();
@@ -22,13 +22,13 @@ export default function RegisterScreen() {
   const { submitting, run } = useSubmitGuard();
   const { control, handleSubmit, setError, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { firstName: "", lastName: "", email: "", phoneNumber: "", password: "" },
+    defaultValues: { firstName: "", lastName: "", email: "", phoneNumber: "", password: "", referralCode: "" },
   });
 
   const onSubmit = handleSubmit((values) =>
     run(async () => {
       try {
-        await authApi.register(values);
+        await authApi.register({ ...values, referralCode: values.referralCode?.trim().toUpperCase() || undefined });
         toast.show("Account created. Sign in to continue, then verify your email from your profile.", "success");
         router.replace("/(auth)/login");
       } catch (err) {
@@ -49,6 +49,7 @@ export default function RegisterScreen() {
       <FormField control={control} name="email" label="Email" keyboardType="email-address" textContentType="emailAddress" />
       <FormField control={control} name="phoneNumber" label="Phone number" keyboardType="phone-pad" textContentType="telephoneNumber" hint="Nigerian number, e.g. 08012345678" />
       <FormField control={control} name="password" label="Password" secureTextEntry textContentType="newPassword" hint="At least 10 characters, with a letter and a number." />
+      <FormField control={control} name="referralCode" label="Referral code (optional)" autoCapitalize="characters" placeholder="e.g. AB12CD34" />
 
       {errors.root ? <Text style={{ color: colors.danger, fontSize: fontSize.body, marginBottom: spacing.md }}>{errors.root.message}</Text> : null}
       <Button title="Create account" icon={UserPlus} onPress={onSubmit} loading={submitting} />

@@ -5,10 +5,15 @@ import { servicesApi } from "@/api/services.api";
 import { notificationsApi } from "@/api/notifications.api";
 import { walletApi } from "@/api/wallet.api";
 import { queryKeys } from "./keys";
+import { referralsApi } from "@/api/referrals.api";
 import type { CableProvider, Network, TransactionStatus, TransactionType } from "@/types/api";
 import { useAuthStore } from "@/store/auth.store";
 
 const signedIn = () => useAuthStore.getState().status === "signedIn";
+
+export function useReferrals() {
+  return useQuery({ queryKey: queryKeys.referrals, queryFn: referralsApi.me, enabled: signedIn() });
+}
 
 export function useMe() {
   return useQuery({ queryKey: queryKeys.me, queryFn: accountApi.me, enabled: signedIn() });
@@ -62,6 +67,7 @@ export function useInvalidateAfterMoney() {
     Promise.all([
       qc.invalidateQueries({ queryKey: queryKeys.me }),
       qc.invalidateQueries({ queryKey: queryKeys.transactionsAll }),
+      qc.invalidateQueries({ queryKey: queryKeys.referrals }),
       qc.invalidateQueries({ queryKey: queryKeys.unreadCount }),
     ]);
 }

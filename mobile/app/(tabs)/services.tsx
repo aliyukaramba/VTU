@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Phone, Wifi, Zap, Tv, Wallet, ReceiptText } from "lucide-react-native";
+import { Phone, Wifi, Zap, Tv, Wallet, ReceiptText, Gift } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { ServiceTile } from "@/components/ServiceTile";
 import { Text, View, StyleSheet } from "react-native";
@@ -23,6 +23,10 @@ export default function ServicesScreen() {
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
         <ServiceTile label="Fund wallet" description="Add money with card or transfer" icon={Wallet} tone="success" onPress={() => router.push("/wallet")} />
         <ServiceTile label="History" description="Receipts and transactions" icon={ReceiptText} onPress={() => router.push("/(tabs)/transactions")} />
+      </View>
+      <View style={[styles.grid, { marginTop: spacing.sm }]}>
+        <ServiceTile label="Refer & earn" description="Invite friends, earn SC" icon={Gift} tone="success" onPress={() => router.push("/referrals")} />
+        <View style={{ flex: 1 }} />
       </View>
     </Screen>
   );

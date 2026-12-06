@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Text, View, Pressable, StyleSheet } from "react-native";
@@ -7,6 +7,7 @@ import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { NetworkPicker } from "@/components/NetworkPicker";
+import { ScPaymentField } from "@/components/ScPaymentField";
 import { Card } from "@/components/Card";
 import { Skeleton } from "@/components/Skeleton";
 import { useMe } from "@/query/hooks";
@@ -31,14 +32,17 @@ export default function AirtimeScreen() {
   const values = watch();
   const amount = Number(values.amountNaira) || 0;
   const balanceKobo = me.data?.wallet?.balanceKobo ?? null;
-  const lowBalance = balanceKobo !== null && amount > 0 && amount * 100 > balanceKobo;
+  const [scUse, setScUse] = useState(0);
+  const payNaira = Math.max(0, amount - scUse);
+  const lowBalance = balanceKobo !== null && payNaira > 0 && payNaira * 100 > balanceKobo;
 
   const onPay = handleSubmit((v) => {
     const network = v.network as Network;
     const amountNaira = Number(v.amountNaira);
+    const walletNaira = Math.max(0, amountNaira - scUse);
     purchase.submit(
-      `${NETWORKS.find((n) => n.value === network)?.label} airtime of ${formatNaira(amountNaira)} to ${v.phoneNumber}. You pay ${formatNaira(amountNaira)}.`,
-      (transactionPin) => servicesApi.airtimePurchase({ network, phoneNumber: v.phoneNumber, amountNaira, transactionPin })
+      `${NETWORKS.find((n) => n.value === network)?.label} airtime of ${formatNaira(amountNaira)} to ${v.phoneNumber}. You pay ${formatNaira(walletNaira)}${scUse ? ` and ${scUse} SC` : ""}.`,
+      (transactionPin) => servicesApi.airtimePurchase({ network, phoneNumber: v.phoneNumber, amountNaira, transactionPin, scAmount: scUse })
     );
   });
 
@@ -81,12 +85,19 @@ export default function AirtimeScreen() {
 
       <FormField control={control} name="amountNaira" label="Amount (₦)" keyboardType="number-pad" placeholder="Enter amount" hint="Between ₦50 and ₦50,000. Airtime is charged at face value." />
 
+      {amount > 0 ? (
+        <View style={{ marginTop: spacing.xs }}>
+          <ScPaymentField priceNaira={amount} onChange={setScUse} />
+        </View>
+      ) : null}
+
       {summary ? (
         <Card style={{ marginTop: spacing.sm, gap: spacing.xs }}>
           <Text style={[styles.summaryTitle, { color: colors.text }]}>Summary</Text>
           <Row label="Network" value={summary.network} colors={colors} />
           <Row label="Recipient" value={values.phoneNumber || "—"} colors={colors} />
-          <Row label="You pay" value={formatNaira(summary.amount)} colors={colors} strong />
+          {scUse > 0 ? <Row label="Paid with SC" value={`${scUse} SC`} colors={colors} /> : null}
+          <Row label="You pay" value={formatNaira(payNaira)} colors={colors} strong />
         </Card>
       ) : null}
 

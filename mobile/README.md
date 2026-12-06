@@ -120,7 +120,7 @@ eas build --profile production --platform ios     # App Store
 | Transaction PIN set / change | Built | |
 | Email verification | Built | Send code and confirm. |
 | Two-factor setup | **Not built** | Setup flows are web-only. The app shows the status and points to the website. |
-| Referrals / bonuses / commissions | **Not built** | Not present in this repository's consumer API. |
+| Referrals and SC | Built | Refer & earn screen, optional referral code at sign-up, and paying part of airtime or data with SC. |
 | Support tickets | **Not built** | Out of the brief's core list; endpoints exist. |
 | Biometric unlock | **Not built** | |
 | Maintenance mode | **Not built** | The app shows generic errors instead. |

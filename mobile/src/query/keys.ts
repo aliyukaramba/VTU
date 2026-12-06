@@ -10,4 +10,5 @@ export const queryKeys = {
   cablePackages: (provider: string) => ["cable-packages", provider] as const,
   notifications: ["notifications"] as const,
   unreadCount: ["notifications", "unread"] as const,
+  referrals: ["referrals"] as const,
 };

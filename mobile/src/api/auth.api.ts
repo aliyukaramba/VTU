@@ -8,6 +8,7 @@ export type RegisterInput = {
   firstName: string;
   lastName: string;
   phoneNumber: string;
+  referralCode?: string;
 };
 
 export const authApi = {

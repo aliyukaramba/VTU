@@ -34,6 +34,7 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address."),
   phoneNumber: phone,
   password: passwordRule,
+  referralCode: z.string().trim().max(32).optional(),
 });
 
 export const forgotSchema = z.object({

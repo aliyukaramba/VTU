@@ -7,6 +7,7 @@ import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { NetworkPicker } from "@/components/NetworkPicker";
+import { ScPaymentField } from "@/components/ScPaymentField";
 import { SkeletonCard } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -33,7 +34,9 @@ export default function DataScreen() {
   const selectedId = watch("serviceProductId");
   const selected: DataPlan | undefined = plans.data?.find((p) => p.id === selectedId);
   const balanceKobo = me.data?.wallet?.balanceKobo ?? null;
-  const lowBalance = !!selected && balanceKobo !== null && selected.priceKobo > balanceKobo;
+  const [scUse, setScUse] = useState(0);
+  const payKobo = selected ? Math.max(0, selected.priceKobo - scUse * 100) : 0;
+  const lowBalance = !!selected && balanceKobo !== null && payKobo > balanceKobo;
 
   const onNetwork = (n: Network) => {
     setNetwork(n);
@@ -42,9 +45,10 @@ export default function DataScreen() {
 
   const onPay = handleSubmit((v) => {
     if (!selected) return;
+    const walletKobo = Math.max(0, selected.priceKobo - scUse * 100);
     purchase.submit(
-      `${selected.name} (${selected.validity}) for ${v.phoneNumber}. You pay ${formatKobo(selected.priceKobo)}.`,
-      (transactionPin) => servicesApi.dataPurchase({ serviceProductId: v.serviceProductId, phoneNumber: v.phoneNumber, transactionPin })
+      `${selected.name} (${selected.validity}) for ${v.phoneNumber}. You pay ${formatKobo(walletKobo)}${scUse ? ` and ${scUse} SC` : ""}.`,
+      (transactionPin) => servicesApi.dataPurchase({ serviceProductId: v.serviceProductId, phoneNumber: v.phoneNumber, transactionPin, scAmount: scUse })
     );
   });
 
@@ -97,6 +101,12 @@ export default function DataScreen() {
 
       <View style={{ height: spacing.lg }} />
       <FormField control={control} name="phoneNumber" label="Phone number" keyboardType="phone-pad" textContentType="telephoneNumber" placeholder="08012345678" />
+
+      {selected ? (
+        <View style={{ marginTop: spacing.sm }}>
+          <ScPaymentField priceNaira={Math.floor(selected.priceKobo / 100)} onChange={setScUse} />
+        </View>
+      ) : null}
 
       {selected ? (
         <Text style={[styles.balance, { color: lowBalance ? colors.danger : colors.textMuted }]}>
