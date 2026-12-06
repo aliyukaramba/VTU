@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme, fontSize, spacing } from "@/theme";
 
@@ -8,16 +9,16 @@ type TabIconProps = { color: string; size: number; focused: boolean };
 type TabBarProps = {
   state: { index: number; routes: { key: string; name: string }[] };
   descriptors: Record<string, { options: { title?: string; tabBarIcon?: (props: TabIconProps) => ReactNode } }>;
-  navigation: {
-    emit: (event: { type: "tabPress"; target: string; canPreventDefault: true }) => { defaultPrevented: boolean };
-    navigate: (name: string) => void;
-  };
 };
 
-/** Floating capsule tab bar. The active tab expands into a highlighted pill that shows its label. */
-export function CapsuleTabBar({ state, descriptors, navigation }: TabBarProps) {
+/**
+ * Floating capsule tab bar. The active tab expands into a highlighted pill that shows its label.
+ * Navigation goes through expo-router's useRouter(), so the bar does not depend on a navigation prop.
+ */
+export function CapsuleTabBar({ state, descriptors }: TabBarProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, spacing.sm) }]}>
       <View style={[styles.capsule, { backgroundColor: colors.surface }]}>
@@ -27,8 +28,7 @@ export function CapsuleTabBar({ state, descriptors, navigation }: TabBarProps) {
           const label = options?.title ?? route.name;
           const color = focused ? colors.primary : colors.textMuted;
           const onPress = () => {
-            const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+            if (!focused) router.navigate(`/(tabs)/${route.name}` as Href);
           };
           return (
             <Pressable
