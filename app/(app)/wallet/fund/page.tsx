@@ -73,7 +73,7 @@ export default function FundWalletPage() {
       {error && <p className="text-[13px] text-danger">{error}</p>}
 
       <Button fullWidth onClick={handleFund} disabled={loading}>
-        {loading ? "Redirecting to Paystack…" : "Continue to payment"}
+        {loading ? "Redirecting to payment…" : "Continue to payment"}
       </Button>
     </div>
   );

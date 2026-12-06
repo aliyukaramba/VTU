@@ -10,7 +10,7 @@ read "Phase status" before assuming anything works end-to-end.
 ## Stack
 
 Next.js 14 (App Router) · TypeScript (strict) · PostgreSQL (Neon) ·
-Drizzle ORM · Zod · NextAuth · argon2 · Paystack · Tailwind CSS
+Drizzle ORM · Zod · NextAuth · argon2 · Tailwind CSS
 
 ## Getting started
 
@@ -59,7 +59,6 @@ lib/wallet/             Public wallet API (credit/debit/reserve/adjust/transfer)
 lib/ledger/             The ONE place allowed to mutate wallets.balanceKobo
 lib/pricing/            Resolves customer-facing price from provider cost + margin
 lib/providers/          VTUProvider interface + adapter (amigo only) + router
-lib/payments/           PaymentProvider interface + adapters (paystack)
 lib/transactions/       Orchestration: debit → call provider → resolve outcome
 lib/reconciliation/     Requeries providers for PENDING_RECONCILIATION transactions
 lib/security/           Phone normalization, encryption-at-rest, audit logging
@@ -78,7 +77,7 @@ a customer's balance — never a provider, never a frontend calculation.**
 | 2 | Database schema | Done — all ~30 tables from the spec exist in `lib/db/schema/` |
 | 3 | Auth / RBAC | Mostly done — see "Known gaps" below |
 | 4 | Wallet + immutable ledger | Done, with tests on the pure money math |
-| 5 | Payment integration | Paystack only; Flutterwave/Moniepoint adapters not written |
+| 5 | Payment integration | Removed. Paystack and Flutterwave are no longer in the codebase; wallet funding is disabled until a gateway is connected |
 | 6 | Provider abstraction | Done — `VTUProvider` interface + router (Amigo is the only provider) |
 | 7 | Amigo Data API integration | Done, **with a field-name caveat — see below** |
 | 8 | Data purchase | Done, end-to-end (debit → provider call → success/fail/reconcile) |
@@ -116,7 +115,6 @@ register it in `lib/providers/router.ts`, and restore those routes.
 - The other names (`CLUBKONNECT`, `MOCK`, ...) still exist in the `provider_name`
   database enum. That is harmless, and removing values from a Postgres enum needs
   a migration, so it was left alone.
-- Payment gateways (Paystack, Flutterwave) are a separate thing and were not touched.
 
 
 ### Business API (v1) quick reference
@@ -231,19 +229,10 @@ or all time.
 **This round:** admin user & business management (search, view, suspend/
 reinstate a user, freeze/unfreeze either a user's or a business's wallet,
 verify a business — all through `/admin/users` and `/admin/businesses`,
-all audit-logged), an audit-log viewer at `/admin/audit-logs`, a
-Flutterwave payment adapter alongside Paystack (config-switchable via
-`PRIMARY_PAYMENT_PROVIDER`, same pattern as the VTU provider router),
+all audit-logged), an audit-log viewer at `/admin/audit-logs`,
 and the `wallet.low_balance` webhook event, which now actually fires —
 checked after every B2B purchase, debounced 6 hours per business so it
 doesn't spam on every transaction while the balance stays low.
-
-One thing to know about the Flutterwave client specifically: their API
-uses **naira**, not kobo, unlike Paystack — the conversion is isolated
-inside `lib/payments/flutterwave/provider.ts` so the rest of the
-codebase never has to think about it, but it's exactly the kind of
-detail that's easy to get backwards, so I'd verify it against a real
-sandbox response before trusting it with money.
 
 **This round:** admin-configurable settings — maintenance mode, a
 per-service (Data/Airtime/Electricity/Cable/Giveaway) pause switch, and

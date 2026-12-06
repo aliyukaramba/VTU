@@ -37,11 +37,6 @@ const envSchema = z.object({
 
   MAX_CONCURRENT_PROVIDER_REQUESTS: z.coerce.number().int().positive().default(5),
 
-  PAYSTACK_SECRET_KEY: z.string().optional(),
-  PAYSTACK_WEBHOOK_SECRET: z.string().optional(),
-  FLUTTERWAVE_SECRET_KEY: z.string().optional(),
-  FLUTTERWAVE_WEBHOOK_SECRET: z.string().optional(),
-
   REDIS_URL: z.string().optional(),
 
   WEBHOOK_SIGNING_SECRET: z.string().optional(),
