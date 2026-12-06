@@ -129,11 +129,7 @@ export const apiKeyEnvironmentEnum = pgEnum("api_key_environment", ["TEST", "LIV
 
 export const apiKeyStatusEnum = pgEnum("api_key_status", ["ACTIVE", "REVOKED"]);
 
-export const paymentProviderEnum = pgEnum("payment_provider", [
-  "PAYSTACK",
-  "FLUTTERWAVE",
-  "MONIEPOINT",
-]);
+export const paymentProviderEnum = pgEnum("payment_provider", ["MONIEPOINT"]);
 
 export const paymentStatusEnum = pgEnum("payment_status", [
   "PENDING",
