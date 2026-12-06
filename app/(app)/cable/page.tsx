@@ -155,7 +155,7 @@ export default function CablePurchasePage() {
                 onClick={() => setSelected(pkg)}
                 className={clsx(
                   "tap-scale glass-card flex items-center justify-between gap-3 px-4 py-3.5 text-left",
-                  selected?.id === pkg.id && "border-accent"
+                  selected?.id === pkg.id && "outline outline-2 outline-offset-2 outline-[#16bac6]"
                 )}
               >
                 <span className="text-[14px] font-medium">{pkg.name}</span>
