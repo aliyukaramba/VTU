@@ -12,6 +12,14 @@ import { ScPaymentField } from "@/components/referrals/ScPaymentField";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
 const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000, 5000];
+const NETWORK_LABEL: Record<(typeof NETWORKS)[number], string> = { MTN: "MTN", GLO: "Glo", AIRTEL: "Airtel", "9MOBILE": "9mobile" };
+/** Approximate brand colours for the network badges. */
+const NETWORK_BRAND: Record<(typeof NETWORKS)[number], { bg: string; fg: string }> = {
+  MTN: { bg: "#FFCC00", fg: "#000000" },
+  GLO: { bg: "#00A651", fg: "#FFFFFF" },
+  AIRTEL: { bg: "#E40000", fg: "#FFFFFF" },
+  "9MOBILE": { bg: "#006B3F", fg: "#FFFFFF" },
+};
 
 export default function AirtimePurchasePage() {
   const router = useRouter();
@@ -56,19 +64,30 @@ export default function AirtimePurchasePage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Buy airtime" backHref="/dashboard" />
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {NETWORKS.map((n) => (
-          <button
-            key={n}
-            onClick={() => setNetwork(n)}
-            className={clsx(
-              "tap-scale shrink-0 rounded-pill border px-4 py-2 text-[13px] font-medium",
-              network === n ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
-            )}
-          >
-            {n}
-          </button>
-        ))}
+      <div className="grid grid-cols-4 gap-2">
+        {NETWORKS.map((n) => {
+          const active = network === n;
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setNetwork(n)}
+              aria-pressed={active}
+              className="tap-scale flex flex-col items-center gap-2"
+            >
+              <span
+                className={clsx(
+                  "flex h-14 w-14 items-center justify-center rounded-full border-[3px] text-[13px] font-bold transition",
+                  active ? "border-[#16bac6] shadow-[0_0_0_3px_rgba(22,186,198,0.25)]" : "border-transparent"
+                )}
+                style={{ background: NETWORK_BRAND[n].bg, color: NETWORK_BRAND[n].fg }}
+              >
+                {n === "MTN" ? "MTN" : NETWORK_LABEL[n].charAt(0)}
+              </span>
+              <span className={clsx("text-[12px] font-semibold", active ? "text-accent" : "text-ink-muted")}>{NETWORK_LABEL[n]}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -77,8 +96,8 @@ export default function AirtimePurchasePage() {
             key={a}
             onClick={() => setAmount(String(a))}
             className={clsx(
-              "tap-scale glass-card px-3 py-3 text-center text-[14px] font-semibold",
-              amountNaira === a && "border-accent text-accent"
+              "tap-scale rounded-tile px-3 py-3 text-center text-[14px] font-semibold",
+              amountNaira === a ? "bg-accent text-white shadow-card" : "glass-card"
             )}
           >
             {formatNaira(a * 100)}
