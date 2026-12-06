@@ -19,7 +19,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const edges = topInset ? (["top", "bottom"] as const) : (["bottom"] as const);
-  const content = [styles.content, padded && styles.padded, { paddingBottom: insets.bottom + spacing.xl }, contentContainerStyle];
+  const content = [styles.content, padded && styles.padded, { paddingBottom: insets.bottom + 110 }, contentContainerStyle];
 
   if (!scroll) {
     return (
