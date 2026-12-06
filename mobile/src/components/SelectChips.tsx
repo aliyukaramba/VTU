@@ -1,7 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTheme, radius, fontSize } from "@/theme";
 
-type Option<T extends string> = { value: T; label: string };
+type Option<T extends string> = { value: T; label: string; brand?: { bg: string; fg: string } };
 type Props<T extends string> = { options: Option<T>[]; value: T | null; onChange: (v: T) => void; label: string };
 
 /** Horizontal choice chips (network, provider, meter type). Each chip is at least 44pt tall for touch. */
@@ -11,15 +11,19 @@ export function SelectChips<T extends string>({ options, value, onChange, label 
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityLabel={label}>
       {options.map((o) => {
         const active = value === o.value;
+        const brand = o.brand;
+        const activeBg = brand ? brand.bg : colors.primary;
+        const activeFg = brand ? brand.fg : colors.primaryText;
         return (
           <Pressable
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.chip, { backgroundColor: active ? colors.primary : colors.surface, borderColor: active ? colors.primary : colors.border }]}
+            style={[styles.chip, { backgroundColor: active ? activeBg : colors.surface, borderColor: active ? activeBg : colors.border }]}
           >
-            <Text style={[styles.text, { color: active ? colors.primaryText : colors.text }]}>{o.label}</Text>
+            {brand && !active ? <View style={[styles.dot, { backgroundColor: brand.bg }]} /> : null}
+            <Text style={[styles.text, { color: active ? activeFg : colors.text }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -29,6 +33,7 @@ export function SelectChips<T extends string>({ options, value, onChange, label 
 
 const styles = StyleSheet.create({
   row: { gap: 8, paddingVertical: 2 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center" },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 8 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   text: { fontSize: fontSize.body, fontWeight: "600" },
 });
