@@ -121,7 +121,7 @@ function SignedInHome() {
       ) : recent.isError ? (
         <ErrorState error={recent.error} onRetry={() => recent.refetch()} title="Couldn't load activity" />
       ) : txns.length === 0 ? (
-        <EmptyState icon={Inbox} title="No transactions yet" message="Your airtime, data, bill payments and wallet funding will show up here." actionTitle="Buy airtime" onAction={() => router.push("/airtime")} />
+        <EmptyState icon={Inbox} title="No transactions yet" message="Your airtime, data, bill payments and wallet funding will show up here." />
       ) : (
         <View style={{ gap: spacing.sm }}>
           {txns.map((t) => (
