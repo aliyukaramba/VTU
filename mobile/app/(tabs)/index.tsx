@@ -186,7 +186,7 @@ function greeting(): string {
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   greet: { fontSize: fontSize.body },
-  name: { fontSize: fontSize.title, fontWeight: "800" },
+  name: { fontSize: fontSize.display, fontWeight: "700", letterSpacing: 0.4 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
   badge: { position: "absolute", top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   badgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   balance: { color: "#FFFFFF", fontSize: fontSize.display, fontWeight: "800", marginTop: spacing.xs },
   reserved: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: spacing.xxs },
   fundBtn: { marginTop: spacing.md, alignSelf: "flex-start" },
-  section: { fontSize: fontSize.subtitle, fontWeight: "800", marginTop: spacing.xl, marginBottom: spacing.sm },
+  section: { fontSize: fontSize.title, fontWeight: "700", marginTop: spacing.xl, marginBottom: spacing.sm },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.xl, marginBottom: spacing.sm },
   link: { fontSize: fontSize.body, fontWeight: "700" },
   grid: { flexDirection: "row", gap: spacing.sm },

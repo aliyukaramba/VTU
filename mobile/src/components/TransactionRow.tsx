@@ -28,7 +28,7 @@ export function TransactionRow({ txn, onPress }: { txn: TransactionSummary; onPr
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${formatKobo(txn.amountKobo)}, ${txn.status}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.9 : 1 }]}
+      style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 }]}
     >
       <View style={[styles.icon, { backgroundColor: credit ? colors.successSoft : colors.accentSoft }]}>
         <Icon size={18} color={credit ? colors.success : colors.primary} />
@@ -47,10 +47,10 @@ export function TransactionRow({ txn, onPress }: { txn: TransactionSummary; onPr
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", padding: spacing.md, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, gap: spacing.sm },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, gap: spacing.sm },
+  icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   middle: { flex: 1, gap: 2, alignItems: "flex-start" },
-  title: { fontSize: fontSize.body, fontWeight: "600" },
+  title: { fontSize: fontSize.body, fontWeight: "400" },
   sub: { fontSize: fontSize.caption },
   amount: { fontSize: fontSize.body, fontWeight: "700" },
 });

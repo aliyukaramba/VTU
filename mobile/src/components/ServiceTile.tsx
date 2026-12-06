@@ -13,7 +13,7 @@ export function ServiceTile({ label, icon: Icon, onPress, description, tone = "a
       accessibilityRole="button"
       accessibilityLabel={description ? `${label}. ${description}` : label}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.9 : 1 }]}
+      style={({ pressed }) => [styles.tile, { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 }]}
     >
       <View style={[styles.iconWrap, { backgroundColor: iconBg }]}>
         <Icon size={22} color={iconFg} />
@@ -25,8 +25,8 @@ export function ServiceTile({ label, icon: Icon, onPress, description, tone = "a
 }
 
 const styles = StyleSheet.create({
-  tile: { flex: 1, minWidth: "45%", padding: spacing.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, gap: spacing.xs, minHeight: 92 },
-  iconWrap: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  label: { fontSize: fontSize.body, fontWeight: "700", marginTop: spacing.xxs },
+  tile: { flex: 1, minWidth: "45%", padding: spacing.md, borderRadius: radius.md, gap: spacing.xs, minHeight: 100 },
+  iconWrap: { width: 36, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  label: { fontSize: fontSize.body, fontWeight: "600", marginTop: spacing.xxs },
   desc: { fontSize: fontSize.caption, lineHeight: 16 },
 });
