@@ -28,7 +28,10 @@ export function CapsuleTabBar({ state, descriptors }: TabBarProps) {
           const label = options?.title ?? route.name;
           const color = focused ? colors.primary : colors.textMuted;
           const onPress = () => {
-            if (!focused) router.navigate(`/(tabs)/${route.name}` as Href);
+            if (focused) return;
+            // The Home screen is the tabs folder's index route, so it has no /index path.
+            const href = route.name === "index" ? "/(tabs)" : `/(tabs)/${route.name}`;
+            router.navigate(href as Href);
           };
           return (
             <Pressable
