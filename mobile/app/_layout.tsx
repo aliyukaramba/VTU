@@ -10,6 +10,7 @@ import { queryClient } from "@/query/client";
 import { useAuthStore } from "@/store/auth.store";
 import { ToastProvider } from "@/components/Toast";
 import { useTheme } from "@/theme";
+import { HeaderBack } from "@/components/HeaderBack";
 
 export default function RootLayout() {
   return (
@@ -74,7 +75,17 @@ function AuthGate() {
   return (
     <>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <Stack screenOptions={{ headerTintColor: colors.primary, headerStyle: { backgroundColor: colors.background }, headerTitleStyle: { color: colors.text, fontWeight: "600", fontSize: 17 }, headerBackButtonDisplayMode: "minimal", headerShadowVisible: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.primary,
+          headerTitleStyle: { color: colors.text, fontWeight: "700", fontSize: 17 },
+          headerTitleAlign: "center",
+          headerShadowVisible: false,
+          headerLeft: ({ canGoBack }) => (canGoBack ? <HeaderBack /> : null),
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="airtime/index" options={{ title: "Buy airtime" }} />
