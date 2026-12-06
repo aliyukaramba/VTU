@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Bell, Phone, Wifi, Zap, Tv, Wallet, ShieldCheck, ChevronRight, Inbox } from "lucide-react-native";
+import { Bell, Wallet, ShieldCheck, ChevronRight, Inbox } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
 import { Card } from "@/components/Card";
-import { ServiceTile } from "@/components/ServiceTile";
+import { QuickLinks } from "@/components/QuickLinks";
 import { TransactionRow } from "@/components/TransactionRow";
 import { Skeleton, SkeletonCard } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -100,14 +100,7 @@ function SignedInHome() {
       )}
 
       <Text style={[styles.section, { color: colors.text }]}>Quick services</Text>
-      <View style={styles.grid}>
-        <ServiceTile label="Airtime" icon={Phone} onPress={() => router.push("/airtime")} />
-        <ServiceTile label="Data" icon={Wifi} onPress={() => router.push("/data")} tone="success" />
-      </View>
-      <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Electricity" icon={Zap} onPress={() => router.push("/electricity")} tone="warning" />
-        <ServiceTile label="Cable TV" icon={Tv} onPress={() => router.push("/cable-tv")} />
-      </View>
+      <QuickLinks />
 
       <View style={styles.sectionRow}>
         <Text style={[styles.section, { color: colors.text }]}>Recent activity</Text>
@@ -160,14 +153,7 @@ function GuestHome() {
       </GradientHeader>
 
       <Text style={[styles.section, { color: colors.text }]}>Quick services</Text>
-      <View style={styles.grid}>
-        <ServiceTile label="Airtime" icon={Phone} onPress={() => router.push("/airtime")} />
-        <ServiceTile label="Data" icon={Wifi} onPress={() => router.push("/data")} tone="success" />
-      </View>
-      <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Electricity" icon={Zap} onPress={() => router.push("/electricity")} tone="warning" />
-        <ServiceTile label="Cable TV" icon={Tv} onPress={() => router.push("/cable-tv")} />
-      </View>
+      <QuickLinks />
 
       <Pressable accessibilityRole="link" onPress={() => router.push("/(auth)/register")} style={{ marginTop: spacing.xl, alignSelf: "center" }}>
         <Text style={[styles.link, { color: colors.primary }]}>New here? Create an account</Text>

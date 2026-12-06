@@ -6,7 +6,7 @@ import { Phone } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
-import { SelectChips } from "@/components/SelectChips";
+import { NetworkPicker } from "@/components/NetworkPicker";
 import { Card } from "@/components/Card";
 import { Skeleton } from "@/components/Skeleton";
 import { useMe } from "@/query/hooks";
@@ -55,7 +55,7 @@ export default function AirtimeScreen() {
         name="network"
         render={({ field: { value, onChange }, fieldState: { error } }) => (
           <View>
-            <SelectChips label="Network" options={NETWORKS} value={(value as Network) ?? null} onChange={onChange} />
+            <NetworkPicker label="Network" value={(value as Network) ?? null} onChange={onChange} />
             {error ? <Text style={[styles.error, { color: colors.danger }]}>{error.message}</Text> : null}
           </View>
         )}
@@ -116,8 +116,8 @@ function Row({ label, value, colors, strong }: { label: string; value: string; c
 const styles = StyleSheet.create({
   label: { fontSize: fontSize.caption, fontWeight: "700", letterSpacing: 0.3, textTransform: "uppercase", marginBottom: spacing.xs },
   error: { fontSize: fontSize.caption, marginTop: spacing.xs },
-  quick: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: spacing.md },
-  quickChip: { minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center" },
+  quick: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: spacing.md },
+  quickChip: { width: "31%", minHeight: 48, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", alignItems: "center" },
   summaryTitle: { fontSize: fontSize.subtitle, fontWeight: "800", marginBottom: spacing.xs },
   balance: { fontSize: fontSize.caption, marginTop: spacing.sm },
 });

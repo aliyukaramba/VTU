@@ -6,7 +6,7 @@ import { Wifi, CheckCircle2 } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
-import { SelectChips } from "@/components/SelectChips";
+import { NetworkPicker } from "@/components/NetworkPicker";
 import { SkeletonCard } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -14,7 +14,6 @@ import { useDataPlans, useMe } from "@/query/hooks";
 import { servicesApi } from "@/api/services.api";
 import { dataSchema } from "@/validation/schemas";
 import { usePurchase } from "@/hooks/usePurchase";
-import { NETWORKS } from "@/constants/networks";
 import { formatKobo } from "@/utils/money";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
 import type { DataPlan, Network } from "@/types/api";
@@ -52,7 +51,7 @@ export default function DataScreen() {
   return (
     <Screen>
       <Text style={[styles.label, { color: colors.textMuted }]}>Network</Text>
-      <SelectChips label="Network" options={NETWORKS} value={network} onChange={onNetwork} />
+      <NetworkPicker label="Network" value={network} onChange={onNetwork} />
 
       <Text style={[styles.label, { color: colors.textMuted, marginTop: spacing.lg }]}>Plan</Text>
       {!network ? (

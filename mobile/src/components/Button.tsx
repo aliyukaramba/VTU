@@ -53,7 +53,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 52, borderRadius: radius.md, paddingHorizontal: 18, justifyContent: "center", alignItems: "center" },
+  base: { minHeight: 52, borderRadius: radius.pill, paddingHorizontal: 18, justifyContent: "center", alignItems: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   label: { fontSize: fontSize.subtitle, fontWeight: "600" },
 });
