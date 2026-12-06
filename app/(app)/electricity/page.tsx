@@ -123,8 +123,8 @@ export default function ElectricityPurchasePage() {
               resetVerification();
             }}
             className={clsx(
-              "tap-scale rounded-pill border px-4 py-2 text-[13px] font-medium",
-              meterType === t ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
+              "tap-scale rounded-pill px-4 py-2 text-[13px] font-semibold transition",
+              meterType === t ? "bg-accent text-white shadow-card" : "glass-card text-ink-muted"
             )}
           >
             {t === "PREPAID" ? "Prepaid" : "Postpaid"}

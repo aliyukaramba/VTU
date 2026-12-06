@@ -108,8 +108,8 @@ export default function CablePurchasePage() {
             key={p.code}
             onClick={() => setProvider(p.code)}
             className={clsx(
-              "tap-scale shrink-0 rounded-pill border px-4 py-2 text-[13px] font-medium",
-              provider === p.code ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
+              "tap-scale shrink-0 rounded-pill px-4 py-2 text-[13px] font-semibold transition",
+              provider === p.code ? "bg-accent text-white shadow-card" : "glass-card text-ink-muted"
             )}
           >
             {p.label}
