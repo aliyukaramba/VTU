@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Bell, Wallet, ShieldCheck, ChevronRight, Inbox } from "lucide-react-native";
+import { Bell, Plus, ShieldCheck, ChevronRight, Inbox } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
 import { Card } from "@/components/Card";
@@ -87,15 +87,22 @@ function SignedInHome() {
         <ErrorState error={me.error} onRetry={() => me.refetch()} title="Couldn't load your balance" />
       ) : (
         <GradientHeader>
-          <Text style={styles.balanceLabel}>Wallet balance</Text>
-          <Text style={styles.balance} accessibilityLabel={`Wallet balance ${wallet ? formatKobo(wallet.balanceKobo) : "unavailable"}`}>
-            {wallet ? formatKobo(wallet.balanceKobo) : "—"}
-          </Text>
+          <View style={styles.balanceRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.balanceLabel}>Available balance</Text>
+              <Text style={styles.balance} accessibilityLabel={`Wallet balance ${wallet ? formatKobo(wallet.balanceKobo) : "unavailable"}`}>
+                {wallet ? formatKobo(wallet.balanceKobo) : "—"}
+              </Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Fund wallet" onPress={() => router.push("/wallet")} style={styles.fundPill}>
+              <Plus size={16} color={colors.primary} />
+              <Text style={[styles.fundText, { color: colors.primary }]}>Fund Wallet</Text>
+            </Pressable>
+          </View>
           {wallet && wallet.reservedKobo > 0 ? (
             <Text style={styles.reserved}>{formatKobo(wallet.reservedKobo)} held for pending services</Text>
           ) : null}
           {wallet?.isFrozen ? <Text style={styles.reserved}>Your wallet is restricted. Contact support.</Text> : null}
-          <Button title="Fund wallet" icon={Wallet} variant="secondary" fullWidth={false} onPress={() => router.push("/wallet")} style={styles.fundBtn} />
         </GradientHeader>
       )}
 
@@ -184,6 +191,9 @@ const styles = StyleSheet.create({
   balance: { color: "#FFFFFF", fontSize: 32, fontWeight: "500", letterSpacing: -0.5, marginTop: spacing.xs, fontVariant: ["tabular-nums"] },
   reserved: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: spacing.xxs },
   fundBtn: { marginTop: spacing.md, alignSelf: "flex-start" },
+  balanceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  fundPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FFFFFF", paddingHorizontal: 14, height: 38, borderRadius: radius.pill },
+  fundText: { fontSize: 14, fontWeight: "700" },
   section: { fontSize: fontSize.title, fontWeight: "700", marginTop: spacing.xl, marginBottom: spacing.sm },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.xl, marginBottom: spacing.sm },
   link: { fontSize: fontSize.body, fontWeight: "700" },
