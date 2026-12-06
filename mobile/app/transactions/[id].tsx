@@ -1,8 +1,7 @@
-import { Share, StyleSheet, Text, View } from "react-native";
+import { Alert, Share, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Share2, Receipt } from "lucide-react-native";
+import { CheckCircle2, Receipt, Share2 } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
-import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -10,7 +9,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { useTransaction } from "@/query/hooks";
 import { formatKobo } from "@/utils/money";
 import { formatDateTime, serviceLabel } from "@/utils/format";
-import { useTheme, spacing, fontSize } from "@/theme";
+import { useTheme, spacing, fontSize, radius } from "@/theme";
 import type { TransactionDetail } from "@/types/api";
 
 export default function ReceiptScreen() {
@@ -31,6 +30,9 @@ export default function ReceiptScreen() {
       ].join("\n"),
     }).catch(() => {});
 
+  const report = (t: TransactionDetail) =>
+    Alert.alert("Report this transaction", `Contact VTU support and quote reference ${t.clientReference}.`);
+
   return (
     <Screen refreshing={txn.isRefetching} onRefresh={() => txn.refetch()}>
       {txn.isLoading ? (
@@ -39,25 +41,31 @@ export default function ReceiptScreen() {
         <ErrorState error={txn.error} onRetry={() => txn.refetch()} title="Couldn't load this receipt" />
       ) : txn.data ? (
         <>
-          <Card style={{ alignItems: "center", paddingVertical: spacing.xl, gap: spacing.sm }}>
-            <View style={[styles.iconWrap, { backgroundColor: colors.accentSoft }]}>
-              <Receipt size={26} color={colors.primary} />
+          <View style={styles.hero}>
+            <View style={[styles.badge, { backgroundColor: txn.data.status === "SUCCESS" ? colors.primary : colors.accentSoft }]}>
+              {txn.data.status === "SUCCESS" ? <CheckCircle2 size={40} color="#FFFFFF" /> : <Receipt size={36} color={colors.primary} />}
             </View>
-            <Text style={[styles.service, { color: colors.text }]}>{serviceLabel(txn.data.type, txn.data.service)}</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {txn.data.status === "SUCCESS" ? `${serviceLabel(txn.data.type, txn.data.service)} successful` : serviceLabel(txn.data.type, txn.data.service)}
+            </Text>
             <Text style={[styles.amount, { color: colors.text }]}>{formatKobo(txn.data.amountKobo)}</Text>
             <StatusBadge status={txn.data.status} />
             <Text style={[styles.statusNote, { color: colors.textMuted }]}>{statusNote(txn.data)}</Text>
-          </Card>
+          </View>
 
-          <Card style={{ marginTop: spacing.md, gap: spacing.sm }}>
+          <View style={[styles.details, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.detailsTitle, { color: colors.text }]}>Transaction details</Text>
             <Detail label="Reference" value={txn.data.clientReference} colors={colors} />
             {txn.data.providerReference ? <Detail label="Provider reference" value={txn.data.providerReference} colors={colors} /> : null}
             <Detail label="Date" value={formatDateTime(txn.data.createdAt)} colors={colors} />
             <Detail label="Completed" value={formatDateTime(txn.data.completedAt)} colors={colors} />
-            <Detail label="Currency" value={txn.data.currency} colors={colors} />
-          </Card>
+            <Detail label="Currency" value={txn.data.currency} colors={colors} last />
+          </View>
 
-          <Button title="Share receipt" icon={Share2} variant="secondary" onPress={() => shareReceipt(txn.data!)} style={{ marginTop: spacing.lg }} />
+          <View style={styles.actions}>
+            <Button title="Report" variant="secondary" onPress={() => report(txn.data!)} style={{ flex: 1 }} />
+            <Button title="Share receipt" icon={Share2} onPress={() => shareReceipt(txn.data!)} style={{ flex: 1 }} />
+          </View>
           <Text style={[styles.help, { color: colors.textMuted }]}>
             If something doesn't look right, contact VTU support and quote the reference above.
           </Text>
@@ -85,9 +93,9 @@ function statusNote(t: TransactionDetail): string {
   }
 }
 
-function Detail({ label, value, colors }: { label: string; value: string; colors: { text: string; textMuted: string } }) {
+function Detail({ label, value, colors, last }: { label: string; value: string; colors: { text: string; textMuted: string; border: string }; last?: boolean }) {
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
+    <View style={[styles.detailRow, !last && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
       <Text style={{ color: colors.textMuted, fontSize: fontSize.body }}>{label}</Text>
       <Text selectable style={{ color: colors.text, fontSize: fontSize.body, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>{value}</Text>
     </View>
@@ -95,9 +103,14 @@ function Detail({ label, value, colors }: { label: string; value: string; colors
 }
 
 const styles = StyleSheet.create({
-  iconWrap: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
-  service: { fontSize: fontSize.subtitle, fontWeight: "700" },
-  amount: { fontSize: fontSize.display, fontWeight: "800" },
+  hero: { alignItems: "center", paddingVertical: spacing.xl, gap: spacing.sm },
+  badge: { width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
+  title: { fontSize: fontSize.title, fontWeight: "700", textAlign: "center" },
+  amount: { fontSize: 30, fontWeight: "600", letterSpacing: -0.5 },
   statusNote: { fontSize: fontSize.body, textAlign: "center", lineHeight: 21, paddingHorizontal: spacing.md },
+  details: { borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.md },
+  detailsTitle: { fontSize: fontSize.subtitle, fontWeight: "700", marginBottom: spacing.xs },
+  detailRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm },
+  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
   help: { fontSize: fontSize.caption, textAlign: "center", marginTop: spacing.md, lineHeight: 18 },
 });
