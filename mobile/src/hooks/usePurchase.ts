@@ -1,9 +1,9 @@
-import { createElement, useCallback, useState } from "react";
-import { Alert } from "react-native";
+import { createElement, Fragment, useCallback, useState } from "react";
 import { useRouter } from "expo-router";
 import { toApiError } from "@/api/errors";
 import { useToast } from "@/components/Toast";
 import { PinModal } from "@/components/PinModal";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { useInvalidateAfterMoney, useMe } from "@/query/hooks";
 import { purchaseOutcome } from "@/utils/purchase";
 import { useSubmitGuard } from "./useSubmitGuard";
@@ -30,6 +30,7 @@ export function usePurchase() {
   const { submitting, run } = useSubmitGuard();
   const [pending, setPending] = useState<Perform | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ summary: string; perform: Perform } | null>(null);
 
   const execute = useCallback(
     (perform: Perform, transactionPin?: string) =>
@@ -67,26 +68,28 @@ export function usePurchase() {
   );
 
   const submit = useCallback(
-    (summary: string, perform: Perform) => {
-      Alert.alert("Confirm purchase", summary, [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Pay now",
-          onPress: () => {
-            if (hasPin) {
-              setPinError(null);
-              setPending(() => perform);
-            } else {
-              execute(perform);
-            }
-          },
-        },
-      ]);
-    },
-    [execute, hasPin]
+    (summary: string, perform: Perform) => setConfirming({ summary, perform }),
+    []
   );
 
-  const pinModal = createElement(PinModal, {
+  const confirmEl = createElement(ConfirmModal, {
+    visible: confirming !== null,
+    summary: confirming?.summary ?? "",
+    onCancel: () => setConfirming(null),
+    onConfirm: () => {
+      const req = confirming;
+      setConfirming(null);
+      if (!req) return;
+      if (hasPin) {
+        setPinError(null);
+        setPending(() => req.perform);
+      } else {
+        execute(req.perform);
+      }
+    },
+  });
+
+  const pinEl = createElement(PinModal, {
     visible: pending !== null,
     busy: submitting,
     error: pinError,
@@ -98,6 +101,8 @@ export function usePurchase() {
       if (pending) execute(pending, pin);
     },
   });
+
+  const pinModal = createElement(Fragment, null, confirmEl, pinEl);
 
   return { submitting, submit, pinModal };
 }
