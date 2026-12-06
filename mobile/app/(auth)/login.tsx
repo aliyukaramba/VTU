@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LogIn, ShieldCheck } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
+import { ScLogo } from "@/components/ScLogo";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { authApi } from "@/api/auth.api";
@@ -57,6 +58,7 @@ export default function LoginScreen() {
   return (
     <Screen topInset>
       <View style={styles.header}>
+        <ScLogo width={72} />
         <Text style={[styles.brand, { color: colors.primary }]}>SC Data</Text>
       </View>
 
@@ -94,7 +96,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   header: { alignItems: "center", paddingTop: spacing.xxl, paddingBottom: spacing.lg },
-  brand: { fontSize: 32, fontWeight: "800", letterSpacing: 2 },
+  brand: { fontSize: 32, fontWeight: "800", letterSpacing: 2, marginTop: spacing.sm },
   titleBlock: { marginBottom: spacing.xl },
   title: { fontSize: fontSize.display, fontWeight: "800" },
   subtitle: { fontSize: fontSize.body, lineHeight: 22, marginTop: spacing.xxs },
