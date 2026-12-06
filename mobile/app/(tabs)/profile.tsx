@@ -37,7 +37,7 @@ export default function ProfileScreen() {
   const profile = me.data?.profile;
 
   return (
-    <Screen refreshing={me.isRefetching} onRefresh={() => me.refetch()}>
+    <Screen refreshing={me.isRefetching} onRefresh={() => me.refetch()} topInset>
       <Text style={[styles.title, { color: colors.text }]}>Profile</Text>
 
       {me.isLoading ? (

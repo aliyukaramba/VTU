@@ -9,7 +9,7 @@ export default function ServicesScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   return (
-    <Screen>
+    <Screen topInset>
       <Text style={[styles.title, { color: colors.text }]}>Services</Text>
       <Text style={[styles.sub, { color: colors.textMuted }]}>Pay for everyday services from your wallet. Prices come from our live price list.</Text>
       <View style={styles.grid}>
