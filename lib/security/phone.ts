@@ -24,7 +24,7 @@ export function normalizeNigerianPhone(raw: string): string | null {
   return parsed.number; // E.164, e.g. "+2348012345678"
 }
 
-/** Amigo (and most Nigerian VTU providers) expect local format without the leading "+234". */
+/** SmartTeck (and most Nigerian VTU providers) expect local format without the leading "+234". */
 export function toLocalFormat(e164: string): string {
   if (!e164.startsWith("+234")) {
     throw new Error(`Expected E.164 Nigerian number, got: ${e164}`);

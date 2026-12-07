@@ -67,7 +67,7 @@ export const serviceProducts = pgTable(
     providerId: text("provider_id")
       .notNull()
       .references(() => providers.id, { onDelete: "restrict" }),
-    providerPlanId: text("provider_plan_id").notNull(), // e.g. Amigo's numeric plan id, as string
+    providerPlanId: text("provider_plan_id").notNull(), // e.g. SmartTeck's numeric plan id, as string
     serviceType: serviceTypeEnum("service_type").notNull(),
     network: networkEnum("network"), // null for electricity/cable
     name: text("name").notNull(),

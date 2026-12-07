@@ -1,6 +1,6 @@
 # VTpass integration (airtime, electricity, cable)
 
-Data stays on Amigo. Airtime, electricity and cable now go through VTpass (`lib/providers/vtpass/`).
+Data stays on SmartTeck. Airtime, electricity and cable now go through VTpass (`lib/providers/vtpass/`).
 
 ## Setup (do these in order)
 1. Create a sandbox account at https://sandbox.vtpass.com, open **Profile → API Keys**, set *API AUTHENTICATION TYPE*

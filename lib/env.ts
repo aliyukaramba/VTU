@@ -17,14 +17,10 @@ const envSchema = z.object({
   PIN_HASH_PEPPER: z.string().min(16),
   ENCRYPTION_KEY: z.string().min(1), // base64-encoded 32-byte key; see lib/security/encryption.ts
 
-  AMIGO_API_BASE_URL: z.string().url().default("https://amigo.ng/api"),
-  AMIGO_API_KEY: z.string().min(1),
-  AMIGO_ENVIRONMENT: z.enum(["test", "live"]).default("test"),
-  AMIGO_IP_WHITELIST_ENABLED: z
-    .string()
-    .default("false")
-    .transform((v) => v === "true"),
-  AMIGO_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
+  SMARTTECK_API_BASE_URL: z.string().url().default("https://app.lalita.ng"),
+  SMARTTECK_API_TOKEN: z.string().min(1),
+  SMARTTECK_WEBHOOK_SECRET: z.string().min(1),
+  SMARTTECK_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
 
   // VTpass: airtime, electricity and cable. Optional so the app still boots for data-only setups;
   // VtpassClient throws a clear error the first time an unconfigured service is used.
@@ -94,7 +90,8 @@ const BUILD_PLACEHOLDERS: Record<string, string> = {
   JWT_SIGNING_SECRET: "build-placeholder-secret-at-least-32-chars",
   PIN_HASH_PEPPER: "build-placeholder-pepper",
   ENCRYPTION_KEY: "build-placeholder-key",
-  AMIGO_API_KEY: "build-placeholder-key",
+  SMARTTECK_API_TOKEN: "build-placeholder-key",
+  SMARTTECK_WEBHOOK_SECRET: "build-placeholder-webhook-secret",
 };
 
 const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";

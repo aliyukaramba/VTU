@@ -1,4 +1,4 @@
-import { AmigoProvider } from "./amigo/provider";
+import { SmartteckProvider } from "./smartteck/provider";
 import { VtpassProvider } from "./vtpass/provider";
 import type { VTUProvider } from "./types";
 
@@ -7,14 +7,14 @@ export type ServiceType = "DATA" | "AIRTIME" | "ELECTRICITY" | "CABLE";
 /**
  * The ONLY place that maps a provider name to a VTUProvider instance.
  *
- *   DATA                          -> Amigo   (Amigo sells data only)
- *   AIRTIME / ELECTRICITY / CABLE -> VTpass  (sandbox or live, see VTPASS_ENVIRONMENT)
+ *   DATA                          -> SmartTeck (data only)
+ *   AIRTIME / ELECTRICITY / CABLE -> VTpass    (sandbox or live, see VTPASS_ENVIRONMENT)
  *
  * To add another provider later, implement VTUProvider, register it
  * here, and route the relevant service to it in resolveProviderName().
  */
 const PROVIDER_REGISTRY: Record<string, () => VTUProvider> = {
-  amigo: () => new AmigoProvider(),
+  smartteck: () => new SmartteckProvider(),
   vtpass: () => new VtpassProvider(),
 };
 
@@ -26,7 +26,7 @@ export function registeredProviderNames(): string[] {
 let cache: Partial<Record<ServiceType, VTUProvider>> = {};
 
 function resolveProviderName(service: ServiceType): string {
-  return service === "DATA" ? "amigo" : "vtpass";
+  return service === "DATA" ? "smartteck" : "vtpass";
 }
 
 export function getProviderForService(service: ServiceType): VTUProvider {

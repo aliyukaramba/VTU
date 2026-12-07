@@ -18,7 +18,7 @@ export interface PurchaseDataInput {
   walletId: string;
   businessId?: string;
   serviceProductId: string;
-  providerPlanId: string; // e.g. Amigo's plan id, from the service_products row
+  providerPlanId: string; // e.g. SmartTeck's plan id, from the service_products row
   network: "MTN" | "GLO" | "AIRTEL" | "9MOBILE";
   rawPhoneNumber: string;
   priceTier: PriceTier;

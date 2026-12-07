@@ -41,7 +41,8 @@ jobs:
           JWT_SIGNING_SECRET: ci-secret-at-least-32-characters-long
           PIN_HASH_PEPPER: ci-pepper-value
           ENCRYPTION_KEY: dGVzdC1rZXktMzItYnl0ZXMtbG9uZy1mb3ItdGVzdHM=
-          AMIGO_API_KEY: ci-amigo-key
+          SMARTTECK_API_TOKEN: ci-smartteck-token
+          SMARTTECK_WEBHOOK_SECRET: ci-smartteck-webhook-secret
 
       - name: Build
         run: npm run build
@@ -52,7 +53,8 @@ jobs:
           JWT_SIGNING_SECRET: ci-secret-at-least-32-characters-long
           PIN_HASH_PEPPER: ci-pepper-value
           ENCRYPTION_KEY: dGVzdC1rZXktMzItYnl0ZXMtbG9uZy1mb3ItdGVzdHM=
-          AMIGO_API_KEY: ci-amigo-key
+          SMARTTECK_API_TOKEN: ci-smartteck-token
+          SMARTTECK_WEBHOOK_SECRET: ci-smartteck-webhook-secret
 
 # NOTE: this workflow has never actually been run (no network access in
 # the environment this was built in — see README). The step names and

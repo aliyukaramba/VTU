@@ -4,7 +4,7 @@ import { ulid } from "ulid";
  * OUR reference sent to providers as `reference` / `client_reference`.
  * Prefixed by type so it's recognizable in provider dashboards and logs
  * at a glance. ULIDs are sortable, which also makes "find this
- * transaction's provider call in Amigo's support portal by rough
+ * transaction's provider call in SmartTeck's support portal by rough
  * timestamp" easier than a random UUID would.
  */
 export function generateClientReference(prefix: string): string {

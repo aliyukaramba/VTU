@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./amigo/provider", () => ({ AmigoProvider: class { readonly name = "AMIGO"; } }));
+vi.mock("./smartteck/provider", () => ({ SmartteckProvider: class { readonly name = "SMARTTECK"; } }));
 vi.mock("./vtpass/provider", () => ({ VtpassProvider: class { readonly name = "VTPASS"; } }));
 
 import { getProviderForService, registeredProviderNames, type ServiceType } from "./router";
 
 describe("provider router", () => {
-  it("knows Amigo (data) and VTpass (airtime, electricity, cable)", () => {
-    expect(registeredProviderNames().sort()).toEqual(["AMIGO", "VTPASS"]);
+  it("knows SmartTeck (data) and VTpass (airtime, electricity, cable)", () => {
+    expect(registeredProviderNames().sort()).toEqual(["SMARTTECK", "VTPASS"]);
   });
 
-  it("routes data to Amigo", () => {
-    expect(getProviderForService("DATA").name).toBe("AMIGO");
+  it("routes data to SmartTeck", () => {
+    expect(getProviderForService("DATA").name).toBe("SMARTTECK");
   });
 
   it("routes airtime, electricity and cable to VTpass", () => {

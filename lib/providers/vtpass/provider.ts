@@ -33,7 +33,7 @@ import {
 } from "./mapping";
 
 /**
- * VTpass adapter for AIRTIME, ELECTRICITY and CABLE (data stays on Amigo).
+ * VTpass adapter for AIRTIME, ELECTRICITY and CABLE (data stays on SmartTeck).
  *
  * Money rule: VTpass speaks naira, the rest of the app speaks kobo — every conversion happens in
  * this file. Reference rule: VTpass's request_id is derived from OUR clientReference
@@ -50,11 +50,11 @@ export class VtpassProvider implements VTUProvider {
   // ── Not served by VTpass in this deployment ───────────────────────────────
 
   async getDataPlans(_network?: NetworkCode): Promise<DataPlan[]> {
-    return []; // DATA is routed to Amigo
+    return []; // DATA is routed to SmartTeck
   }
 
   async purchaseData(_params: PurchaseDataParams): Promise<ProviderTransactionResult> {
-    throw new ProviderValidationError("VTPASS", "Data purchases are routed through AmigoProvider, not VTpass, in this deployment.");
+    throw new ProviderValidationError("VTPASS", "Data purchases are routed through SmartteckProvider, not VTpass, in this deployment.");
   }
 
   // ── Purchases ─────────────────────────────────────────────────────────────
@@ -112,7 +112,7 @@ export class VtpassProvider implements VTUProvider {
 
   // ── Status / account ──────────────────────────────────────────────────────
 
-  /** `reference` is OUR clientReference (what reconciliation passes to non-Amigo providers). */
+  /** `reference` is OUR clientReference (what reconciliation passes to non-SmartTeck providers). */
   async checkTransaction(reference: string): Promise<ProviderTransactionStatus> {
     const res = await this.client.requery(requestIdFor(reference));
     const { state, message } = classifyRequery(res);

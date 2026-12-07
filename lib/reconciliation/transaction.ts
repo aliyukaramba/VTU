@@ -2,7 +2,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { riskEvents, transactionEvents, transactions, wallets } from "@/lib/db/schema";
 import { getProviderForService, type ServiceType } from "@/lib/providers/router";
-import { AmigoProvider } from "@/lib/providers/amigo/provider";
 import { ProviderHttpError } from "@/lib/providers/errors";
 import type { ProviderTransactionStatus } from "@/lib/providers/types";
 import { creditWalletRefund } from "@/lib/wallet/service";
@@ -31,12 +30,7 @@ export type ReconcileOutcome =
 export type ReconcileActor = "SYSTEM" | `ADMIN:${string}`;
 
 async function askProvider(type: ServiceType, clientReference: string): Promise<ProviderTransactionStatus> {
-  const provider = getProviderForService(type);
-  // checkTransactionByClientReference is Amigo-specific; the generic
-  // interface takes one ambiguous `reference`.
-  return provider instanceof AmigoProvider
-    ? provider.checkTransactionByClientReference(clientReference)
-    : provider.checkTransaction(clientReference);
+  return getProviderForService(type).checkTransaction(clientReference);
 }
 
 async function walletToRefund(txn: { id: string; userId: string; businessId: string | null }): Promise<string | null> {

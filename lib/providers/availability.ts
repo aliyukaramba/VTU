@@ -28,7 +28,7 @@ export async function isProviderEnabledForService(service: ServiceType): Promise
   if (cached !== undefined) return cached;
 
   try {
-    const row = await db.query.providers.findFirst({ where: eq(providers.name, name as "AMIGO") });
+    const row = await db.query.providers.findFirst({ where: eq(providers.name, name as "SMARTTECK") });
     const enabled = row ? row.isEnabled : true;
     cache.set(name, enabled);
     return enabled;

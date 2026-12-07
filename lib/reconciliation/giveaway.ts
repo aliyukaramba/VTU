@@ -2,7 +2,6 @@ import { and, eq, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { giveawayRecipients, giveaways } from "@/lib/db/schema";
 import { getProviderForService } from "@/lib/providers/router";
-import { AmigoProvider } from "@/lib/providers/amigo/provider";
 import { resolveProviderRowId } from "@/lib/providers/registry-lookup";
 import {
   maybeFinalizeGiveaway,
@@ -65,10 +64,7 @@ async function reconcileOneRecipient(
 ): Promise<"RESOLVED_SUCCESS" | "RESOLVED_FAILED" | "STILL_PENDING"> {
   const provider = getProviderForService(giveaway.type === "DATA" ? "DATA" : "AIRTIME");
 
-  const status =
-    provider instanceof AmigoProvider
-      ? await provider.checkTransactionByClientReference(recipient.clientReference)
-      : await provider.checkTransaction(recipient.clientReference);
+  const status = await provider.checkTransaction(recipient.clientReference);
 
   const providerRowId = await resolveProviderRowId(provider.name);
 

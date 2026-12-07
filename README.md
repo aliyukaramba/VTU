@@ -1,7 +1,7 @@
 # VTU Platform
 
 A Nigerian VTU / digital services platform: wallet-based purchases of mobile
-data (via Amigo), with the architecture in place to add airtime,
+data (via SmartTeck), with the architecture in place to add airtime,
 electricity, cable, a Giveaway bulk-send feature, and a B2B API.
 
 This README is deliberately honest about what's real vs. scaffolded —
@@ -58,7 +58,7 @@ lib/auth/               NextAuth config, password + transaction-PIN hashing, RBA
 lib/wallet/             Public wallet API (credit/debit/reserve/adjust/transfer)
 lib/ledger/             The ONE place allowed to mutate wallets.balanceKobo
 lib/pricing/            Resolves customer-facing price from provider cost + margin
-lib/providers/          VTUProvider interface + adapter (amigo only) + router
+lib/providers/          VTUProvider interface + adapters (smartteck for data, vtpass) + router
 lib/transactions/       Orchestration: debit → call provider → resolve outcome
 lib/reconciliation/     Requeries providers for PENDING_RECONCILIATION transactions
 lib/security/           Phone normalization, encryption-at-rest, audit logging
@@ -78,8 +78,8 @@ a customer's balance — never a provider, never a frontend calculation.**
 | 3 | Auth / RBAC | Mostly done — see "Known gaps" below |
 | 4 | Wallet + immutable ledger | Done, with tests on the pure money math |
 | 5 | Payment integration | Removed. Paystack and Flutterwave are no longer in the codebase; wallet funding is disabled until a gateway is connected |
-| 6 | Provider abstraction | Done — `VTUProvider` interface + router (Amigo is the only provider) |
-| 7 | Amigo Data API integration | Done, **with a field-name caveat — see below** |
+| 6 | Provider abstraction | Done — `VTUProvider` interface + router (SmartTeck for data, VTpass for the rest) |
+| 7 | SmartTeck Data API integration | Done (`lib/providers/smartteck`), settled by webhook |
 | 8 | Data purchase | Done, end-to-end (debit → provider call → success/fail/reconcile) |
 | 9 | Giveaway | Done — preview, atomic fund reservation, batched concurrency-limited processing, per-recipient reconciliation |
 | 10–12 | Airtime / Electricity / Cable | **Disabled.** The generic purchase engine is still in the code, but Amigo is data-only and there is no provider behind these services (see "Provider scope") |
@@ -100,15 +100,17 @@ A real gap from the last round: if a serverless invocation dies *between* debiti
 
 Closed in Phase 5 of the admin work: if the provider has no record of the reference (or stays inconclusive), the reconciler counts each attempt and after 5 raises one `STUCK_TRANSACTION` risk event for an admin. From the transaction page an admin can requery the provider, refund, or mark it delivered after checking the provider's own records. Refunds are also now blocked when the transaction was already refunded by any path, and go back to the wallet that was actually debited.
 
-### Provider scope — Amigo only
+### Provider scope — SmartTeck (data) and VTpass (airtime, electricity, cable)
 
-Amigo is the only provider and sells **data only**. The ClubKonnect and mock
-provider code has been deleted (`lib/providers` now holds Amigo alone), and the
-airtime, electricity and cable pages/API routes are disabled (pages redirect to
-`/dashboard`; APIs return 503). To add a provider back, implement `VTUProvider`,
-register it in `lib/providers/router.ts`, and restore those routes.
+SmartTeck sells **data only** and is called through `lib/providers/smartteck`. VTpass
+handles airtime, electricity and cable. The routing lives in `lib/providers/router.ts`.
+The ClubKonnect and Amigo code has been deleted.
 
-- `npm run db:seed` registers only `AMIGO`, and removes any older provider rows
+SmartTeck has no status lookup for data purchases, so a pending purchase waits for
+SmartTeck's webhook. Register `https://<your-domain>/api/webhooks/smartteck` in the
+SmartTeck dashboard (Developer Settings → Webhooks) and set `SMARTTECK_WEBHOOK_SECRET`.
+
+- `npm run db:seed` registers only `SMARTTECK` and `VTPASS`, and removes any older provider rows
   that nothing refers to. A provider that has transactions or plans against it is
   kept, so history never points at a missing row; the admin Providers page hides
   any row without an adapter in code.

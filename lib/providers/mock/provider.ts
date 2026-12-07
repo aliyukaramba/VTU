@@ -27,13 +27,13 @@ const MOCK_PLANS: DataPlan[] = [
  * Deterministic, in-memory provider used in dev and integration tests
  * (spec §67, §59): no network calls, no real money. Behavior is driven
  * by the phone number's last digit so tests can exercise every outcome
- * on demand instead of relying on Amigo's real sandbox being up:
+ * on demand instead of relying on SmartTeck's real sandbox being up:
  *   ...0 -> SUCCESS
  *   ...1 -> FAILED
  *   ...2 -> simulated timeout (throws, mimicking ProviderTimeoutError)
  *   anything else -> SUCCESS
  * Seeded as `providers.name = 'MOCK'`, `isEnabled = NODE_ENV !== 'production'`
- * — lib/providers/router.ts refuses to route to it when AMIGO_ENVIRONMENT
+ * — lib/providers/router.ts refuses to route to it when SMARTTECK_ENVIRONMENT
  * is "live", as a second layer of protection against it ever firing for
  * real money.
  */

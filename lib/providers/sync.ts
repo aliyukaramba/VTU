@@ -46,7 +46,7 @@ interface CatalogueRow {
  *  - If a provider cost rises above the current consumer price, the
  *    plan is PAUSED rather than sold at a guaranteed loss.
  *  - Plans with a non-positive cost are skipped as invalid: it usually
- *    means the price field wasn't parsed (see the Amigo client's
+ *    means the price field wasn't parsed (see the SmartTeck client's
  *    unverified-response-shape caveat), and a ₦0 cost would defeat the
  *    below-cost check above.
  */
