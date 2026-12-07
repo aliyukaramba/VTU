@@ -9,6 +9,7 @@ import { GradientHeader } from "@/components/GradientHeader";
 import { SkeletonCard } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { useReferrals } from "@/query/hooks";
+import { env } from "@/config/env";
 import { useTheme, spacing, radius, fontSize } from "@/theme";
 
 export default function ReferralsScreen() {
@@ -43,8 +44,12 @@ export default function ReferralsScreen() {
       // Clipboard unavailable: the code stays selectable on screen.
     }
   };
+  const signupLink = `${env.baseUrl}/signup?ref=${d.code}`;
   const share = () =>
-    Share.share({ message: `Use my referral code ${d.code} when you sign up for VTU.` }).catch(() => {});
+    Share.share({
+      message: `Join VTU with my referral code ${d.code} and get started here: ${signupLink}`,
+      url: signupLink,
+    }).catch(() => {});
 
   return (
     <Screen>
