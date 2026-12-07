@@ -1,378 +1,286 @@
 # VTU Platform
 
-A Nigerian VTU / digital services platform: wallet-based purchases of mobile
-data (via SmartTeck), with the architecture in place to add airtime,
-electricity, cable, a Giveaway bulk-send feature, and a B2B API.
+A Nigerian VTU platform: wallet-based purchases of mobile data, airtime, electricity and
+cable TV, a Giveaway tool for sending data to many numbers at once, referrals with SC
+credit, and a B2B API. It has a Next.js web app, an Expo mobile app (`mobile/`), and one
+backend and database that both use.
 
-This README is deliberately honest about what's real vs. scaffolded —
-read "Phase status" before assuming anything works end-to-end.
+| Service | Provider | Notes |
+|---|---|---|
+| Mobile data | SmartTeck | Webhook settles pending purchases |
+| Airtime, electricity, cable TV | VTpass | Sandbox or live, set by `VTPASS_ENVIRONMENT` |
+| Giveaway (bulk data) | SmartTeck | Data only, like the web |
+| Wallet funding | Topify | `lib/payments/topify` |
+
+Read "Known gaps" before you rely on anything. The provider integrations, the test suite and
+CI have not been run against live services, and the notes say which parts are unverified.
 
 ## Stack
 
-Next.js 14 (App Router) · TypeScript (strict) · PostgreSQL (Neon) ·
-Drizzle ORM · Zod · NextAuth · argon2 · Tailwind CSS
+Next.js 14 (App Router) · TypeScript (strict) · PostgreSQL (Neon) · Drizzle ORM · Zod ·
+NextAuth · argon2 · Tailwind CSS · Expo (React Native) for the mobile app.
+
+## Architecture
+
+```
+app/                    Web pages (app/(app), app/(auth), app/(marketing), app/admin)
+app/api/…               Route handlers. Thin: validate input, call lib/*, map errors
+mobile/                 Expo app (see mobile/README.md)
+lib/db/schema/*.ts      Drizzle schema, one file per area. Migrations in drizzle/
+lib/auth/               NextAuth, password and transaction-PIN hashing, RBAC, 2FA
+lib/wallet/             Wallet API (credit, debit, reserve, refund)
+lib/ledger/             The only code allowed to change wallets.balanceKobo
+lib/pricing/            Customer price from provider cost and margin
+lib/providers/          VTUProvider interface, adapters, router
+  smartteck/            SmartTeck client, data adapter, webhook handling
+  vtpass/               VTpass adapter (airtime, electricity, cable)
+lib/transactions/       Purchase flow: debit, call provider, settle
+lib/giveaway/           Giveaway preview, create, batched processing
+lib/reconciliation/     Settles purchases left pending by a provider
+lib/payments/           Wallet funding (Topify)
+lib/webhooks/           Outbound webhooks to business API clients
+lib/security/           Phone normalisation, encryption at rest, audit log
+lib/rate-limit/         Rate limiter (Redis if REDIS_URL is set, otherwise in memory)
+```
+
+The rule the system is built on: the `wallet_ledger` table is the source of truth for a
+balance. Providers and the frontend never calculate one.
 
 ## Getting started
 
 ```bash
 npm install
-cp .env.example .env.local    # fill in every value — lib/env.ts refuses to boot otherwise
-npm run db:generate           # generate SQL from lib/db/schema/*.ts — READ the output
-npm run db:migrate
-npm run db:seed               # roles, permissions, provider rows
+cp .env.example .env.local    # fill in the values; lib/env.ts refuses to boot without the required ones
+npm run db:migrate            # apply the migrations in drizzle/, and read them first
+npm run db:seed               # roles, permissions and the provider rows (SMARTTECK, VTPASS)
 npm run dev
 ```
 
-**First-run order matters — the system has bootstrap dependencies:**
+First-run order matters:
 
-1. Sign up through the app, then make yourself an admin (there is
-   deliberately no HTTP route that can do this):
-   `npm run db:make-admin -- you@example.com`
-2. Open **Admin → Pricing** and press **Sync plans**. This pulls the
-   provider's live catalogue. New plans arrive **unpriced** and cannot be
-   sold until you set a price — the sync never guesses a margin.
+1. Sign up through the app, then make yourself an admin. There is deliberately no HTTP
+   route that does this: `npm run db:make-admin -- you@example.com`.
+2. Open **Admin → Pricing** and press **Sync plans**. Plans from the providers arrive
+   unpriced and cannot be sold until you set a price. The sync never guesses a margin.
 3. Set a price on each plan you want to sell.
-4. Set `CRON_SECRET` in Vercel, then add `APP_URL` and `CRON_SECRET` as GitHub
-   repo secrets so `.github/workflows/cron.yml` can run the scheduled jobs (plan
-   sync, reconciliation, health checks, webhook retries).
+4. Set `CRON_SECRET` in Vercel, then add `APP_URL` and `CRON_SECRET` as GitHub repository
+   secrets so the scheduled jobs run (see "Scheduled jobs").
+5. Register the SmartTeck webhook (see "SmartTeck webhook").
 
-Run tests (pure-logic unit tests only at this stage — no DB/network required;
-`.env.test` supplies dummy values so `lib/env.ts`'s validation doesn't block
-module imports during tests):
+## Environment variables
 
-```bash
-npm run test
-```
+`.env.example` lists every variable with a comment. These are the ones that matter most:
 
-**I could not actually run `npm install` or `npm run test` in the environment
-this was built in (no network access) — the test suite has never executed.**
-Run it yourself before trusting it; if something doesn't compile, it's real
-feedback I never got a chance to see.
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Postgres connection string |
+| `NEXT_PUBLIC_APP_URL`, `APP_URL`, `APP_NAME` | Public URL, and the name used in emails and authenticator apps |
+| `NEXTAUTH_SECRET`, `JWT_SIGNING_SECRET`, `PIN_HASH_PEPPER`, `ENCRYPTION_KEY` | Secrets. Set each to a unique random value |
+| `CRON_SECRET` | Bearer token for the scheduled job routes |
+| `SMARTTECK_API_BASE_URL` | SmartTeck host. Defaults to `https://app.lalita.ng` |
+| `SMARTTECK_API_TOKEN` | SmartTeck API token (dashboard → Developer Settings → API Access → Generate API Token; shown once) |
+| `SMARTTECK_WEBHOOK_SECRET` | Secret for verifying SmartTeck webhooks (dashboard → Developer Settings → Webhooks) |
+| `SMARTTECK_REQUEST_TIMEOUT_MS` | Request timeout. Defaults to 15000 |
+| `VTPASS_ENVIRONMENT` | `sandbox` or `live` |
+| `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY` | VTpass credentials. Live needs your server IP whitelisted by VTpass |
+| `TOPIFY_PUBLIC_KEY`, `TOPIFY_SECRET_KEY`, `TOPIFY_WEBHOOK_SECRET` | Wallet funding |
+| `REDIS_URL` | Optional. Shared rate limits across instances |
+| `WEBHOOK_SIGNING_SECRET` | Signs outbound webhooks to business API clients |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email codes and password reset |
+| `SMS_PROVIDER_API_KEY`, `SMS_SENDER_ID`, `SMS_BASE_URL`, `SMS_CHANNEL` | SMS codes (see "Setting up Termii") |
+| `REQUIRE_ADMIN_2FA` | `true` makes staff set up two-factor sign-in before using the admin |
+| `MAX_CONCURRENT_PROVIDER_REQUESTS` | Concurrency cap for Giveaway batches |
 
-## Architecture
+## Products and providers
 
-```
-app/api/…              Route Handlers (thin — validate input, call lib/*, map errors)
-lib/db/schema/*.ts      Drizzle schema, one file per domain area
-lib/auth/               NextAuth config, password + transaction-PIN hashing, RBAC
-lib/wallet/             Public wallet API (credit/debit/reserve/adjust/transfer)
-lib/ledger/             The ONE place allowed to mutate wallets.balanceKobo
-lib/pricing/            Resolves customer-facing price from provider cost + margin
-lib/providers/          VTUProvider interface + adapters (smartteck for data, vtpass) + router
-lib/transactions/       Orchestration: debit → call provider → resolve outcome
-lib/reconciliation/     Requeries providers for PENDING_RECONCILIATION transactions
-lib/security/           Phone normalization, encryption-at-rest, audit logging
-lib/rate-limit/         Redis-backed rate limiter (falls back to in-memory in dev)
-```
+### Mobile data: SmartTeck
 
-The financial invariant the whole system is built around (spec's own
-words): **the immutable `wallet_ledger` table is the source of truth for
-a customer's balance — never a provider, never a frontend calculation.**
+`lib/providers/smartteck` calls SmartTeck's data endpoints (docs.smartteck.ng/docs/v1):
 
-## Phase status
+- **Plans:** `GET /api/data_plans`. Plans are synced into `service_products`. A plan whose
+  provider changes is paused, not sold.
+- **Purchase:** `POST /api/data/{reference}`. Our transaction reference is sent as the
+  path reference, so a retry can't buy twice. Network codes: 1 MTN, 2 Glo, 3 9mobile, 4 Airtel.
+- **Outcomes:** `successful` is a success. `failed` is a failure, and the wallet is refunded.
+  A 422 with no purchase record (validation, insufficient balance, limits) is also a failure
+  and is refunded. A timeout or a 5xx leaves the purchase pending, and reconciliation handles it.
+- **Pending purchases:** SmartTeck has no status lookup. Pending purchases settle when
+  SmartTeck's webhook arrives. Reconciliation keeps the purchase pending and, after five
+  attempts, raises a risk event for an admin.
+- **Rate limit:** SmartTeck allows 30 requests a minute.
 
-| Phase | What | Status |
-|---|---|---|
-| 1 | Project architecture | Done |
-| 2 | Database schema | Done — all ~30 tables from the spec exist in `lib/db/schema/` |
-| 3 | Auth / RBAC | Mostly done — see "Known gaps" below |
-| 4 | Wallet + immutable ledger | Done, with tests on the pure money math |
-| 5 | Payment integration | Removed. Paystack and Flutterwave are no longer in the codebase; wallet funding is disabled until a gateway is connected |
-| 6 | Provider abstraction | Done — `VTUProvider` interface + router (SmartTeck for data, VTpass for the rest) |
-| 7 | SmartTeck Data API integration | Done (`lib/providers/smartteck`), settled by webhook |
-| 8 | Data purchase | Done, end-to-end (debit → provider call → success/fail/reconcile) |
-| 9 | Giveaway | Done — preview, atomic fund reservation, batched concurrency-limited processing, per-recipient reconciliation |
-| 10–12 | Airtime / Electricity / Cable | **Disabled.** The generic purchase engine is still in the code, but Amigo is data-only and there is no provider behind these services (see "Provider scope") |
-| 13–14 | Business API + API keys/webhooks | Done — API-key auth, per-endpoint permissions, Idempotency-Key handling (incl. the concurrent-race case), HMAC-signed webhook dispatch with backoff retry |
-| 15 | Admin | Partial — provider health, transaction list/investigation, manual refunds, pricing management, risk review as API routes. No admin UI, no user/business management yet |
-| 16 | Reconciliation hardening | Done — stale-`PROCESSING` recovery for both single purchases and Giveaway recipients (see below) |
-| 17 | Fraud/risk controls | Partial — hourly transaction velocity + daily spend limits, logged to `risk_events`, admin review/resolve endpoint. No device/session/IP anomaly detection, no step-up verification, no transaction-PIN enforcement wired into routes yet (the hashing exists in `lib/auth/pin.ts`, nothing calls it) |
-| 18 | Testing | Partial — unit tests only, for every pure-logic module (money math, phone/dedup, concurrency pool, reference generation, webhook signatures, TTL cache). No integration/e2e tests — those need a real database and were out of reach in this environment (no network access) |
-| 19 | Performance | Partial — a TTL-cached pricing lookup (30s, invalidated on admin update) in front of the highest-traffic query; cursor-based pagination on admin transaction listing. No CDN/edge caching, no query-level load testing |
-| 20 | Deployment | Partial — `vercel.json` cron schedule, `/api/health` endpoint, strict env validation, GitHub Actions CI (untested — see below). No staging/preview-specific config |
-| — | Consumer + admin UI | Done for the core flows plus public marketing pages (see "UI" below) |
+### Airtime, electricity and cable TV: VTpass
 
-### What Phase 16 actually closes
+`lib/providers/vtpass` handles these services. Electricity and cable TV verify the customer
+name before payment. Setup and sandbox steps are in `VTPASS-INTEGRATION.md`.
 
-A real gap from the last round: if a serverless invocation dies *between* debiting a wallet and calling the provider (function timeout, deploy, crash), the transaction was stuck in `PROCESSING` forever — invisible to the reconciler, which only looks at `PENDING_RECONCILIATION`. `lib/reconciliation/stale.ts` now sweeps anything stuck in `PROCESSING` past 10 minutes:
-- **Single purchases** promote to `PENDING_RECONCILIATION` (we don't know if the provider was called, so let the normal reconciler requery it).
-- **Giveaway recipients** revert to `PENDING` instead (a fresh provider attempt reusing the same idempotency key is safer than reconciling an attempt that may never have happened).
+### Routing
 
-Closed in Phase 5 of the admin work: if the provider has no record of the reference (or stays inconclusive), the reconciler counts each attempt and after 5 raises one `STUCK_TRANSACTION` risk event for an admin. From the transaction page an admin can requery the provider, refund, or mark it delivered after checking the provider's own records. Refunds are also now blocked when the transaction was already refunded by any path, and go back to the wallet that was actually debited.
+`lib/providers/router.ts` maps each service to a provider. It is the only place that does.
+ClubKonnect and Amigo have been removed. The database `provider_name` enum still contains
+`AMIGO`, `CLUBKONNECT` and `MOCK`; they are unused, and removing enum values needs a migration.
 
-### Provider scope — SmartTeck (data) and VTpass (airtime, electricity, cable)
+## SmartTeck webhook
 
-SmartTeck sells **data only** and is called through `lib/providers/smartteck`. VTpass
-handles airtime, electricity and cable. The routing lives in `lib/providers/router.ts`.
-The ClubKonnect and Amigo code has been deleted.
+SmartTeck posts transaction events to `POST /api/webhooks/smartteck`.
 
-SmartTeck has no status lookup for data purchases, so a pending purchase waits for
-SmartTeck's webhook. Register `https://<your-domain>/api/webhooks/smartteck` in the
-SmartTeck dashboard (Developer Settings → Webhooks) and set `SMARTTECK_WEBHOOK_SECRET`.
+- **Setup:** register `https://<your-domain>/api/webhooks/smartteck` in the SmartTeck
+  dashboard (Developer Settings → Webhooks), and set `SMARTTECK_WEBHOOK_SECRET` to the
+  secret shown there.
+- **Verification:** SmartTeck sends `X-Webhook-Signature: sha256=<hex>` and
+  `X-Webhook-Timestamp`. The signature is HMAC-SHA256 over `${timestamp}.${rawBody}`. The
+  check runs on the raw body before any JSON is parsed. Requests older than five minutes are
+  rejected.
+- **Events handled:** `transaction.success` and `transaction.failed`. They settle a pending
+  single purchase, or a pending Giveaway recipient, identified by SmartTeck's reference (`DT…`).
+  An event for a purchase that is already settled is ignored. A failed purchase is refunded
+  once, to the wallet it was debited from. `transaction.pending`, `transaction.refunded` and
+  `transaction.status_update` are acknowledged and ignored.
+- **Retries:** the route returns 500 if settlement fails, so SmartTeck retries the event.
 
-- `npm run db:seed` registers only `SMARTTECK` and `VTPASS`, and removes any older provider rows
-  that nothing refers to. A provider that has transactions or plans against it is
-  kept, so history never points at a missing row; the admin Providers page hides
-  any row without an adapter in code.
-- The other names (`CLUBKONNECT`, `MOCK`, ...) still exist in the `provider_name`
-  database enum. That is harmless, and removing values from a Postgres enum needs
-  a migration, so it was left alone.
+Tests for the signature check are in `lib/providers/smartteck/webhook.test.ts`.
 
+## Transaction PIN, referrals and SC
 
-### Business API (v1) quick reference
+- **Transaction PIN:** once a user sets a PIN, mobile purchases ask for it every time. The
+  web's airtime, data, electricity and cable purchases don't ask yet. Giveaways ask for the
+  PIN above `giveawayPinThresholdKobo` on both web and mobile. A PIN is hashed with argon2
+  and a server pepper. Purchase PIN attempts are limited to 10 per user per 5 minutes.
+- **Referrals:** every user has a referral code, and a new user can enter one at sign-up. A
+  referrer earns SC when the referred user makes a first purchase, at the reward set in
+  admin settings. `GET /api/referrals/me` returns the code, balance, and stats. The admin
+  referrals page lists them.
+- **SC:** 1 SC = ₦1. SC can pay part of an airtime or data purchase on web and mobile. It
+  can't pay for electricity or cable. The portion paid in SC is refunded to SC, not to cash.
+  A frozen SC balance can't be spent.
 
-- `POST /api/v1/data/purchase`, `POST /api/v1/airtime/purchase` —
-  require `Authorization: Bearer <key>` and an `Idempotency-Key` header.
-  The same idempotency key is safe to retry, including two concurrent
-  requests racing each other (`lib/transactions/idempotency-guard.ts`).
-- `GET /api/v1/data/plans`, `GET /api/v1/wallet`, `GET /api/v1/transactions/:id`
-- Every route is scoped to the authenticated business only — a
-  transaction belonging to a different business returns 404, not 403,
-  so existence is never confirmed to the wrong caller.
-- Webhooks fire for `transaction.success` / `.failed` / `.pending` via
-  `lib/webhooks/dispatch.ts`, HMAC-SHA256 signed, retried on a backoff
-  schedule (1m → 24h, 6 attempts) by the `retry-webhooks` cron.
+## Giveaway
 
-### How the Giveaway engine works
+Send one data plan to a list of numbers. It is available on web and mobile and supports data
+only.
 
-`lib/giveaway/preview.ts` → `create.ts` → `process.ts` → `reconciliation/giveaway.ts`:
+1. **Preview** (`lib/giveaway/preview.ts`) parses and de-duplicates the pasted numbers and
+   checks the total against the wallet. It writes nothing.
+2. **Create** (`lib/giveaway/create.ts`) parses the list again on the server, so the total
+   is never taken from the client. In one database transaction it creates the giveaway and
+   recipients, and reserves the full amount. If the funds are short, nothing is created.
+3. **Process** (`lib/giveaway/process.ts`) claims a batch of pending recipients with
+   `FOR UPDATE SKIP LOCKED`, so concurrent calls can't double-send. Each recipient settles
+   as a success (charged), a failure (released, not charged), or pending (left for
+   the webhook or reconciliation).
+4. **Reconciliation** settles recipients left pending. For SmartTeck, that's the webhook.
 
-1. **Preview** parses and dedupes the pasted/CSV recipient list (same
-   phone-normalization logic as the unit tests), computes the total, and
-   checks it against the wallet balance — no writes yet.
-2. **Create** re-parses server-side (never trusts a client-computed
-   total) and, in one `db.transaction`, creates the `giveaways` +
-   `giveaway_recipients` rows AND reserves the full amount via a single
-   `RESERVATION_HOLD` ledger entry. If funds are insufficient, nothing
-   is created.
-3. **Process** claims a bounded batch of `PENDING` recipients with
-   `FOR UPDATE SKIP LOCKED` (safe to call concurrently — a client poll
-   racing the cron sweep just splits the work), then runs them through
-   `runWithConcurrencyLimit` capped at `MAX_CONCURRENT_PROVIDER_REQUESTS`.
-   Each recipient settles to SUCCESS (release-then-debit, with its own
-   `transactions` row), FAILED (release only — never charged), or
-   `PENDING_RECONCILIATION` (reservation left untouched).
-4. **Reconciliation** requeries the provider for anything still
-   `PENDING_RECONCILIATION` and only then resolves it — exactly the
-   same "never refund on a timeout alone" discipline as the single
-   data-purchase flow.
+The mobile progress screen calls the process route until the giveaway reaches a final state.
+Reopening the app does not resume it. There is no list of past giveaways on mobile, and the
+web has none either.
 
-`vercel.json` deliberately contains **no crons**. Vercel's Hobby plan
-only allows cron jobs that run once per day, and any more frequent
-expression (including `*/5 * * * *` and `0 * * * *`) fails the deployment
-outright, which shows up as "no production deployment". Scheduling is done
-by a GitHub Actions workflow instead (`.github/workflows/cron.yml`), which
-calls two fan-out routes with `Authorization: Bearer $CRON_SECRET`:
-- `/api/internal/cron/frequent` (every 5 min) — data + Giveaway
-  reconciliation, the Giveaway processing sweep, stale-`PROCESSING`
-  recovery, webhook retries, provider health checks.
-- `/api/internal/cron/hourly` — the plan sync, health-log pruning.
+## Business API (v1)
 
-Add two repository secrets in GitHub: `APP_URL` (e.g.
-`https://your-app.vercel.app`, no trailing slash) and `CRON_SECRET` (same
-value as the Vercel env var). Any other external scheduler (cron-job.org,
-Upstash QStash) works the same way. If you upgrade to Vercel Pro you can
-move the schedules back into `vercel.json` under `"crons"`; Vercel then
-sends `CRON_SECRET` as the Bearer token automatically. Each standalone
-route (`reconcile-data`, `process-giveaways`, etc.) still exists if you
-want split jobs.
+- `POST /api/v1/data/purchase`, `POST /api/v1/airtime/purchase`: require
+  `Authorization: Bearer <key>` and an `Idempotency-Key` header. Retries with the same key
+  are safe, including two concurrent requests (`lib/transactions/idempotency-guard.ts`).
+- `GET /api/v1/data/plans`, `GET /api/v1/wallet`, `GET /api/v1/transactions/:id`.
+- Every route is scoped to the business that made the request. A transaction belonging to
+  another business returns 404, not 403.
+- Outbound webhooks (`transaction.success`, `.failed`, `.pending`, `wallet.low_balance`) are
+  HMAC-SHA256 signed and retried with backoff (1 minute up to 24 hours, six attempts).
+  `wallet.low_balance` is sent after a purchase when the balance drops low, at most once every
+  six hours per business.
 
-Every cron route and the client-triggered Giveaway batch processor
-(`/api/giveaways/[id]/process`) now declares `export const maxDuration
-= 60`. I want to flag that this number is a conservative floor, not a
-verified ceiling: Vercel's documented limits for this vary by source —
-some current docs say Hobby's default *and* max is 300s, others say
-60s without a newer feature called Fluid Compute enabled, and Pro's
-own limit has apparently moved over time too. 60s works without
-needing to know which of those is currently true for your account, but
-if a batch is timing out under real provider latency, raise this
-number and check `vercel.com/docs/functions/limitations` directly for
-what your plan actually allows today — don't trust a fixed number
-written into this file.
+## Scheduled jobs
 
-## UI
+`vercel.json` contains no cron entries. Vercel's Hobby plan rejects any schedule more frequent
+than daily, and that fails the deployment. A GitHub Actions workflow (`.github/workflows/cron.yml`)
+calls these routes with `Authorization: Bearer $CRON_SECRET`:
 
-The full consumer app now exists under `app/(app)/`: Home, Data/Airtime/
-Electricity/Cable purchase flows, the Giveaway flow (paste recipients →
-live preview → confirm → polling progress → receipt), Wallet + funding,
-Activity + per-transaction receipts, Settings (profile + transaction
-PIN), Support tickets, Business mode (create a business, generate API
-clients/keys), and a minimal Admin section (provider health, transaction
-investigation with a refund action, risk event review, pricing).
+- `/api/internal/cron/frequent` (every 5 minutes): purchase and Giveaway reconciliation,
+  the Giveaway processing sweep, recovery of stale `PROCESSING` transactions, webhook
+  retries, and provider health checks.
+- `/api/internal/cron/hourly`: the plan sync and log pruning.
 
-Design direction follows the spec's own brief (iOS-style glassmorphism,
-floating bottom nav) rather than deviating from it, with a specific
-palette (deep indigo/near-black base, warm gold accent, emerald for
-success states — deliberately not the generic terracotta/purple
-gradient look) and Space Grotesk (tabular numerals for money) + Manrope.
-Not pixel-audited against a real device — check safe-area handling and
-touch targets on an actual phone before shipping.
+Add `APP_URL` (no trailing slash) and `CRON_SECRET` as GitHub repository secrets. GitHub
+scheduled workflows can run a few minutes late, and they pause after 60 days without repository
+activity. If you move to Vercel Pro, you can put the schedules in `vercel.json` under `"crons"`.
 
-**This round:** support ticket replies — a real threaded conversation
-(`support_ticket_messages`, a new table) between customer and admin,
-with status transitions that make sense (a customer reply on a
-resolved ticket reopens it; an admin reply moves it to "awaiting
-customer"), and the admin side shows the linked transaction inline.
+Cron routes and the Giveaway batch route set `maxDuration = 60`. That is a conservative
+number. Check `vercel.com/docs/functions/limitations` for your plan, and raise it if batches
+time out.
 
-Also: customer-name verification before electricity/cable purchases.
-This is a real safety feature, not just a nice-to-have — pay into the
-wrong meter or smartcard and that money is genuinely difficult to get
-back. The `VTUProvider` interface now has `verifyElectricityCustomer`/
-`verifyCableCustomer`; the UI requires a successful verification (or an
-explicit "not supported by this provider" acknowledgment) before the
-Pay button enables. These screens are currently disabled along with
-electricity and cable (see "Provider scope").
+## Accounts, security and support
 
-Also: an analytics dashboard at `/admin/analytics` (spec §51) — revenue,
-gross profit, provider cost, active users, wallet funding, refunds,
-Giveaway volume, API request count, filterable by today/7/30/90 days
-or all time.
+- **Verification:** email and phone codes are six digits, valid for 5 to 10 minutes, and
+  derived with an HMAC. Wrong tries (five per 15 minutes) and resends (one a minute, five an
+  hour) are limited through `audit_logs`. Verifying the email makes a new account active.
+  Purchases are not blocked before verification. Without `RESEND_API_KEY` and
+  `EMAIL_FROM`, production shows "We can't send verification codes right now". In development
+  the code is printed to the server console.
+- **Forgot password:** enter your email, get a code, and choose a new password. A code works
+  once and stops working when the password changes. Five wrong codes lock resets for that
+  account for a while. A reset does not turn off two-factor sign-in or end open sessions (they
+  are seven-day JWTs).
+- **Two-factor sign-in (TOTP):** turned on from `/profile`. You get eight single-use recovery
+  codes. The secret is stored encrypted in `users.two_factor_secret`. Five wrong codes in 15
+  minutes lock sign-in for that account for a while. Set `REQUIRE_ADMIN_2FA=true` to make
+  staff set it up before using the admin. If a phone is lost, another admin with the team
+  permission can reset it, or run `npm run db:reset-2fa -- their@email.com`.
+- **Friendly errors:** API routes return plain-English messages (`lib/http/`). Screens use
+  `safeFetch` and `friendlyError` (`lib/errors/`).
+- **Support:** tickets are a threaded conversation between the customer and admin
+  (`support_ticket_messages`). The admin side shows the linked transaction.
 
-**This round:** admin user & business management (search, view, suspend/
-reinstate a user, freeze/unfreeze either a user's or a business's wallet,
-verify a business — all through `/admin/users` and `/admin/businesses`,
-all audit-logged), an audit-log viewer at `/admin/audit-logs`,
-and the `wallet.low_balance` webhook event, which now actually fires —
-checked after every B2B purchase, debounced 6 hours per business so it
-doesn't spam on every transaction while the balance stays low.
+## Admin
 
-**This round:** admin-configurable settings — maintenance mode, a
-per-service (Data/Airtime/Electricity/Cable/Giveaway) pause switch, and
-tunable limits (funding, daily spend, hourly transaction count, Giveaway
-recipient cap and PIN threshold), all enforced *inside* the purchase
-engines before any debit — not just hidden in the UI. A paused Giveaway
-holds cleanly mid-flight rather than erroring: reserved funds stay
-reserved and a cron resumes it once the service is back. The dashboard
-shows customers a truthful notice when something is paused.
+Pages under `app/(app)/admin`: analytics, transactions (search, filters, CSV export, refund and
+requery actions), providers and health, pricing and plan sync, users, businesses and API
+clients, wallets, adjustments, withdrawals, referrals, risk review, support, team and
+permissions, audit log, and settings. Settings include maintenance mode, a per-service pause
+switch, and the limits for funding, daily spend, hourly transactions, Giveaway size and the PIN
+threshold. These are enforced inside the purchase engines before any money moves.
 
-Also added: wallet withdrawals, off by default and gated on a setting a
-compliance decision must turn on. A request debits the wallet
-immediately (so the money can't be spent twice while pending); rejecting
-one refunds it in the same DB transaction as the status change, so a
-rejection can never take money without giving it back. One admin cannot
-pay out or reject their own withdrawal.
+Transaction export is limited to 20,000 rows and 10 exports per 10 minutes per admin. Each
+export is written to the audit log.
 
-Also fixed two real bugs found while building this: the seed script's
-`ON CONFLICT (key)` on `permissions` had no unique index to target
-(would have failed on first run), and the business dashboard showed the
-wallet balance and API-client section to every accepted team member
-regardless of role — both are now gated on the actual permission.
+## Mobile app
 
-**Earlier round:** saved recipient groups with CSV import/export and
-"use for Giveaway" (`/groups`), favorites, an in-app notification center
-(written on purchase success/failure, wallet funding, and Giveaway
-completion), public marketing pages + robots/sitemap/OpenGraph, business
-team invites with accept flow, a least-privilege permission picker on API
-keys (server-enforced to the three permissions `/api/v1` actually
-checks), webhook management with a one-time signing secret, a live
-provider-plan sync, and provider health monitoring.
+`mobile/` is an Expo (React Native) app for Android and iOS that uses the same backend. See
+`mobile/README.md` for setup, configuration and the feature list.
 
-**Still genuinely NOT built:**
-- Email / SMS / push notifications (in-app only — needs a provider account).
-- Wallet withdrawals and wallet-to-wallet transfer UI (ledger supports
-  transfers; nothing exposes them).
-- The `wallet.low_balance` webhook event exists in the enum but is never
-  fired.
-- Admin: nothing left on this list — see below.
-- Moniepoint payment adapter — deliberately skipped rather than added as
-  a third unverified template. Two adapters already demonstrate the
-  pattern (`lib/payments/router.ts`); a third with no real docs behind
-  it either would mostly add surface area to audit, not capability.
-- PWA offline support (service worker) — also deliberately skipped.
-  A wallet app showing stale cached balances or letting someone queue a
-  purchase while offline is a correctness risk, not a nice-to-have; the
-  manifest and icon are real, "offline-capable" is not, and I'd rather
-  say that plainly than ship a service worker that caches something
-  financial by accident.
-- Device/session/IP anomaly detection and step-up verification beyond
-  the transaction PIN on large Giveaways.
+## Testing and CI
 
-## CI
+- `npm run test`: unit tests for the pure logic (money, phone handling, Giveaway
+  de-duplication, concurrency, references, the webhook signature, and the rest).
+- `npm run typecheck` and `npm run lint`.
+- `.github/workflows/ci.yml` runs lint, typecheck, tests and build on each push and pull
+  request. The workflow has not been run in the environment this code was written in.
 
-`.github/workflows/ci.yml` runs lint → typecheck → unit tests → build
-on every push/PR. **This has never actually executed** — same caveat as
-everywhere else in this README: no network access in the environment
-this was built in, so npm packages were never installed and this
-workflow's correctness is unverified. The step names and env vars match
-`package.json`'s scripts and `lib/env.ts`'s schema as closely as I could
-get them without being able to run it.
+## Known gaps
 
-## Known gaps (don't assume these work)
-
-- **Amigo response field names are unverified.** `lib/providers/amigo/client.ts`
-  documents Amigo's endpoints exactly as specified, but the *response*
-  field names (`reference`, `amount_charged`, `status`, etc.) and whether
-  amounts are naira or kobo are my best-effort mapping of the prose
-  description in the integration spec — I could not fetch Amigo's live
-  API docs or a sandbox response to confirm the exact JSON shape. **Do
-  not go live without hitting the Amigo sandbox and diffing a real
-  response against `AmigoDataPurchaseResponse` / `AmigoStatusResponse` /
-  `AmigoWalletResponse`.**
-- **`userHasPlatformPermission` in `lib/auth/rbac.ts` is a stub.** It
-  checks that the user has *some* platform role but doesn't yet join on
-  `permissions.key` correctly — finish this once you're ready to gate
-  real admin routes.
-- **No queue/worker for Giveaway processing.** The schema and the
-  concurrency-limit config (`MAX_CONCURRENT_PROVIDER_REQUESTS`) exist,
-  but nothing yet fans a Giveaway out to N provider calls — that's
-  Phase 9.
-- **Cron jobs run from GitHub Actions, not Vercel** (Hobby plan limit) and
-  need `CRON_SECRET` set in Vercel plus `APP_URL` / `CRON_SECRET` set as
-  GitHub repo secrets. GitHub scheduled workflows can be delayed a few
-  minutes under load and are paused after 60 days of repo inactivity.
-- **No stale-`PROCESSING` recovery.** If a Giveaway batch's serverless
-  invocation is killed mid-flight (timeout, crash), recipients claimed
-  into `PROCESSING` but never settled will sit there — nothing currently
-  sweeps `PROCESSING` recipients older than N minutes back to `PENDING`
-  or into reconciliation. Worth adding before real traffic.
-- **No migrations have been generated or run against a real database** —
-  this was built without network access, so `npm run db:generate` has
-  never actually been executed against these schema files. Run it first
-  thing and read the generated SQL before trusting it.
+- **Provider behaviour is unverified against live services.** The SmartTeck request and
+  response shapes come from its documentation. The sample responses weren't available in full,
+  so the field mapping (`data` wrapper, `ident`, `Status`, `amount` as the provider cost) must be
+  checked with one real purchase. VTpass has not been run against its live API either.
+- **SmartTeck's webhook payload** was read from the event summaries, not the full examples.
+  Check a real `transaction.success` and `transaction.failed` event before going live.
+- **Giveaway and webhook PIN attempts** are not limited by the per-user PIN limiter. The
+  Giveaway route does its own rate limit only.
+- **Web purchases don't ask for a transaction PIN.** This is intentional for now. Mobile and
+  Giveaways do.
+- **`userHasPlatformPermission`** in `lib/auth/rbac.ts` checks only that a platform role exists.
+  It does not join `permissions.key`, so permissions are coarser than the names suggest.
+- **Not built:** email and SMS delivery without provider accounts, push notifications, a
+  PWA, a Moniepoint adapter, device or IP anomaly detection, a mobile admin, and a list of past
+  giveaways in the app.
+- **Migrations** `0000` to `0003` are committed. Read each SQL file before you run it in a
+  new environment.
 
 ## Before you go live
 
-1. Verify every Amigo response shape against their sandbox (see above).
-2. Generate and review migrations (`npm run db:generate`) — read the SQL,
-   don't just run it.
-3. Set every secret in `.env.example` to a real, unique value — especially
-   `ENCRYPTION_KEY`, `PIN_HASH_PEPPER`, `NEXTAUTH_SECRET`, `JWT_SIGNING_SECRET`.
-4. Confirm `AMIGO_ENVIRONMENT=test` end-to-end before ever setting `live`.
-5. Load-test the wallet debit path — it takes a row lock per transaction
-   (`SELECT ... FOR UPDATE`), so understand your concurrency ceiling per
-   wallet before a viral Giveaway hits it.
-
-
-## Profile, verification and friendly errors
-
-- **Profile** (`/profile`): edit name, date of birth and address, change password, and verify email and phone. Linked from More, the dashboard avatar and Settings.
-- **Verification codes** are derived with an HMAC (no extra table): six digits, valid for 5-10 minutes, tied to one user, one channel and one address. Wrong tries (5 per 15 minutes) and resend limits (1 per minute, 5 per hour) are counted in `audit_logs`, so they hold across server instances. Verifying the email moves a new account from `PENDING_VERIFICATION` to `ACTIVE`. Purchases are not blocked on verification.
-- **To send real codes**, set `RESEND_API_KEY` and `EMAIL_FROM` (a domain verified in Resend) for email, and `SMS_PROVIDER_API_KEY` and `SMS_SENDER_ID` for SMS. In production with neither set, requesting a code shows "We can't send verification codes right now". In development the code is printed to the server console. The SMS adapter (`lib/verification/delivery.ts`) targets Termii; its request matches Termii's published docs but it has **not** been run against a live account, so send yourself a test code first.
-- **Friendly errors:** API routes return plain-English messages (`lib/http/validation.ts`, `lib/http/user-route.ts`); screens use `safeFetch` and `friendlyError` (`lib/errors/`), so a dropped connection, a crashed route or a developer-style message never reaches the customer. Error and not-found pages live in `app/error.tsx`, `app/(app)/error.tsx`, `app/global-error.tsx` and `app/not-found.tsx`.
-
-
-## Forgot password and two-factor sign-in
-
-- **Forgot password** (`/forgot-password`, linked from both sign-in pages): enter your email, get a 6-digit code, choose a new password. The answer is identical whether or not the email has an account. A code is tied to the account's current password, so it works once and dies the moment the password changes. Five wrong codes in 15 minutes locks that account's reset for a while. Needs `RESEND_API_KEY` and `EMAIL_FROM` in production, same as verification. Resetting by email does **not** switch off two-factor, and it does not sign out sessions that are already open (they are 7-day JWTs).
-- **Two-factor sign-in** (authenticator app, standard TOTP): turn it on from `/profile` (needs your password, then a code from the app). You get 8 single-use recovery codes, shown once. It is stored in the existing `users.two_factor_secret` column as one encrypted value, so there is no migration. Sign-in asks for the code only after the password was right; five wrong codes in 15 minutes locks sign-in for that account for a while; a code can't be used twice.
-- **Making staff use it:** set `REQUIRE_ADMIN_2FA=true`. Staff without it then see only a "set it up" screen and the admin API refuses them. Left `false`, staff just see a reminder banner.
-- **Lost phone and recovery codes:** another admin with the team permission can use **Reset two-factor** on the person's Team page (never on yourself, never on someone with more access than you). If it is the only Super Admin, run `npm run db:reset-2fa -- their@email.com`.
-- Set `APP_NAME` so authenticator apps show your name instead of the site's hostname.
-
-
-## Transaction search, export and QR setup
-
-- **Transactions** (`/admin/transactions`): search by reference, provider reference, transaction ID, customer name, email or phone, business name or service. Filter by status, type and a Lagos-time date range. The list pages with "Load more", and shows how many transactions match.
-- **Export CSV**: downloads whatever the list is currently filtered to. Up to 20,000 rows per file; a bigger range asks you to narrow the dates. Amounts are in naira, times are Lagos time, and text that could run as a spreadsheet formula (a name starting with `=`, `+`, `-` or `@`) is neutralised with a leading apostrophe. Every export is written to the audit log (`TRANSACTIONS_EXPORTED`) and is limited to 10 per 10 minutes per admin. It needs the same permission as viewing transactions.
-- **QR code for two-factor setup** is drawn on the server with the `qrcode` package (run `npm install` to pick it up) and shown as an image, so the secret never goes to an outside QR service. The typed key and the tap-to-add link remain as fallbacks.
-- `GET /api/admin/transactions` now takes `q`, `status`, `type`, `from`, `to`, `offset` and `limit` and returns `{ data, hasMore }`, replacing the old `cursor`/`nextCursor` paging. Nothing in the app used the old form.
-
-
-## Setting up Termii (SMS codes)
-
-1. Create a Termii account and fund the wallet.
-2. Copy your **API key** and your account's **Base URL** from the Termii dashboard.
-3. Request a **Sender ID** (3 to 11 letters or digits, e.g. your app name) and wait for approval. Until it is approved, messages are refused.
-4. Ask Termii support to **activate the DND route**. OTPs must use it: Termii says the generic route is promotional only, skips numbers on Do-Not-Disturb, does not deliver to MTN numbers between 8pm and 8am, and can get a sender ID blocked if used for OTPs.
-5. Set `SMS_PROVIDER_API_KEY`, `SMS_SENDER_ID`, `SMS_BASE_URL` (the dashboard's Base URL) and `SMS_CHANNEL=dnd`, then redeploy.
-6. Request a phone verification code for your own number from `/profile` and confirm it arrives.
+1. Make one real SmartTeck purchase and one webhook round-trip. Check the response and
+   webhook shapes against the code (see "Known gaps").
+2. Set `VTPASS_ENVIRONMENT=sandbox` until VTpass sandbox purchases work end to end. Then switch
+   to `live`, and whitelist your server IP with VTpass.
+3. Set every secret to a unique random value: `ENCRYPTION_KEY`, `PIN_HASH_PEPPER`,
+   `NEXTAUTH_SECRET`, `JWT_SIGNING_SECRET`, `CRON_SECRET`, `SMARTTECK_WEBHOOK_SECRET`.
+4. Review every migration in `drizzle/` before running it.
+5. Load-test the wallet debit path. It takes a row lock per transaction, so know the ceiling per
+   wallet before a large Giveaway runs.
