@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { Phone, Wifi, Zap, Tv, type LucideIcon } from "lucide-react-native";
+import { Phone, Wifi, Zap, Tv, Gift, Users, type LucideIcon } from "lucide-react-native";
 import { Card } from "@/components/Card";
 import { useTheme, spacing } from "@/theme";
 
@@ -9,20 +9,22 @@ const LINKS: { label: string; icon: LucideIcon; href: Href }[] = [
   { label: "Data", icon: Wifi, href: "/data" },
   { label: "Electricity", icon: Zap, href: "/electricity" },
   { label: "Cable TV", icon: Tv, href: "/cable-tv" },
+  { label: "Giveaway", icon: Users, href: "/giveaway" },
+  { label: "Refer & earn", icon: Gift, href: "/referrals" },
 ];
 
-/** One card with the four quick services in a row, as in the mockup. */
+/** A card of quick services, three to a row. */
 export function QuickLinks() {
   const { colors } = useTheme();
   const router = useRouter();
   return (
-    <Card style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: spacing.md }}>
+    <Card style={styles.card}>
       {LINKS.map(({ label, icon: Icon, href }) => (
         <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href)} style={styles.item}>
           <View style={[styles.icon, { backgroundColor: colors.accentSoft }]}>
-            <Icon size={22} color={colors.primary} />
+            <Icon size={20} color={colors.primary} />
           </View>
-          <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+          <Text style={[styles.label, { color: colors.text }]} numberOfLines={1}>{label}</Text>
         </Pressable>
       ))}
     </Card>
@@ -30,7 +32,8 @@ export function QuickLinks() {
 }
 
 const styles = StyleSheet.create({
-  item: { alignItems: "center", gap: 6, flex: 1 },
-  icon: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  card: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing.md, paddingVertical: spacing.md },
+  item: { width: "33.33%", alignItems: "center", gap: 6 },
+  icon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 13, fontWeight: "600" },
 });

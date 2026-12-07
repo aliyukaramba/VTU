@@ -70,13 +70,13 @@ function SignedInHome() {
       </View>
 
       {account && !account.emailVerified ? (
-        <Card onPress={() => router.push("/profile/verify")} style={{ marginTop: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLabel="Verify your email">
-          <ShieldCheck size={20} color={colors.warning} />
+        <Card onPress={() => router.push("/profile/verify")} style={{ marginTop: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLabel="Verify your email">
+          <ShieldCheck size={18} color={colors.warning} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Verify your email</Text>
-            <Text style={[styles.cardSub, { color: colors.textMuted }]}>It takes a minute and keeps your account secure.</Text>
+            <Text style={[styles.cardSub, { color: colors.textMuted }]}>Keeps your account secure.</Text>
           </View>
-          <ChevronRight size={18} color={colors.textMuted} />
+          <ChevronRight size={16} color={colors.textMuted} />
         </Card>
       ) : null}
 
