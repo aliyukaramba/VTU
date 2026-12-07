@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -92,7 +93,7 @@ export default function ProfileScreen() {
 
 type Colors = ReturnType<typeof useTheme>["colors"];
 
-function Section({ title, colors, children }: { title: string; colors: Colors; children: React.ReactNode }) {
+function Section({ title, colors, children }: { title: string; colors: Colors; children: ReactNode }) {
   return (
     <View style={{ marginTop: spacing.lg }}>
       <Text style={[styles.section, { color: colors.textMuted }]}>{title}</Text>
