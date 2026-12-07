@@ -17,16 +17,16 @@ export default function ServicesScreen() {
         <ServiceTile label="Data" description="Plans with validity" icon={Wifi} variant="brand" onPress={() => router.push("/data")} />
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Electricity" description="Prepaid and postpaid meters" icon={Zap} tone="warning" onPress={() => router.push("/electricity")} />
-        <ServiceTile label="Cable TV" description="DSTV, GOTV, Startimes" icon={Tv} onPress={() => router.push("/cable-tv")} />
+        <ServiceTile label="Electricity" description="Prepaid and postpaid meters" icon={Zap} tone="warning" variant="brand" onPress={() => router.push("/electricity")} />
+        <ServiceTile label="Cable TV" description="DSTV, GOTV, Startimes" icon={Tv} variant="brand" onPress={() => router.push("/cable-tv")} />
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Fund wallet" description="Add money with card or transfer" icon={Wallet} tone="success" onPress={() => router.push("/wallet")} />
-        <ServiceTile label="History" description="Receipts and transactions" icon={ReceiptText} onPress={() => router.push("/(tabs)/transactions")} />
+        <ServiceTile label="Fund wallet" description="Add money with card or transfer" icon={Wallet} tone="success" variant="brand" onPress={() => router.push("/wallet")} />
+        <ServiceTile label="History" description="Receipts and transactions" icon={ReceiptText} variant="brand" onPress={() => router.push("/(tabs)/transactions")} />
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Refer & earn" description="Invite friends, earn SC" icon={Gift} tone="success" onPress={() => router.push("/referrals")} />
-        <ServiceTile label="Giveaway" description="Send data to many people" icon={Users} onPress={() => router.push("/giveaway")} />
+        <ServiceTile label="Refer & earn" description="Invite friends, earn SC" icon={Gift} tone="success" variant="brand" onPress={() => router.push("/referrals")} />
+        <ServiceTile label="Giveaway" description="Send data to many people" icon={Users} variant="brand" onPress={() => router.push("/giveaway")} />
       </View>
     </Screen>
   );
