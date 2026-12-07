@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Share, StyleSheet, Text, View } from "react-native";
-import { Share2 } from "lucide-react-native";
+import * as Clipboard from "expo-clipboard";
+import { Copy, Check, Share2 } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -7,11 +9,13 @@ import { GradientHeader } from "@/components/GradientHeader";
 import { SkeletonCard } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { useReferrals } from "@/query/hooks";
+import { env } from "@/config/env";
 import { useTheme, spacing, radius, fontSize } from "@/theme";
 
 export default function ReferralsScreen() {
   const { colors } = useTheme();
   const q = useReferrals();
+  const [copied, setCopied] = useState(false);
 
   if (q.isLoading) {
     return (
@@ -31,8 +35,21 @@ export default function ReferralsScreen() {
 
   const d = q.data;
   const programOn = d.program.enabled && d.program.rewardSc > 0;
+  const copy = async () => {
+    try {
+      await Clipboard.setStringAsync(d.code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable: the code stays selectable on screen.
+    }
+  };
+  const signupLink = `${env.apiBaseUrl}/signup?ref=${d.code}`;
   const share = () =>
-    Share.share({ message: `Use my referral code ${d.code} when you sign up for VTU.` }).catch(() => {});
+    Share.share({
+      message: `Join VTU with my referral code ${d.code} and get started here: ${signupLink}`,
+      url: signupLink,
+    }).catch(() => {});
 
   return (
     <Screen>
@@ -63,7 +80,16 @@ export default function ReferralsScreen() {
       <Text style={[styles.section, { color: colors.textMuted }]}>Your code</Text>
       <Card style={styles.codeCard}>
         <Text selectable style={[styles.code, { color: colors.text }]}>{d.code}</Text>
-        <Button title="Share my code" icon={Share2} onPress={share} />
+        <View style={styles.actions}>
+          <Button
+            title={copied ? "Copied" : "Copy code"}
+            icon={copied ? Check : Copy}
+            variant="secondary"
+            onPress={copy}
+            style={styles.actionButton}
+          />
+          <Button title="Share" icon={Share2} onPress={share} style={styles.actionButton} />
+        </View>
       </Card>
 
       <Text style={[styles.section, { color: colors.textMuted }]}>Your referrals</Text>
@@ -136,6 +162,8 @@ const styles = StyleSheet.create({
   stepBody: { fontSize: fontSize.caption, lineHeight: 18 },
 
   codeCard: { gap: spacing.md, padding: spacing.lg, alignItems: "center" },
+  actions: { flexDirection: "row", gap: spacing.sm, alignSelf: "stretch" },
+  actionButton: { flex: 1 },
   code: { fontSize: 30, fontWeight: "700", letterSpacing: 4 },
 
   statsCard: { flexDirection: "row", alignItems: "center", padding: spacing.md, borderWidth: StyleSheet.hairlineWidth },
