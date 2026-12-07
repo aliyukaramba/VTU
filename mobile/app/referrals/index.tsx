@@ -3,10 +3,11 @@ import { Share2 } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
+import { GradientHeader } from "@/components/GradientHeader";
 import { SkeletonCard } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { useReferrals } from "@/query/hooks";
-import { useTheme, spacing, fontSize } from "@/theme";
+import { useTheme, spacing, radius, fontSize } from "@/theme";
 
 export default function ReferralsScreen() {
   const { colors } = useTheme();
@@ -29,59 +30,117 @@ export default function ReferralsScreen() {
   }
 
   const d = q.data;
+  const programOn = d.program.enabled && d.program.rewardSc > 0;
   const share = () =>
     Share.share({ message: `Use my referral code ${d.code} when you sign up for VTU.` }).catch(() => {});
 
   return (
     <Screen>
-      <View style={[styles.balance, { backgroundColor: colors.primary }]}>
-        <Text style={[styles.balanceLabel, { color: colors.primaryText }]}>Your SC balance</Text>
-        <Text style={[styles.balanceValue, { color: colors.primaryText }]}>{d.sc.balanceSc} SC</Text>
-        <Text style={[styles.balanceNote, { color: colors.primaryText }]}>1 SC = ₦1. Use SC to pay for airtime and data.</Text>
-        {d.sc.isFrozen ? <Text style={[styles.balanceNote, { color: colors.primaryText, fontWeight: "700" }]}>SC spending is paused on your account.</Text> : null}
-      </View>
+      <GradientHeader>
+        <Text style={styles.heroLabel}>SC balance</Text>
+        <Text style={styles.heroValue}>{d.sc.balanceSc} SC</Text>
+        <Text style={styles.heroNote}>1 SC = ₦1. Spend it on airtime and data.</Text>
+        {d.sc.isFrozen ? (
+          <View style={styles.frozenPill}>
+            <Text style={styles.frozenText}>SC spending is paused on your account</Text>
+          </View>
+        ) : null}
+      </GradientHeader>
 
-      <Card style={{ marginTop: spacing.md, gap: spacing.sm }}>
-        <Text style={[styles.heading, { color: colors.text }]}>Refer a friend</Text>
-        {d.program.enabled && d.program.rewardSc > 0 ? (
-          <Text style={[styles.body, { color: colors.text }]}>
-            Earn {d.program.rewardSc} SC for every friend who signs up with your code and makes their first purchase.
-          </Text>
-        ) : (
-          <Text style={[styles.body, { color: colors.textMuted }]}>The referral program is paused right now. Check back soon.</Text>
-        )}
+      <Text style={[styles.section, { color: colors.textMuted }]}>How it works</Text>
+      <Card style={styles.stepsCard}>
+        <Step n={1} title="Share your code" body="Send it to friends. They enter it when they sign up." colors={colors} />
+        <Step n={2} title="They make a first purchase" body="Any airtime or data purchase counts." colors={colors} />
+        <Step
+          n={3}
+          title="You earn SC"
+          body={programOn ? `${d.program.rewardSc} SC is added to your balance.` : "The referral program is paused right now."}
+          colors={colors}
+          last
+        />
+      </Card>
 
-        <Text style={[styles.label, { color: colors.textMuted }]}>Your referral code</Text>
+      <Text style={[styles.section, { color: colors.textMuted }]}>Your code</Text>
+      <Card style={styles.codeCard}>
         <Text selectable style={[styles.code, { color: colors.text }]}>{d.code}</Text>
-
         <Button title="Share my code" icon={Share2} onPress={share} />
       </Card>
 
-      <Card style={{ marginTop: spacing.md, flexDirection: "row", justifyContent: "space-between" }}>
+      <Text style={[styles.section, { color: colors.textMuted }]}>Your referrals</Text>
+      <Card style={[styles.statsCard, { borderColor: colors.border }]}>
         <Stat label="Signed up" value={d.stats.referredCount} colors={colors} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <Stat label="Rewarded" value={d.stats.rewardedCount} colors={colors} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <Stat label="SC earned" value={d.stats.totalEarnedSc} colors={colors} />
       </Card>
     </Screen>
   );
 }
 
-function Stat({ label, value, colors }: { label: string; value: number; colors: { text: string; textMuted: string } }) {
+type Colors = ReturnType<typeof useTheme>["colors"];
+
+function Step({ n, title, body, colors, last }: { n: number; title: string; body: string; colors: Colors; last?: boolean }) {
   return (
-    <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
-      <Text style={{ color: colors.text, fontSize: fontSize.title, fontWeight: "800" }}>{value}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: fontSize.caption }}>{label}</Text>
+    <View style={[styles.step, !last && styles.stepGap]}>
+      <View style={[styles.stepNum, { backgroundColor: colors.accentSoft }]}>
+        <Text style={[styles.stepNumText, { color: colors.accent }]}>{n}</Text>
+      </View>
+      <View style={styles.stepText}>
+        <Text style={[styles.stepTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.stepBody, { color: colors.textMuted }]}>{body}</Text>
+      </View>
+    </View>
+  );
+}
+
+function Stat({ label, value, colors }: { label: string; value: number; colors: Colors }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
+      <Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  balance: { borderRadius: 20, padding: spacing.lg, marginTop: spacing.md, gap: spacing.xxs },
-  balanceLabel: { fontSize: fontSize.caption, opacity: 0.85 },
-  balanceValue: { fontSize: fontSize.display, fontWeight: "800", letterSpacing: -0.5 },
-  balanceNote: { fontSize: fontSize.caption, opacity: 0.85, marginTop: spacing.xxs },
-  heading: { fontSize: fontSize.subtitle, fontWeight: "800" },
-  body: { fontSize: fontSize.body, lineHeight: 21 },
-  label: { fontSize: fontSize.caption, fontWeight: "700", letterSpacing: 0.3, textTransform: "uppercase", marginTop: spacing.xs },
-  code: { fontSize: 26, fontWeight: "800", letterSpacing: 3 },
+  heroLabel: { color: "rgba(255,255,255,0.8)", fontSize: fontSize.caption, fontWeight: "600" },
+  heroValue: { color: "#FFFFFF", fontSize: fontSize.display, fontWeight: "700", letterSpacing: -0.5, marginTop: spacing.xxs },
+  heroNote: { color: "rgba(255,255,255,0.8)", fontSize: fontSize.caption, marginTop: spacing.xxs },
+  frozenPill: {
+    alignSelf: "flex-start",
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(255,255,255,0.2)",
+  },
+  frozenText: { color: "#FFFFFF", fontSize: fontSize.caption, fontWeight: "700" },
+
+  section: {
+    fontSize: fontSize.caption,
+    fontWeight: "700",
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+
+  stepsCard: { gap: 0, padding: spacing.lg },
+  step: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  stepGap: { marginBottom: spacing.lg },
+  stepNum: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  stepNumText: { fontSize: fontSize.caption, fontWeight: "800" },
+  stepText: { flex: 1, gap: 2 },
+  stepTitle: { fontSize: fontSize.body, fontWeight: "600" },
+  stepBody: { fontSize: fontSize.caption, lineHeight: 18 },
+
+  codeCard: { gap: spacing.md, padding: spacing.lg, alignItems: "center" },
+  code: { fontSize: 30, fontWeight: "700", letterSpacing: 4 },
+
+  statsCard: { flexDirection: "row", alignItems: "center", padding: spacing.md, borderWidth: StyleSheet.hairlineWidth },
+  stat: { flex: 1, alignItems: "center", gap: 2 },
+  statValue: { fontSize: fontSize.title, fontWeight: "700" },
+  statLabel: { fontSize: fontSize.caption },
+  divider: { width: StyleSheet.hairlineWidth, alignSelf: "stretch" },
 });
