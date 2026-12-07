@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pricingRules, serviceProducts } from "@/lib/db/schema";
 import { getProviderForService } from "./router";
@@ -142,6 +142,20 @@ async function syncCatalogue(
   if (plans.length === 0) {
     throw new Error(`${providerName} returned an empty plan catalogue — refusing to sync (possible outage or parse failure)`);
   }
+
+  // Products still listed under another provider for this service (for example the old Amigo data
+  // plans) carry that provider's plan ids. Pause them so a purchase can't reach SmartTeck with the
+  // wrong plan. This runs after the empty-catalogue check, so an outage can't pause everything.
+  await db
+    .update(serviceProducts)
+    .set({ status: "PAUSED", metadata: { pausedReason: "PROVIDER_REPLACED" }, lastSyncedAt: new Date() })
+    .where(
+      and(
+        eq(serviceProducts.serviceType, serviceType),
+        ne(serviceProducts.providerId, providerId),
+        eq(serviceProducts.status, "ACTIVE")
+      )
+    );
 
   const existing = await db.query.serviceProducts.findMany({
     where: and(eq(serviceProducts.providerId, providerId), eq(serviceProducts.serviceType, serviceType)),
