@@ -39,7 +39,8 @@ export function ScPaymentField({ priceKobo, onChange }: { priceKobo: number; onC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requested]);
 
-  if (balance == null || balance === 0) return null;
+  if (balance == null) return null;
+  const hasSc = balance > 0;
 
   if (frozen) {
     return <p className="text-[13px] text-ink-muted">SC payments are paused on your account. Contact support if you think this is a mistake.</p>;
@@ -52,16 +53,19 @@ export function ScPaymentField({ priceKobo, onChange }: { priceKobo: number; onC
       <div className="flex items-center justify-between">
         <div>
           <p className="text-[14px] font-medium">Pay part with SC</p>
-          <p className="text-[12px] text-ink-faint">You have {balance} SC (1 SC = ₦1)</p>
+          <p className="text-[12px] text-ink-faint">
+            {hasSc ? `You have ${balance} SC (1 SC = ₦1)` : "You have 0 SC. Refer friends to earn SC."}
+          </p>
         </div>
         <button
           type="button"
+          disabled={!hasSc}
           onClick={() => {
             setUseSc((v) => !v);
             setScInput(String(maxSc));
           }}
           className={clsx(
-            "tap-scale rounded-pill border px-4 py-2 text-[13px] font-medium",
+            "tap-scale rounded-pill border px-4 py-2 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-50",
             useSc ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
           )}
         >

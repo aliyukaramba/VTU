@@ -24,7 +24,8 @@ export function ScPaymentField({ priceNaira, onChange }: { priceNaira: number; o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requested]);
 
-  if (!referrals.data || balance === 0) return null;
+  if (!referrals.data) return null;
+  const hasSc = balance > 0;
 
   if (frozen) {
     return <Text style={[styles.note, { color: colors.textMuted }]}>SC payments are paused on your account. Contact support if you think this is a mistake.</Text>;
@@ -34,18 +35,21 @@ export function ScPaymentField({ priceNaira, onChange }: { priceNaira: number; o
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable
         accessibilityRole="switch"
-        accessibilityState={{ checked: useSc }}
+        accessibilityState={{ checked: useSc, disabled: !hasSc }}
+        disabled={!hasSc}
         accessibilityLabel="Pay part with SC"
         onPress={() => {
           const next = !useSc;
           setUseSc(next);
           setScText(next ? String(maxSc) : "");
         }}
-        style={styles.row}
+        style={[styles.row, !hasSc && { opacity: 0.5 }]}
       >
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[styles.title, { color: colors.text }]}>Pay part with SC</Text>
-          <Text style={[styles.sub, { color: colors.textMuted }]}>You have {balance} SC (1 SC = ₦1)</Text>
+          <Text style={[styles.sub, { color: colors.textMuted }]}>
+            {hasSc ? `You have ${balance} SC (1 SC = ₦1)` : "You have 0 SC. Refer friends to earn SC."}
+          </Text>
         </View>
         <View style={[styles.pill, { backgroundColor: useSc ? colors.primary : colors.accentSoft }]}>
           <Text style={{ color: useSc ? colors.primaryText : colors.primary, fontWeight: "700", fontSize: fontSize.caption }}>{useSc ? "On" : "Use SC"}</Text>
