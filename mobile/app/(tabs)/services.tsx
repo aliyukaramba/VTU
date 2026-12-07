@@ -13,8 +13,8 @@ export default function ServicesScreen() {
       <Text style={[styles.title, { color: colors.text }]}>Services</Text>
       <Text style={[styles.sub, { color: colors.textMuted }]}>Pay for everyday services from your wallet. Prices come from our live price list.</Text>
       <View style={styles.grid}>
-        <ServiceTile label="Airtime" description="Top up any network" icon={Phone} onPress={() => router.push("/airtime")} />
-        <ServiceTile label="Data" description="Plans with validity" icon={Wifi} tone="success" onPress={() => router.push("/data")} />
+        <ServiceTile label="Airtime" description="Top up any network" icon={Phone} variant="brand" onPress={() => router.push("/airtime")} />
+        <ServiceTile label="Data" description="Plans with validity" icon={Wifi} variant="brand" onPress={() => router.push("/data")} />
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
         <ServiceTile label="Electricity" description="Prepaid and postpaid meters" icon={Zap} tone="warning" onPress={() => router.push("/electricity")} />
