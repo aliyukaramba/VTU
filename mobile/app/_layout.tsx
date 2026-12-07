@@ -94,6 +94,8 @@ function AuthGate() {
         <Stack.Screen name="cable-tv/index" options={{ title: "Cable TV" }} />
         <Stack.Screen name="wallet/index" options={{ title: "Wallet" }} />
         <Stack.Screen name="referrals/index" options={{ title: "Refer & earn" }} />
+        <Stack.Screen name="giveaway/index" options={{ title: "Giveaway" }} />
+        <Stack.Screen name="giveaway/[id]" options={{ title: "Giveaway" }} />
         <Stack.Screen name="transactions/[id]" options={{ title: "Receipt" }} />
         <Stack.Screen name="notifications/index" options={{ title: "Notifications" }} />
         <Stack.Screen name="profile/edit" options={{ title: "Edit profile" }} />
