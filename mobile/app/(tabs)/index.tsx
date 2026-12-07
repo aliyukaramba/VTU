@@ -15,7 +15,6 @@ import { useMe, useTransactions, useUnreadCount } from "@/query/hooks";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/query/keys";
 import { formatKobo } from "@/utils/money";
-import { initials } from "@/utils/format";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
 import { useAuthStore } from "@/store/auth.store";
 
@@ -64,9 +63,6 @@ function SignedInHome() {
             </View>
           ) : null}
         </Pressable>
-        <View accessibilityLabel="Your initials" style={[styles.avatar, { backgroundColor: colors.primary }]}>
-          <Text style={styles.avatarText}>{initials(profile?.firstName, profile?.lastName, "VT")}</Text>
-        </View>
       </View>
 
       {account && !account.emailVerified ? (
