@@ -44,7 +44,7 @@ export default function ReferralsScreen() {
       // Clipboard unavailable: the code stays selectable on screen.
     }
   };
-  const signupLink = `${env.baseUrl}/signup?ref=${d.code}`;
+  const signupLink = `${env.apiBaseUrl}/signup?ref=${d.code}`;
   const share = () =>
     Share.share({
       message: `Join VTU with my referral code ${d.code} and get started here: ${signupLink}`,
