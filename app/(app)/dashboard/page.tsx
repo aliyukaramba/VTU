@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
-import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, ShieldCheck, ChevronRight, type LucideIcon } from "lucide-react";
+import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, ShieldCheck, ChevronRight, UserPlus, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
 import { transactions, wallets, profiles, users } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
@@ -19,6 +19,7 @@ const QUICK_ACTIONS: { href: string; label: string; icon: typeof Wifi; tone: Til
   { href: "/giveaway", label: "Giveaway", icon: Gift, tone: "rose" },
   { href: "/groups", label: "Groups", icon: Users, tone: "violet" },
   { href: "/favorites", label: "Favorites", icon: Star, tone: "amber" },
+  { href: "/referrals", label: "Refer & earn", icon: UserPlus, tone: "mint" },
 ];
 
 // Icon + tint per transaction type, so the activity list is scannable at a glance.
