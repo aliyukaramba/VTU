@@ -13,20 +13,20 @@ export default function ServicesScreen() {
       <Text style={[styles.title, { color: colors.text }]}>Services</Text>
       <Text style={[styles.sub, { color: colors.textMuted }]}>Pay for everyday services from your wallet. Prices come from our live price list.</Text>
       <View style={styles.grid}>
-        <ServiceTile label="Airtime" description="Top up any network" icon={Phone} variant="brand" onPress={() => router.push("/airtime")} />
-        <ServiceTile label="Data" description="Plans with validity" icon={Wifi} variant="brand" onPress={() => router.push("/data")} />
+        <ServiceTile label="Airtime" description="Top up any network" icon={Phone} tint="sky" onPress={() => router.push("/airtime")} />
+        <ServiceTile label="Data" description="Plans with validity" icon={Wifi} tint="blue" onPress={() => router.push("/data")} />
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Electricity" description="Prepaid and postpaid meters" icon={Zap} tone="warning" variant="brand" onPress={() => router.push("/electricity")} />
-        <ServiceTile label="Cable TV" description="DSTV, GOTV, Startimes" icon={Tv} variant="brand" onPress={() => router.push("/cable-tv")} />
+        <ServiceTile label="Electricity" description="Prepaid and postpaid meters" icon={Zap} tint="amber" onPress={() => router.push("/electricity")} />
+        <ServiceTile label="Cable TV" description="DSTV, GOTV, Startimes" icon={Tv} tint="violet" onPress={() => router.push("/cable-tv")} />
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Fund wallet" description="Add money with card or transfer" icon={Wallet} tone="success" variant="brand" onPress={() => router.push("/wallet")} />
-        <ServiceTile label="History" description="Receipts and transactions" icon={ReceiptText} variant="brand" onPress={() => router.push("/(tabs)/transactions")} />
+        <ServiceTile label="Fund wallet" description="Add money with card or transfer" icon={Wallet} tint="mint" onPress={() => router.push("/wallet")} />
+        <ServiceTile label="History" description="Receipts and transactions" icon={ReceiptText} tint="blue" onPress={() => router.push("/(tabs)/transactions")} />
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Refer & earn" description="Invite friends, earn SC" icon={Gift} tone="success" variant="brand" onPress={() => router.push("/referrals")} />
-        <ServiceTile label="Giveaway" description="Send data to many people" icon={Users} variant="brand" onPress={() => router.push("/giveaway")} />
+        <ServiceTile label="Refer & earn" description="Invite friends, earn SC" icon={Gift} tint="mint" onPress={() => router.push("/referrals")} />
+        <ServiceTile label="Giveaway" description="Send data to many people" icon={Users} tint="rose" onPress={() => router.push("/giveaway")} />
       </View>
     </Screen>
   );
