@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { notifications } from "@/lib/db/schema";
+import { sendPushToUser } from "@/lib/notifications/push";
 
 /**
  * In-app notifications only for now (spec §49 also lists email/SMS/push
@@ -19,4 +20,6 @@ export async function notifyUser(
   } catch (err) {
     console.error("[notifications] failed to write notification", err);
   }
+  // Also push to the user's devices. sendPushToUser never throws.
+  await sendPushToUser(userId, title, body, metadata);
 }
