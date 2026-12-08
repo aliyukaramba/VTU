@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { TINT_COLORS, tintBackground, type Tint } from "@/components/ServiceTile";
 import { useMe } from "@/query/hooks";
+import { unregisterPush } from "@/notifications/push";
 import { useAuthStore } from "@/store/auth.store";
 import { initials } from "@/utils/format";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
@@ -28,6 +29,8 @@ export default function ProfileScreen() {
         text: "Sign out",
         style: "destructive",
         onPress: async () => {
+          // Remove this device from push first, while the bearer token still works.
+          await unregisterPush();
           // Server tokens are stateless, so signing out means forgetting the token on this device.
           qc.clear();
           await signOut();

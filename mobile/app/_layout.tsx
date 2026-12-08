@@ -11,6 +11,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { ToastProvider } from "@/components/Toast";
 import { useTheme } from "@/theme";
 import { HeaderBack } from "@/components/HeaderBack";
+import { registerForPush } from "@/notifications/push";
 
 export default function RootLayout() {
   return (
@@ -52,6 +53,11 @@ function AuthGate() {
   useEffect(() => {
     bootstrap();
   }, [bootstrap]);
+
+  // Register this device for push once the user is signed in.
+  useEffect(() => {
+    if (status === "signedIn") registerForPush();
+  }, [status]);
 
   useEffect(() => {
     if (status === "loading") return;
