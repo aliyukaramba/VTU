@@ -55,11 +55,13 @@ async function seedPermissionsAndRoles() {
 }
 
 async function seedProviders() {
-  // SMARTTECK sells data; VTPASS sells airtime, electricity and cable (sandbox or live per VTPASS_ENVIRONMENT).
+  // SMARTTECK and BOLTNET both sell data (DATA_PROVIDER picks which one is used for new purchases).
+  // VTPASS sells airtime, electricity and cable (sandbox or live per VTPASS_ENVIRONMENT).
   await db
     .insert(providers)
     .values([
       { name: "SMARTTECK", isPrimary: true, isEnabled: true, supportedServices: ["DATA"] },
+      { name: "BOLTNET", isPrimary: false, isEnabled: true, supportedServices: ["DATA"] },
       { name: "VTPASS", isPrimary: false, isEnabled: true, supportedServices: ["AIRTIME", "ELECTRICITY", "CABLE"] },
     ])
     .onConflictDoNothing({ target: providers.name });
@@ -68,7 +70,7 @@ async function seedProviders() {
   // A provider with transactions or plans is kept: history must keep pointing at a real row.
   const removed = await db.execute(sql`
     delete from providers p
-    where p.name not in ('SMARTTECK', 'VTPASS')
+    where p.name not in ('SMARTTECK', 'BOLTNET', 'VTPASS')
       and not exists (select 1 from provider_transactions t where t.provider_id = p.id)
       and not exists (select 1 from service_products s where s.provider_id = p.id)
     returning p.name

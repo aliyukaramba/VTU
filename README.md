@@ -7,7 +7,7 @@ backend and database that both use.
 
 | Service | Provider | Notes |
 |---|---|---|
-| Mobile data | SmartTeck | Webhook settles pending purchases |
+| Mobile data | SmartTeck (default) or Boltnet | `DATA_PROVIDER` picks one. SmartTeck's webhook settles its pending purchases. Boltnet is requeried by request_id |
 | Airtime, electricity, cable TV | VTpass | Sandbox or live, set by `VTPASS_ENVIRONMENT` |
 | Giveaway (bulk data) | SmartTeck | Data only, like the web |
 | Wallet funding | Topify | `lib/payments/topify` |

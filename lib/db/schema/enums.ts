@@ -86,6 +86,7 @@ export const providerNameEnum = pgEnum("provider_name", [
   "SMARTTECK",
   "RINGO",
   "VTPASS",
+  "BOLTNET",
   "IACAFE",
   "DIRECT_MTN",
   "DIRECT_AIRTEL",

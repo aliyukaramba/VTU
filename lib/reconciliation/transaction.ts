@@ -1,7 +1,7 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { riskEvents, transactionEvents, transactions, wallets } from "@/lib/db/schema";
-import { getProviderForService, type ServiceType } from "@/lib/providers/router";
+import { providerTransactions, providers, riskEvents, transactionEvents, transactions, wallets } from "@/lib/db/schema";
+import { getProviderByName, getProviderForService, type ServiceType } from "@/lib/providers/router";
 import { ProviderHttpError } from "@/lib/providers/errors";
 import type { ProviderTransactionStatus } from "@/lib/providers/types";
 import { creditWalletRefund } from "@/lib/wallet/service";
@@ -29,8 +29,22 @@ export type ReconcileOutcome =
 /** `SYSTEM` for the scheduled job, `ADMIN:<userId>` when an admin presses "Requery". */
 export type ReconcileActor = "SYSTEM" | `ADMIN:${string}`;
 
-async function askProvider(type: ServiceType, clientReference: string): Promise<ProviderTransactionStatus> {
-  return getProviderForService(type).checkTransaction(clientReference);
+/**
+ * Requery the provider that handled this purchase (the one on its latest attempt row). Falls back to the
+ * current routing only when no attempt was recorded. Without this, switching DATA_PROVIDER would send
+ * old pending purchases to a provider that has never seen them.
+ */
+async function askProvider(transactionId: string, type: ServiceType, clientReference: string): Promise<ProviderTransactionStatus> {
+  const [attempt] = await db
+    .select({ name: providers.name })
+    .from(providerTransactions)
+    .innerJoin(providers, eq(providers.id, providerTransactions.providerId))
+    .where(eq(providerTransactions.transactionId, transactionId))
+    .orderBy(desc(providerTransactions.createdAt))
+    .limit(1);
+
+  const provider = (attempt && getProviderByName(attempt.name)) || getProviderForService(type);
+  return provider.checkTransaction(clientReference);
 }
 
 async function walletToRefund(txn: { id: string; userId: string; businessId: string | null }): Promise<string | null> {
@@ -67,7 +81,7 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
   let status: ProviderTransactionStatus | null = null;
   let notFoundByHttp = false;
   try {
-    status = await askProvider(txn.type as ServiceType, txn.clientReference);
+    status = await askProvider(txn.id, txn.type as ServiceType, txn.clientReference);
   } catch (err) {
     if (err instanceof ProviderHttpError && err.httpStatus === 404) {
       notFoundByHttp = true;

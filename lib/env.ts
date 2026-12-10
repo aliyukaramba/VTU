@@ -22,6 +22,13 @@ const envSchema = z.object({
   SMARTTECK_WEBHOOK_SECRET: z.string().min(1),
   SMARTTECK_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
 
+  // Which provider sells mobile data. "smartteck" keeps the existing behaviour; "boltnet" switches
+  // new data purchases to Boltnet. Pending purchases always requery the provider that handled them.
+  DATA_PROVIDER: z.enum(["smartteck", "boltnet"]).default("smartteck"),
+  BOLTNET_API_BASE_URL: z.string().url().default("https://api.boltnet.com.ng"),
+  BOLTNET_API_KEY: z.string().optional(), // Bearer token from Boltnet dashboard → Settings
+  BOLTNET_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
+
   // VTpass: airtime, electricity and cable. Optional so the app still boots for data-only setups;
   // VtpassClient throws a clear error the first time an unconfigured service is used.
   VTPASS_ENVIRONMENT: z.enum(["sandbox", "live"]).default("sandbox"),
@@ -71,6 +78,15 @@ const envSchema = z.object({
     .string()
     .default("false")
     .transform((v) => v === "true"),
+}).superRefine((value, ctx) => {
+  // Fail at boot, not on the first customer's purchase.
+  if (value.DATA_PROVIDER === "boltnet" && !value.BOLTNET_API_KEY) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["BOLTNET_API_KEY"],
+      message: "BOLTNET_API_KEY is required when DATA_PROVIDER=boltnet",
+    });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;
