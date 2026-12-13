@@ -22,6 +22,8 @@ const envSchema = z.object({
   BOLTNET_API_BASE_URL: z.string().url().default("https://api.boltnet.com.ng"),
   BOLTNET_API_KEY: z.string().optional(), // Bearer token from Boltnet dashboard → Settings
   BOLTNET_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
+  // Secret token that must appear in the webhook URL (?token=...). Without it, every webhook is refused.
+  BOLTNET_WEBHOOK_SECRET: z.string().min(16).optional(),
 
   // VTpass: airtime, electricity and cable. Optional so the app still boots for data-only setups;
   // VtpassClient throws a clear error the first time an unconfigured service is used.

@@ -65,7 +65,7 @@ First-run order matters:
 3. Set a price on each plan you want to sell.
 4. Set `CRON_SECRET` in Vercel, then add `APP_URL` and `CRON_SECRET` as GitHub repository
    secrets so the scheduled jobs run (see "Scheduled jobs").
-5. Set `BOLTNET_API_KEY` and fill in the plans in `lib/providers/boltnet/plans.ts` before running Sync plans.
+5. Set `BOLTNET_API_KEY` and `BOLTNET_WEBHOOK_SECRET`, register the webhook URL in Boltnet's dashboard, and fill in the plans in `lib/providers/boltnet/plans.ts` before running Sync plans.
 
 ## Environment variables
 
@@ -80,6 +80,7 @@ First-run order matters:
 | `BOLTNET_API_BASE_URL` | Boltnet host. Defaults to `https://api.boltnet.com.ng` |
 | `BOLTNET_API_KEY` | Boltnet Bearer token (dashboard → Settings). Checked when a data request is made, so the app still boots without it |
 | `BOLTNET_REQUEST_TIMEOUT_MS` | Request timeout. Defaults to 15000 |
+| `BOLTNET_WEBHOOK_SECRET` | Token that must appear in the webhook URL. Webhooks are refused without it |
 | `VTPASS_ENVIRONMENT` | `sandbox` or `live` |
 | `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY` | VTpass credentials. Live needs your server IP whitelisted by VTpass |
 | `TOPIFY_PUBLIC_KEY`, `TOPIFY_SECRET_KEY`, `TOPIFY_WEBHOOK_SECRET` | Wallet funding |
@@ -106,9 +107,13 @@ First-run order matters:
 - **Outcomes:** `Status` `successful` is a success. `failed`, or a 400, 403, 404 or 422 rejection,
   is a failure, and the wallet is refunded. A timeout, a 5xx, or an unclear status leaves the
   purchase pending, and reconciliation handles it.
-- **Pending purchases:** Boltnet has no webhook. Reconciliation requeries
-  `POST /api/transaction/get-by-request-id` with the purchase's `request_id`, using the provider
-  that handled the purchase.
+- **Webhook:** Boltnet posts `Transaction successful`, `Transaction failed` and balance updates to
+  `POST /api/webhooks/boltnet?token=<BOLTNET_WEBHOOK_SECRET>`. Boltnet's docs don't describe how
+  webhooks are signed, so the body is never trusted. A webhook only triggers a requery of
+  `POST /api/transaction/get-by-request-id`, and only that answer can settle a purchase. Set the
+  webhook URL in Boltnet's dashboard with the token from `BOLTNET_WEBHOOK_SECRET`.
+- **Pending purchases:** a purchase that stays pending is requeried by reconciliation, using the
+  provider that handled it.
 
 Boltnet sells data only. Airtime, electricity and cable go through VTpass.
 
@@ -151,7 +156,7 @@ only.
    `FOR UPDATE SKIP LOCKED`, so concurrent calls can't double-send. Each recipient settles
    as a success (charged), a failure (released, not charged), or pending (left for
    the webhook or reconciliation).
-4. **Reconciliation** settles recipients left pending by requerying Boltnet by `request_id`.
+4. **Reconciliation** settles recipients left pending by requerying Boltnet by `request_id`, and the Boltnet webhook can trigger the same check.
 
 The mobile progress screen calls the process route until the giveaway reaches a final state.
 Reopening the app does not resume it. There is no list of past giveaways on mobile, and the
