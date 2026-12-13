@@ -15,6 +15,7 @@ import { validationResponse } from "@/lib/http/validation";
 import { checkPurchasePin, isMobileRequest } from "@/lib/auth/purchase-pin";
 import { getScSummary, InsufficientScError, ScFrozenError } from "@/lib/referrals/service";
 import { splitPurchase } from "@/lib/referrals/rules";
+import { customerFacingReason } from "@/lib/transactions/failure-reason";
 
 const purchaseSchema = z.object({
   transactionPin: z.string().max(6).optional(),
@@ -93,6 +94,7 @@ export async function POST(req: Request) {
           transactionId: result.transactionId,
           status: result.status,
           message: "We couldn't complete this purchase. Your wallet has been refunded.",
+          reason: customerFacingReason(result.providerMessage),
         },
         { status: 200 }
       );
