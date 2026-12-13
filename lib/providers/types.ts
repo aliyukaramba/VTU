@@ -16,6 +16,8 @@ export interface DataPlan {
   capacity: string; // e.g. "2GB"
   validity: string; // e.g. "30 days"
   providerCostKobo: number;
+  /** True for share plans that the provider lists at ₦0 because they use data the buyer already holds. */
+  zeroCostShare?: boolean;
 }
 
 export interface PurchaseDataParams {
