@@ -10,6 +10,7 @@ import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
 import { ScPaymentField } from "@/components/referrals/ScPaymentField";
 import { NetworkLogo } from "@/components/network/network-logo";
+import { PLAN_GROUPS, PLAN_GROUP_LABEL, planGroup, type PlanGroup } from "@/lib/data/plan-groups";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
 const NETWORK_LABEL: Record<(typeof NETWORKS)[number], string> = { MTN: "MTN", GLO: "Glo", AIRTEL: "Airtel", "9MOBILE": "9mobile" };
@@ -31,9 +32,11 @@ export default function DataPurchasePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scAmount, setScAmount] = useState(0);
+  const [group, setGroup] = useState<PlanGroup | "all">("all");
 
   useEffect(() => {
     setSelectedPlan(null);
+    setGroup("all");
     safeFetch(`/api/data/plans?network=${network}`)
       .then((r) => r.json())
       .then((d) => setPlans(d.data ?? []))
@@ -91,8 +94,32 @@ export default function DataPurchasePage() {
         })}
       </div>
 
+      <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="Plan duration">
+        {(["all", ...PLAN_GROUPS] as const).map((g) => {
+          const count = g === "all" ? plans.length : plans.filter((p) => planGroup(p.validity) === g).length;
+          const active = group === g;
+          return (
+            <button
+              key={g}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setGroup(g)}
+              className={clsx(
+                "tap-scale shrink-0 rounded-pill px-3.5 py-1.5 text-[12px] font-semibold",
+                active ? "bg-accent text-white" : "border border-line text-ink-muted"
+              )}
+            >
+              {g === "all" ? "All" : PLAN_GROUP_LABEL[g]} · {count}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-2 gap-3">
-        {plans.map((plan) => (
+        {plans
+          .filter((plan) => group === "all" || planGroup(plan.validity) === group)
+          .map((plan) => (
           <button
             key={plan.id}
             onClick={() => setSelectedPlan(plan)}
@@ -106,6 +133,9 @@ export default function DataPurchasePage() {
             <span className="mt-1 text-[14px] font-medium text-accent">{formatNaira(plan.priceKobo)}</span>
           </button>
         ))}
+        {plans.length > 0 && plans.every((p) => group !== "all" && planGroup(p.validity) !== group) && (
+          <p className="col-span-2 py-6 text-center text-[13px] text-ink-muted">No {PLAN_GROUP_LABEL[group as PlanGroup].toLowerCase()} plans for {network}.</p>
+        )}
         {plans.length === 0 && (
           <p className="col-span-2 py-6 text-center text-[13px] text-ink-muted">No plans available for {network} right now.</p>
         )}
