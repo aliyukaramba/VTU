@@ -9,16 +9,10 @@ import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
 import { ScPaymentField } from "@/components/referrals/ScPaymentField";
+import { NetworkLogo } from "@/components/network/network-logo";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
 const NETWORK_LABEL: Record<(typeof NETWORKS)[number], string> = { MTN: "MTN", GLO: "Glo", AIRTEL: "Airtel", "9MOBILE": "9mobile" };
-/** Approximate brand colours for the network badges. */
-const NETWORK_BRAND: Record<(typeof NETWORKS)[number], { bg: string; fg: string }> = {
-  MTN: { bg: "#FFCC00", fg: "#000000" },
-  GLO: { bg: "#00A651", fg: "#FFFFFF" },
-  AIRTEL: { bg: "#E40000", fg: "#FFFFFF" },
-  "9MOBILE": { bg: "#006B3F", fg: "#FFFFFF" },
-};
 
 interface Plan {
   id: string;
@@ -85,12 +79,11 @@ export default function DataPurchasePage() {
             <button key={n} type="button" onClick={() => setNetwork(n)} aria-pressed={active} className="tap-scale flex flex-col items-center gap-2">
               <span
                 className={clsx(
-                  "flex h-14 w-14 items-center justify-center rounded-full border-[3px] text-[13px] font-bold transition",
+                  "flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[3px] transition",
                   active ? "border-[#16bac6] shadow-[0_0_0_3px_rgba(22,186,198,0.25)]" : "border-transparent"
                 )}
-                style={{ background: NETWORK_BRAND[n].bg, color: NETWORK_BRAND[n].fg }}
               >
-                {n === "MTN" ? "MTN" : NETWORK_LABEL[n].charAt(0)}
+                <NetworkLogo network={n} />
               </span>
               <span className={clsx("text-[12px] font-semibold", active ? "text-accent" : "text-ink-muted")}>{NETWORK_LABEL[n]}</span>
             </button>
