@@ -20,6 +20,8 @@ const purchaseSchema = z.object({
   transactionPin: z.string().max(6).optional(),
   serviceProductId: z.string().min(1),
   phoneNumber: z.string().min(10).max(15),
+  // True if the recipient's number was ported from another network. Optional; defaults to false.
+  isPortedNumber: z.boolean().optional().default(false),
   // Whole SC (1 SC = ₦1) paying part of the plan price. The rest is charged in naira.
   scAmount: z.number().int().min(0).max(50_000).optional().default(0),
 });
@@ -79,6 +81,7 @@ export async function POST(req: Request) {
       providerPlanId: product.providerPlanId,
       network: product.network,
       rawPhoneNumber: parsed.data.phoneNumber,
+      isPortedNumber: parsed.data.isPortedNumber,
       priceTier: "consumer",
       scSpend,
     });

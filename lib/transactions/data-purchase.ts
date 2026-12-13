@@ -21,6 +21,8 @@ export interface PurchaseDataInput {
   providerPlanId: string; // e.g. SmartTeck's plan id, from the service_products row
   network: "MTN" | "GLO" | "AIRTEL" | "9MOBILE";
   rawPhoneNumber: string;
+  /** True if the recipient's number was ported from another network. Passed to the provider; defaults to false. */
+  isPortedNumber?: boolean;
   priceTier: PriceTier;
   /** Whole SC paying part of the plan price (1 SC = ₦1). The rest is charged in naira. */
   scSpend?: number;
@@ -131,6 +133,7 @@ export async function purchaseData(input: PurchaseDataInput): Promise<PurchaseDa
     const result = await provider.purchaseData({
       network: input.network,
       localPhoneNumber: localPhone,
+      isPortedNumber: input.isPortedNumber ?? false,
       providerPlanId: input.providerPlanId,
       clientReference,
       idempotencyKey,

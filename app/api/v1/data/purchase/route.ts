@@ -14,6 +14,8 @@ import { BUSINESS_PERMISSIONS } from "@/lib/auth/rbac";
 const schema = z.object({
   serviceProductId: z.string().min(1),
   phoneNumber: z.string().min(10).max(15),
+  // True if the recipient's number was ported from another network. Optional; defaults to false.
+  isPortedNumber: z.boolean().optional().default(false),
 });
 
 export const POST = withApiAuth("/api/v1/data/purchase", async (req, ctx) => {
@@ -48,6 +50,7 @@ export const POST = withApiAuth("/api/v1/data/purchase", async (req, ctx) => {
       providerPlanId: product.providerPlanId,
       network: product.network as "MTN" | "GLO" | "AIRTEL" | "9MOBILE",
       rawPhoneNumber: parsed.data.phoneNumber,
+      isPortedNumber: parsed.data.isPortedNumber,
       priceTier: "api",
       idempotencyKeyOverride: idempotencyKey,
     })
