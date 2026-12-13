@@ -2,15 +2,20 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Data, airtime & bills",
-    short_name: "Bills",
-    description: "Buy data, airtime, electricity and cable — and send to everyone at once with Giveaway.",
+    name: "SC Data",
+    short_name: "SC Data",
+    description: "Buy data, airtime, electricity and cable, and send to everyone at once with Giveaway.",
+    id: "/",
     start_url: "/dashboard",
+    scope: "/",
     display: "standalone",
-    background_color: "#0b0c1d",
-    theme_color: "#0b0c1d",
+    orientation: "portrait",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     icons: [
-      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

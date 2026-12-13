@@ -11,6 +11,9 @@ const sans = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Data, airtime & bills, sorted",
   description: "Buy data, airtime, electricity and cable — and send airtime or data to everyone at once with Giveaway.",
+  applicationName: "SC Data",
+  appleWebApp: { capable: true, title: "SC Data", statusBarStyle: "default" },
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
