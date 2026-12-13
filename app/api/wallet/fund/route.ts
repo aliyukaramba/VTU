@@ -8,6 +8,8 @@ import { validationResponse } from "@/lib/http/validation";
 
 const fundSchema = z.object({
   amountNaira: z.number().positive().max(10_000_000), // real bounds come from admin settings
+  // The mobile app opens checkout in an in-app browser sheet and needs the callback to hand back to the app.
+  client: z.enum(["web", "mobile"]).optional(),
 });
 
 export async function POST(req: Request) {
@@ -38,7 +40,10 @@ export async function POST(req: Request) {
       userId: session.user.id,
       email: session.user.email,
       amountKobo: Math.round(parsed.data.amountNaira * 100),
-      callbackUrl: `${env.NEXT_PUBLIC_APP_URL}/wallet/fund/callback`,
+      callbackUrl:
+        parsed.data.client === "mobile"
+          ? `${env.NEXT_PUBLIC_APP_URL}/wallet/fund/callback?app=1`
+          : `${env.NEXT_PUBLIC_APP_URL}/wallet/fund/callback`,
     });
 
     return NextResponse.json(result);
