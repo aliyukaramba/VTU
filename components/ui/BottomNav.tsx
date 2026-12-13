@@ -39,7 +39,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="pillnav fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] lg:hidden"
+      className="pillnav fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+4px)] lg:hidden"
       data-idle={idle ? "true" : undefined}
     >
       <div className="pillnav-bar mx-auto max-w-[480px]" style={{ "--i": Math.max(activeIndex, 0) } as CSSProperties}>
