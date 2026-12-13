@@ -28,6 +28,8 @@ interface CatalogueRow {
   validity: string | null;
   providerCostKobo: number;
   metadata?: Record<string, unknown>;
+  /** Lets a ₦0 cost through: only for share plans, never for a plan whose price failed to parse. */
+  allowZeroCost?: boolean;
 }
 
 /**
@@ -63,6 +65,7 @@ export async function syncDataPlans(): Promise<SyncResult> {
       capacity: p.capacity,
       validity: p.validity,
       providerCostKobo: p.providerCostKobo,
+      allowZeroCost: p.zeroCostShare === true,
     })),
     "PLAN_SYNC"
   );
@@ -176,7 +179,8 @@ async function syncCatalogue(
   const now = new Date();
 
   for (const plan of plans) {
-    if (!Number.isInteger(plan.providerCostKobo) || plan.providerCostKobo <= 0) {
+    const costOk = plan.allowZeroCost ? plan.providerCostKobo >= 0 : plan.providerCostKobo > 0;
+    if (!Number.isInteger(plan.providerCostKobo) || !costOk) {
       result.skippedInvalid += 1;
       continue;
     }
