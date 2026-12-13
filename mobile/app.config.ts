@@ -20,6 +20,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   icon: "./assets/icon.png",
+  // Start-up screen: the SC logo on white, shown while the app loads.
+  splash: { image: "./assets/splash.png", resizeMode: "contain", backgroundColor: "#FFFFFF" },
   ios: {
     supportsTablet: true,
     bundleIdentifier: IOS_BUNDLE_ID,
@@ -29,7 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: ANDROID_PACKAGE,
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#123F78",
+      backgroundColor: "#FFFFFF",
     },
     permissions: [],
     blockedPermissions: ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
