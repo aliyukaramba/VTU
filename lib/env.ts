@@ -17,14 +17,8 @@ const envSchema = z.object({
   PIN_HASH_PEPPER: z.string().min(16),
   ENCRYPTION_KEY: z.string().min(1), // base64-encoded 32-byte key; see lib/security/encryption.ts
 
-  SMARTTECK_API_BASE_URL: z.string().url().default("https://app.lalita.ng"),
-  SMARTTECK_API_TOKEN: z.string().min(1),
-  SMARTTECK_WEBHOOK_SECRET: z.string().min(1),
-  SMARTTECK_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
-
-  // Which provider sells mobile data. "smartteck" keeps the existing behaviour; "boltnet" switches
-  // new data purchases to Boltnet. Pending purchases always requery the provider that handled them.
-  DATA_PROVIDER: z.enum(["smartteck", "boltnet"]).default("smartteck"),
+  // Data (mobile data, giveaways). Boltnet is the only data provider. Its key is checked when a request is
+  // made, not at boot, so the app and the seed script still start without it.
   BOLTNET_API_BASE_URL: z.string().url().default("https://api.boltnet.com.ng"),
   BOLTNET_API_KEY: z.string().optional(), // Bearer token from Boltnet dashboard → Settings
   BOLTNET_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
@@ -78,15 +72,6 @@ const envSchema = z.object({
     .string()
     .default("false")
     .transform((v) => v === "true"),
-}).superRefine((value, ctx) => {
-  // Fail at boot, not on the first customer's purchase.
-  if (value.DATA_PROVIDER === "boltnet" && !value.BOLTNET_API_KEY) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["BOLTNET_API_KEY"],
-      message: "BOLTNET_API_KEY is required when DATA_PROVIDER=boltnet",
-    });
-  }
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -106,8 +91,6 @@ const BUILD_PLACEHOLDERS: Record<string, string> = {
   JWT_SIGNING_SECRET: "build-placeholder-secret-at-least-32-chars",
   PIN_HASH_PEPPER: "build-placeholder-pepper",
   ENCRYPTION_KEY: "build-placeholder-key",
-  SMARTTECK_API_TOKEN: "build-placeholder-key",
-  SMARTTECK_WEBHOOK_SECRET: "build-placeholder-webhook-secret",
 };
 
 const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";

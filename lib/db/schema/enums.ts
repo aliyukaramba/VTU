@@ -83,7 +83,7 @@ export const serviceTypeEnum = pgEnum("service_type", [
 export const providerNameEnum = pgEnum("provider_name", [
   "AMIGO",
   "CLUBKONNECT",
-  "SMARTTECK",
+  "SMARTTECK", // legacy: no adapter any more; kept so existing rows stay valid
   "RINGO",
   "VTPASS",
   "BOLTNET",

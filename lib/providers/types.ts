@@ -2,7 +2,7 @@
  * The contract every data/airtime/electricity/cable provider must
  * implement. Nothing outside lib/providers/** and the transaction
  * engine (lib/transactions/**) should ever import a specific provider
- * (e.g. SmartteckClient) directly — always go through VTUProvider so
+ * (e.g. BoltnetClient) directly — always go through VTUProvider so
  * swapping providers is a routing config change, not a rewrite
  * (spec §3, §69).
  */

@@ -1,5 +1,3 @@
-import { env } from "@/lib/env";
-import { SmartteckProvider } from "./smartteck/provider";
 import { BoltnetProvider } from "./boltnet/provider";
 import { VtpassProvider } from "./vtpass/provider";
 import type { VTUProvider } from "./types";
@@ -9,14 +7,13 @@ export type ServiceType = "DATA" | "AIRTIME" | "ELECTRICITY" | "CABLE";
 /**
  * The ONLY place that maps a provider name to a VTUProvider instance.
  *
- *   DATA                          -> DATA_PROVIDER: SmartTeck (default) or Boltnet
+ *   DATA                          -> Boltnet (data only)
  *   AIRTIME / ELECTRICITY / CABLE -> VTpass    (sandbox or live, see VTPASS_ENVIRONMENT)
  *
  * To add another provider later, implement VTUProvider, register it
  * here, and route the relevant service to it in resolveProviderName().
  */
 const PROVIDER_REGISTRY: Record<string, () => VTUProvider> = {
-  smartteck: () => new SmartteckProvider(),
   boltnet: () => new BoltnetProvider(),
   vtpass: () => new VtpassProvider(),
 };
@@ -30,7 +27,7 @@ let cache: Partial<Record<ServiceType, VTUProvider>> = {};
 const byName = new Map<string, VTUProvider>();
 
 function resolveProviderName(service: ServiceType): string {
-  return service === "DATA" ? env.DATA_PROVIDER : "vtpass";
+  return service === "DATA" ? "boltnet" : "vtpass";
 }
 
 function instantiate(providerName: string, service: string): VTUProvider {
@@ -56,7 +53,7 @@ export function getProviderForService(service: ServiceType): VTUProvider {
 /**
  * The adapter for a provider row name (e.g. "BOLTNET"), or null if this code has no such adapter.
  * Reconciliation uses this so a purchase is requeried against the provider that actually handled it,
- * even after DATA_PROVIDER has been switched.
+ * even if a service is later routed to a different provider.
  */
 export function getProviderByName(providerName: string): VTUProvider | null {
   const key = providerName.toLowerCase();

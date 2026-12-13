@@ -7,9 +7,9 @@ backend and database that both use.
 
 | Service | Provider | Notes |
 |---|---|---|
-| Mobile data | SmartTeck (default) or Boltnet | `DATA_PROVIDER` picks one. SmartTeck's webhook settles its pending purchases. Boltnet is requeried by request_id |
+| Mobile data | Boltnet | Pending purchases are requeried by `request_id` |
 | Airtime, electricity, cable TV | VTpass | Sandbox or live, set by `VTPASS_ENVIRONMENT` |
-| Giveaway (bulk data) | SmartTeck | Data only, like the web |
+| Giveaway (bulk data) | Boltnet | Data only, like the web |
 | Wallet funding | Topify | `lib/payments/topify` |
 
 Read "Known gaps" before you rely on anything. The provider integrations, the test suite and
@@ -32,7 +32,7 @@ lib/wallet/             Wallet API (credit, debit, reserve, refund)
 lib/ledger/             The only code allowed to change wallets.balanceKobo
 lib/pricing/            Customer price from provider cost and margin
 lib/providers/          VTUProvider interface, adapters, router
-  smartteck/            SmartTeck client, data adapter, webhook handling
+  boltnet/              Boltnet client and data adapter
   vtpass/               VTpass adapter (airtime, electricity, cable)
 lib/transactions/       Purchase flow: debit, call provider, settle
 lib/giveaway/           Giveaway preview, create, batched processing
@@ -52,7 +52,7 @@ balance. Providers and the frontend never calculate one.
 npm install
 cp .env.example .env.local    # fill in the values; lib/env.ts refuses to boot without the required ones
 npm run db:migrate            # apply the migrations in drizzle/, and read them first
-npm run db:seed               # roles, permissions and the provider rows (SMARTTECK, VTPASS)
+npm run db:seed               # roles, permissions and the provider rows (BOLTNET, VTPASS)
 npm run dev
 ```
 
@@ -65,7 +65,7 @@ First-run order matters:
 3. Set a price on each plan you want to sell.
 4. Set `CRON_SECRET` in Vercel, then add `APP_URL` and `CRON_SECRET` as GitHub repository
    secrets so the scheduled jobs run (see "Scheduled jobs").
-5. Register the SmartTeck webhook (see "SmartTeck webhook").
+5. Set `BOLTNET_API_KEY` and fill in the plans in `lib/providers/boltnet/plans.ts` before running Sync plans.
 
 ## Environment variables
 
@@ -77,10 +77,9 @@ First-run order matters:
 | `NEXT_PUBLIC_APP_URL`, `APP_URL`, `APP_NAME` | Public URL, and the name used in emails and authenticator apps |
 | `NEXTAUTH_SECRET`, `JWT_SIGNING_SECRET`, `PIN_HASH_PEPPER`, `ENCRYPTION_KEY` | Secrets. Set each to a unique random value |
 | `CRON_SECRET` | Bearer token for the scheduled job routes |
-| `SMARTTECK_API_BASE_URL` | SmartTeck host. Defaults to `https://app.lalita.ng` |
-| `SMARTTECK_API_TOKEN` | SmartTeck API token (dashboard → Developer Settings → API Access → Generate API Token; shown once) |
-| `SMARTTECK_WEBHOOK_SECRET` | Secret for verifying SmartTeck webhooks (dashboard → Developer Settings → Webhooks) |
-| `SMARTTECK_REQUEST_TIMEOUT_MS` | Request timeout. Defaults to 15000 |
+| `BOLTNET_API_BASE_URL` | Boltnet host. Defaults to `https://api.boltnet.com.ng` |
+| `BOLTNET_API_KEY` | Boltnet Bearer token (dashboard → Settings). Checked when a data request is made, so the app still boots without it |
+| `BOLTNET_REQUEST_TIMEOUT_MS` | Request timeout. Defaults to 15000 |
 | `VTPASS_ENVIRONMENT` | `sandbox` or `live` |
 | `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY` | VTpass credentials. Live needs your server IP whitelisted by VTpass |
 | `TOPIFY_PUBLIC_KEY`, `TOPIFY_SECRET_KEY`, `TOPIFY_WEBHOOK_SECRET` | Wallet funding |
@@ -93,21 +92,25 @@ First-run order matters:
 
 ## Products and providers
 
-### Mobile data: SmartTeck
+### Mobile data: Boltnet
 
-`lib/providers/smartteck` calls SmartTeck's data endpoints (docs.smartteck.ng/docs/v1):
+`lib/providers/boltnet` calls Boltnet's data endpoints (api.boltnet.com.ng):
 
-- **Plans:** `GET /api/data_plans`. Plans are synced into `service_products`. A plan whose
-  provider changes is paused, not sold.
-- **Purchase:** `POST /api/data/{reference}`. Our transaction reference is sent as the
-  path reference, so a retry can't buy twice. Network codes: 1 MTN, 2 Glo, 3 9mobile, 4 Airtel.
-- **Outcomes:** `successful` is a success. `failed` is a failure, and the wallet is refunded.
-  A 422 with no purchase record (validation, insufficient balance, limits) is also a failure
-  and is refunded. A timeout or a 5xx leaves the purchase pending, and reconciliation handles it.
-- **Pending purchases:** SmartTeck has no status lookup. Pending purchases settle when
-  SmartTeck's webhook arrives. Reconciliation keeps the purchase pending and, after five
-  attempts, raises a risk event for an admin.
-- **Rate limit:** SmartTeck allows 30 requests a minute.
+- **Plans:** Boltnet has no plan-list endpoint, so plans are listed by hand in
+  `lib/providers/boltnet/plans.ts`. Sync plans refuses an empty list.
+- **Purchase:** `POST /api/data/`. Our `clientReference` is sent as `request_id`, so a retry with
+  the same reference returns the existing transaction instead of buying again. Network IDs:
+  1 MTN, 2 Airtel, 3 Glo, 4 9mobile.
+- **Ported numbers:** the purchase routes accept `isPortedNumber` (default `false`), sent as
+  `Ported_number`.
+- **Outcomes:** `Status` `successful` is a success. `failed`, or a 400, 403, 404 or 422 rejection,
+  is a failure, and the wallet is refunded. A timeout, a 5xx, or an unclear status leaves the
+  purchase pending, and reconciliation handles it.
+- **Pending purchases:** Boltnet has no webhook. Reconciliation requeries
+  `POST /api/transaction/get-by-request-id` with the purchase's `request_id`, using the provider
+  that handled the purchase.
+
+Boltnet sells data only. Airtime, electricity and cable go through VTpass.
 
 ### Airtime, electricity and cable TV: VTpass
 
@@ -119,26 +122,6 @@ name before payment. Setup and sandbox steps are in `VTPASS-INTEGRATION.md`.
 `lib/providers/router.ts` maps each service to a provider. It is the only place that does.
 ClubKonnect and Amigo have been removed. The database `provider_name` enum still contains
 `AMIGO`, `CLUBKONNECT` and `MOCK`; they are unused, and removing enum values needs a migration.
-
-## SmartTeck webhook
-
-SmartTeck posts transaction events to `POST /api/webhooks/smartteck`.
-
-- **Setup:** register `https://<your-domain>/api/webhooks/smartteck` in the SmartTeck
-  dashboard (Developer Settings → Webhooks), and set `SMARTTECK_WEBHOOK_SECRET` to the
-  secret shown there.
-- **Verification:** SmartTeck sends `X-Webhook-Signature: sha256=<hex>` and
-  `X-Webhook-Timestamp`. The signature is HMAC-SHA256 over `${timestamp}.${rawBody}`. The
-  check runs on the raw body before any JSON is parsed. Requests older than five minutes are
-  rejected.
-- **Events handled:** `transaction.success` and `transaction.failed`. They settle a pending
-  single purchase, or a pending Giveaway recipient, identified by SmartTeck's reference (`DT…`).
-  An event for a purchase that is already settled is ignored. A failed purchase is refunded
-  once, to the wallet it was debited from. `transaction.pending`, `transaction.refunded` and
-  `transaction.status_update` are acknowledged and ignored.
-- **Retries:** the route returns 500 if settlement fails, so SmartTeck retries the event.
-
-Tests for the signature check are in `lib/providers/smartteck/webhook.test.ts`.
 
 ## Transaction PIN, referrals and SC
 
@@ -168,7 +151,7 @@ only.
    `FOR UPDATE SKIP LOCKED`, so concurrent calls can't double-send. Each recipient settles
    as a success (charged), a failure (released, not charged), or pending (left for
    the webhook or reconciliation).
-4. **Reconciliation** settles recipients left pending. For SmartTeck, that's the webhook.
+4. **Reconciliation** settles recipients left pending by requerying Boltnet by `request_id`.
 
 The mobile progress screen calls the process route until the giveaway reaches a final state.
 Reopening the app does not resume it. There is no list of past giveaways on mobile, and the
@@ -255,12 +238,12 @@ export is written to the audit log.
 
 ## Known gaps
 
-- **Provider behaviour is unverified against live services.** The SmartTeck request and
-  response shapes come from its documentation. The sample responses weren't available in full,
-  so the field mapping (`data` wrapper, `ident`, `Status`, `amount` as the provider cost) must be
-  checked with one real purchase. VTpass has not been run against its live API either.
-- **SmartTeck's webhook payload** was read from the event summaries, not the full examples.
-  Check a real `transaction.success` and `transaction.failed` event before going live.
+- **Provider behaviour is unverified against live services.** The Boltnet request and response
+  shapes come from its documentation. The field mapping (`ident`, `Status`, `amount` as the
+  provider cost, and the lookup response) must be checked with one real purchase. VTpass has not
+  been run against its live API either.
+- **Boltnet plans** are not in the API. `lib/providers/boltnet/plans.ts` is empty until they are
+  added by hand, and the network for each plan must be set from Boltnet's dashboard.
 - **Giveaway and webhook PIN attempts** are not limited by the per-user PIN limiter. The
   Giveaway route does its own rate limit only.
 - **Web purchases don't ask for a transaction PIN.** This is intentional for now. Mobile and
@@ -270,17 +253,17 @@ export is written to the audit log.
 - **Not built:** email and SMS delivery without provider accounts, push notifications, a
   PWA, a Moniepoint adapter, device or IP anomaly detection, a mobile admin, and a list of past
   giveaways in the app.
-- **Migrations** `0000` to `0003` are committed. Read each SQL file before you run it in a
+- **Migrations** `0000` to `0004` are committed. Read each SQL file before you run it in a
   new environment.
 
 ## Before you go live
 
-1. Make one real SmartTeck purchase and one webhook round-trip. Check the response and
-   webhook shapes against the code (see "Known gaps").
+1. Make one real Boltnet purchase, and requery it by `request_id`. Check the response and lookup
+   shapes against the code (see "Known gaps").
 2. Set `VTPASS_ENVIRONMENT=sandbox` until VTpass sandbox purchases work end to end. Then switch
    to `live`, and whitelist your server IP with VTpass.
 3. Set every secret to a unique random value: `ENCRYPTION_KEY`, `PIN_HASH_PEPPER`,
-   `NEXTAUTH_SECRET`, `JWT_SIGNING_SECRET`, `CRON_SECRET`, `SMARTTECK_WEBHOOK_SECRET`.
+   `NEXTAUTH_SECRET`, `JWT_SIGNING_SECRET`, `CRON_SECRET`.
 4. Review every migration in `drizzle/` before running it.
 5. Load-test the wallet debit path. It takes a row lock per transaction, so know the ceiling per
    wallet before a large Giveaway runs.

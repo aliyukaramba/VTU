@@ -21,7 +21,7 @@ const purchaseParams = {
 };
 
 describe("Boltnet network mapping", () => {
-  it("uses Boltnet's IDs (MTN 1, AIRTEL 2, GLO 3, 9MOBILE 4), not SmartTeck's", () => {
+  it("uses Boltnet's IDs (MTN 1, AIRTEL 2, GLO 3, 9MOBILE 4)", () => {
     expect(NETWORK_TO_BOLTNET).toEqual({ MTN: 1, AIRTEL: 2, GLO: 3, "9MOBILE": 4 });
     expect(networkFromBoltnetId(3)).toBe("GLO");
     expect(networkFromBoltnetId("4")).toBe("9MOBILE");

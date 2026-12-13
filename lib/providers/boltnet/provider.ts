@@ -28,8 +28,8 @@ import type {
 const PROVIDER = "BOLTNET";
 
 /**
- * Boltnet adapter for DATA (https://api.boltnet.com.ng). Selected with DATA_PROVIDER=boltnet
- * (see lib/providers/router.ts). Airtime, electricity and cable are not handled here.
+ * Boltnet adapter for DATA (https://api.boltnet.com.ng). lib/providers/router.ts routes data here.
+ * Airtime, electricity and cable are not handled here.
  *
  * request_id is our clientReference, so a timed-out purchase can be looked up and a retry can never
  * be charged twice (Boltnet returns the existing transaction for a repeated request_id).

@@ -46,7 +46,7 @@ interface CatalogueRow {
  *  - If a provider cost rises above the current consumer price, the
  *    plan is PAUSED rather than sold at a guaranteed loss.
  *  - Plans with a non-positive cost are skipped as invalid: it usually
- *    means the price field wasn't parsed (see the SmartTeck client's
+ *    means the price field wasn't parsed (see the Boltnet client's
  *    unverified-response-shape caveat), and a ₦0 cost would defeat the
  *    below-cost check above.
  */
@@ -144,7 +144,7 @@ async function syncCatalogue(
   }
 
   // Products still listed under another provider for this service (for example the old Amigo data
-  // plans) carry that provider's plan ids. Pause them so a purchase can't reach SmartTeck with the
+  // plans) carry that provider's plan ids. Pause them so a purchase can't reach the wrong provider with the
   // wrong plan. This runs after the empty-catalogue check, so an outage can't pause everything.
   await db
     .update(serviceProducts)

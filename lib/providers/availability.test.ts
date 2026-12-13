@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findFirst } = vi.hoisted(() => ({ findFirst: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: { query: { providers: { findFirst } } } }));
-vi.mock("./router", () => ({ getProviderForService: vi.fn(() => ({ name: "SMARTTECK" })) }));
+vi.mock("./router", () => ({ getProviderForService: vi.fn(() => ({ name: "BOLTNET" })) }));
 
 import { invalidateProviderAvailability, isProviderEnabledForService } from "./availability";
 import { getProviderForService } from "./router";
@@ -10,8 +10,8 @@ import { getProviderForService } from "./router";
 describe("isProviderEnabledForService", () => {
   beforeEach(() => {
     findFirst.mockReset();
-    invalidateProviderAvailability("SMARTTECK");
-    vi.mocked(getProviderForService).mockReturnValue({ name: "SMARTTECK" } as never);
+    invalidateProviderAvailability("BOLTNET");
+    vi.mocked(getProviderForService).mockReturnValue({ name: "BOLTNET" } as never);
   });
 
   it("is true when the provider row is enabled", async () => {
@@ -49,7 +49,7 @@ describe("isProviderEnabledForService", () => {
     expect(await isProviderEnabledForService("DATA")).toBe(false);
     findFirst.mockResolvedValue({ isEnabled: true });
     expect(await isProviderEnabledForService("DATA")).toBe(false); // cached
-    invalidateProviderAvailability("SMARTTECK");
+    invalidateProviderAvailability("BOLTNET");
     expect(await isProviderEnabledForService("DATA")).toBe(true);
   });
 });

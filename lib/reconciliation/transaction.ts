@@ -31,7 +31,7 @@ export type ReconcileActor = "SYSTEM" | `ADMIN:${string}`;
 
 /**
  * Requery the provider that handled this purchase (the one on its latest attempt row). Falls back to the
- * current routing only when no attempt was recorded. Without this, switching DATA_PROVIDER would send
+ * current routing only when no attempt was recorded. Without this, changing a service's provider would send
  * old pending purchases to a provider that has never seen them.
  */
 async function askProvider(transactionId: string, type: ServiceType, clientReference: string): Promise<ProviderTransactionStatus> {

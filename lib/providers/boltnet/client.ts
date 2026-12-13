@@ -7,7 +7,7 @@ import { ProviderHttpError, ProviderTimeoutError } from "@/lib/providers/errors"
  *   POST /api/transaction/get-by-request-id  look up a purchase by our request_id (requires the token)
  * Auth: `Authorization: Bearer <BOLTNET_API_KEY>` on every request.
  *
- * Boltnet network IDs: 1=MTN, 2=AIRTEL, 3=GLO, 4=9MOBILE (different from SmartTeck; see mapping.ts).
+ * Boltnet network IDs: 1=MTN, 2=AIRTEL, 3=GLO, 4=9MOBILE (see mapping.ts).
  */
 
 export interface BoltnetDataPurchaseRequest {

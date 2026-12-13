@@ -2,6 +2,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { providers } from "@/lib/db/schema";
 
+/** A value of providers.name (the DB enum), for casting provider names from adapters. */
+type ProviderName = (typeof providers.$inferSelect)["name"];
+
 const cache = new Map<string, string>();
 
 /**
@@ -16,7 +19,7 @@ export async function resolveProviderRowId(providerName: string): Promise<string
   if (cached) return cached;
 
   const row = await db.query.providers.findFirst({
-    where: eq(providers.name, providerName as "SMARTTECK"),
+    where: eq(providers.name, providerName as ProviderName),
   });
   if (!row) {
     throw new Error(`Provider "${providerName}" is not registered in the providers table — run the seed script`);

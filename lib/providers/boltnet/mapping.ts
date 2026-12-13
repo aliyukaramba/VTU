@@ -1,6 +1,6 @@
 import type { NetworkCode, ProviderTransactionResult } from "@/lib/providers/types";
 
-/** Boltnet's network IDs (docs: "Network IDs"). Note the order differs from SmartTeck. */
+/** Boltnet's network IDs (docs: "Network IDs"). Its order is its own; do not reuse IDs from other providers. */
 export const NETWORK_TO_BOLTNET: Record<NetworkCode, 1 | 2 | 3 | 4> = {
   MTN: 1,
   AIRTEL: 2,

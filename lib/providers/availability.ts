@@ -6,6 +6,9 @@ import { getProviderForService, type ServiceType } from "./router";
 
 // Short TTL: the admin toggle also clears this cache on the instance that
 // handled it, and other instances catch up within seconds.
+/** A value of providers.name (the DB enum), for casting provider names from adapters. */
+type ProviderName = (typeof providers.$inferSelect)["name"];
+
 const cache = new TtlCache<boolean>(10_000);
 
 /**
@@ -28,7 +31,7 @@ export async function isProviderEnabledForService(service: ServiceType): Promise
   if (cached !== undefined) return cached;
 
   try {
-    const row = await db.query.providers.findFirst({ where: eq(providers.name, name as "SMARTTECK") });
+    const row = await db.query.providers.findFirst({ where: eq(providers.name, name as ProviderName) });
     const enabled = row ? row.isEnabled : true;
     cache.set(name, enabled);
     return enabled;

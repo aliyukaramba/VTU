@@ -18,7 +18,7 @@ export interface PurchaseDataInput {
   walletId: string;
   businessId?: string;
   serviceProductId: string;
-  providerPlanId: string; // e.g. SmartTeck's plan id, from the service_products row
+  providerPlanId: string; // e.g. Boltnet's plan id, from the service_products row
   network: "MTN" | "GLO" | "AIRTEL" | "9MOBILE";
   rawPhoneNumber: string;
   /** True if the recipient's number was ported from another network. Passed to the provider; defaults to false. */
