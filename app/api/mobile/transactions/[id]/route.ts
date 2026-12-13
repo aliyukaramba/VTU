@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { transactions } from "@/lib/db/schema";
+import { customerFacingReason } from "@/lib/transactions/failure-reason";
 import { requireSession, UnauthenticatedError } from "@/lib/auth/session";
 import { GENERIC_ERROR, SESSION_EXPIRED } from "@/lib/errors/friendly";
 
@@ -40,6 +41,9 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
         providerReference: txn.providerReference,
         createdAt: txn.createdAt,
         completedAt: txn.completedAt,
+        // Only a sanitised sentence from the provider; the raw metadata stays on the server.
+        failureReason:
+          txn.status === "FAILED" ? customerFacingReason((txn.metadata as Record<string, unknown> | null)?.providerMessage) : null,
       },
       { headers: { "Cache-Control": "no-store" } }
     );

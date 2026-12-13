@@ -42,7 +42,10 @@ export function usePurchase() {
           await invalidate();
           const outcome = purchaseOutcome(res);
           if (outcome === "success") toast.show("Purchase successful.", "success");
-          else if (outcome === "failed") toast.show(res.message || "That purchase didn't go through. Your wallet has not been charged.", "error");
+          else if (outcome === "failed") {
+            const base = res.message || "That purchase didn't go through. Your wallet has not been charged.";
+            toast.show(res.reason ? `${base} Reason: ${res.reason}` : base, "error");
+          }
           else toast.show(res.message || "We're confirming this purchase. Your wallet is only charged once we know the outcome.", "info");
           router.replace(`/transactions/${res.transactionId}`);
         } catch (err) {

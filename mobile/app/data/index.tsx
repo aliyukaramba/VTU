@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Wifi, CheckCircle2 } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
@@ -16,6 +16,7 @@ import { servicesApi } from "@/api/services.api";
 import { dataSchema } from "@/validation/schemas";
 import { usePurchase } from "@/hooks/usePurchase";
 import { formatKobo } from "@/utils/money";
+import { GROUP_ORDER, PLAN_GROUP_LABEL, PLAN_KIND_LABEL, PLAN_KIND_ORDER, groupOf, planKind, type GroupKey, type PlanKind } from "@/utils/plan-groups";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
 import type { DataPlan, Network } from "@/types/api";
 
@@ -35,11 +36,23 @@ export default function DataScreen() {
   const selected: DataPlan | undefined = plans.data?.find((p) => p.id === selectedId);
   const balanceKobo = me.data?.wallet?.balanceKobo ?? null;
   const [scUse, setScUse] = useState(0);
+  const [kind, setKind] = useState<PlanKind>("gifting");
+  const [group, setGroup] = useState<GroupKey | null>(null);
+
+  // Only show the plan types and durations that have plans for this network.
+  const allPlans = plans.data ?? [];
+  const kinds = PLAN_KIND_ORDER.filter((k) => allPlans.some((p) => planKind(p.name) === k));
+  const activeKind = kinds.includes(kind) ? kind : (kinds[0] ?? kind);
+  const kindPlans = allPlans.filter((p) => planKind(p.name) === activeKind);
+  const groups = GROUP_ORDER.filter((g) => kindPlans.some((p) => groupOf(p.validity) === g));
+  const activeGroup = group && groups.includes(group) ? group : groups[0];
+  const shown = kindPlans.filter((p) => groupOf(p.validity) === activeGroup);
   const payKobo = selected ? Math.max(0, selected.priceKobo - scUse * 100) : 0;
   const lowBalance = !!selected && balanceKobo !== null && payKobo > balanceKobo;
 
   const onNetwork = (n: Network) => {
     setNetwork(n);
+    setGroup(null);
     setValue("serviceProductId", "");
   };
 
@@ -67,12 +80,53 @@ export default function DataScreen() {
       ) : (plans.data ?? []).length === 0 ? (
         <EmptyState icon={Wifi} title="No plans right now" message="There are no data plans available on this network at the moment. Try another network." />
       ) : (
+        <View style={{ gap: spacing.sm }}>
+          {kinds.length > 1 ? (
+            <View style={[styles.segment, { backgroundColor: colors.surface }]} accessibilityRole="tablist">
+              {kinds.map((k) => {
+                const on = activeKind === k;
+                return (
+                  <Pressable
+                    key={k}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setKind(k)}
+                    style={[styles.segmentItem, on && { backgroundColor: colors.primary }]}
+                  >
+                    <Text style={[styles.segmentText, { color: on ? "#FFFFFF" : colors.textMuted }]}>
+                      {PLAN_KIND_LABEL[k]} · {allPlans.filter((p) => planKind(p.name) === k).length}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+          {groups.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }} accessibilityRole="tablist">
+              {groups.map((g) => {
+                const on = activeGroup === g;
+                return (
+                  <Pressable
+                    key={g}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setGroup(g)}
+                    style={[styles.chip, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : "transparent" }]}
+                  >
+                    <Text style={[styles.chipText, { color: on ? "#FFFFFF" : colors.textMuted }]}>
+                      {PLAN_GROUP_LABEL[g]} · {kindPlans.filter((p) => groupOf(p.validity) === g).length}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : null}
         <Controller
           control={control}
           name="serviceProductId"
           render={({ field: { value, onChange }, fieldState: { error } }) => (
-            <View style={{ gap: spacing.sm }}>
-              {plans.data!.map((p) => {
+            <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+              {shown.map((p) => {
                 const active = value === p.id;
                 return (
                   <Pressable
@@ -97,6 +151,7 @@ export default function DataScreen() {
             </View>
           )}
         />
+        </View>
       )}
 
       <View style={{ height: spacing.lg }} />
@@ -130,4 +185,9 @@ const styles = StyleSheet.create({
   promo: { fontSize: fontSize.caption, fontWeight: "700" },
   price: { fontSize: fontSize.body, fontWeight: "800" },
   balance: { fontSize: fontSize.caption, marginTop: spacing.sm },
+  segment: { flexDirection: "row", borderRadius: radius.pill ?? 999, padding: 4 },
+  segmentItem: { flex: 1, alignItems: "center", paddingVertical: spacing.sm, borderRadius: radius.pill ?? 999 },
+  segmentText: { fontSize: fontSize.caption, fontWeight: "700" },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.pill ?? 999, borderWidth: StyleSheet.hairlineWidth },
+  chipText: { fontSize: fontSize.caption, fontWeight: "700" },
 });
