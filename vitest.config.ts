@@ -10,7 +10,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.ts"],
-    exclude: ["node_modules", ".next"],
+    // "**/node_modules/**" catches dependency tests nested under mobile/. mobile/ has its own tooling and
+    // aliases, so its tests are excluded here and must be run from that app.
+    exclude: ["**/node_modules/**", ".next/**", "mobile/**"],
     setupFiles: ["./vitest.setup.ts"],
   },
 });
