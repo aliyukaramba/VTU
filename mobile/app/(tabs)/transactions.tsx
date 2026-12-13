@@ -99,7 +99,10 @@ export default function TransactionsScreen() {
             />
           }
           ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ margin: spacing.md }} /> : undefined}
-          renderItem={({ item }) => <TransactionRow txn={item} onPress={() => router.push(`/transactions/${item.id}`)} />}
+          renderItem={({ item }) => (
+            // Top-ups have no receipt page yet, so their rows are not tappable.
+            <TransactionRow txn={item} onPress={item.type === "WALLET_FUNDING" ? () => {} : () => router.push(`/transactions/${item.id}`)} />
+          )}
         />
       )}
     </View>

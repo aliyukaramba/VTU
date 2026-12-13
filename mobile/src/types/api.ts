@@ -50,7 +50,11 @@ export type TransactionSummary = {
   completedAt: string | null;
 };
 
-export type TransactionDetail = TransactionSummary & { providerReference: string | null };
+export type TransactionDetail = TransactionSummary & {
+  providerReference: string | null;
+  /** Plain-language reason for a failed transaction, or null. */
+  failureReason?: string | null;
+};
 
 export type TransactionPage = { data: TransactionSummary[]; nextCursor: string | null };
 
@@ -58,6 +62,8 @@ export type PurchaseResponse = {
   transactionId: string;
   status: TransactionStatus;
   message: string;
+  /** Plain-language reason when a purchase fails. Null when none is safe to show. */
+  reason?: string | null;
 };
 
 export type DataPlan = {

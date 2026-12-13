@@ -1,9 +1,17 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from "react-native";
 import { NETWORKS } from "@/constants/networks";
-import { useTheme, fontSize } from "@/theme";
+import { useTheme } from "@/theme";
 import type { Network } from "@/types/api";
 
-/** Circular network badges in brand colours. The selected network gets a cyan ring. */
+// Official network logos, copied from the web app's public/brand/networks.
+const LOGOS: Record<Network, ImageSourcePropType> = {
+  MTN: require("../../assets/networks/mtn.jpg"),
+  GLO: require("../../assets/networks/glo.png"),
+  AIRTEL: require("../../assets/networks/airtel.png"),
+  "9MOBILE": require("../../assets/networks/9mobile.png"),
+};
+
+/** Circular network logos. The selected network gets a ring. */
 export function NetworkPicker({ value, onChange, label }: { value: Network | null; onChange: (v: Network) => void; label: string }) {
   const { colors } = useTheme();
   return (
@@ -19,8 +27,8 @@ export function NetworkPicker({ value, onChange, label }: { value: Network | nul
             onPress={() => onChange(n.value)}
             style={styles.item}
           >
-            <View style={[styles.badge, { backgroundColor: n.brand.bg, borderColor: active ? colors.accent : "transparent" }]}>
-              <Text style={[styles.badgeText, { color: n.brand.fg }]}>{n.value === "MTN" ? "MTN" : n.label.charAt(0)}</Text>
+            <View style={[styles.badge, { borderColor: active ? colors.accent : "transparent" }]}>
+              <Image source={LOGOS[n.value]} style={styles.logo} resizeMode="cover" accessibilityIgnoresInvertColors />
             </View>
             <Text style={[styles.name, { color: active ? colors.primary : colors.textMuted }]}>{n.label}</Text>
           </Pressable>
@@ -33,7 +41,7 @@ export function NetworkPicker({ value, onChange, label }: { value: Network | nul
 const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between" },
   item: { alignItems: "center", width: "23%" },
-  badge: { width: 56, height: 56, borderRadius: 28, borderWidth: 3, alignItems: "center", justifyContent: "center" },
-  badgeText: { fontSize: fontSize.body, fontWeight: "800" },
+  badge: { width: 56, height: 56, borderRadius: 28, borderWidth: 3, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  logo: { width: "100%", height: "100%" },
   name: { fontSize: 13, fontWeight: "600", marginTop: 6 },
 });

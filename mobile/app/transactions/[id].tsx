@@ -57,6 +57,7 @@ export default function ReceiptScreen() {
             <Text style={[styles.detailsTitle, { color: colors.text }]}>Transaction details</Text>
             <Detail label="Reference" value={txn.data.clientReference} colors={colors} />
             {txn.data.providerReference ? <Detail label="Provider reference" value={txn.data.providerReference} colors={colors} /> : null}
+            {txn.data.status === "FAILED" && txn.data.failureReason ? <Detail label="Why it failed" value={txn.data.failureReason} colors={colors} /> : null}
             <Detail label="Date" value={formatDateTime(txn.data.createdAt)} colors={colors} />
             <Detail label="Completed" value={formatDateTime(txn.data.completedAt)} colors={colors} />
             <Detail label="Currency" value={txn.data.currency} colors={colors} last />
