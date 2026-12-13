@@ -5,8 +5,9 @@ import type { DataPlan } from "@/lib/providers/types";
  * "Sync plans" (Admin → Pricing) reads this list into service_products. Each plan is unpriced there until an
  * admin sets a selling price, so nothing is sold at the provider cost by accident.
  *
- * providerCostKobo is the "Telco Price" on Boltnet's page, in kobo. Data Share plans (ids 28-34 and 202-208)
- * have no price on the page and are not listed here.
+ * providerCostKobo is the "Telco Price" on Boltnet's page, in kobo. Data Share plans (ids 28-34 and 202-208) are listed at ₦0 cost:
+ * they share data from a bundle the buyer already holds, so Boltnet charges nothing per share.
+ * The id-to-size mapping follows the order on Boltnet's Data Share page; verify it before selling.
  */
 export const BOLTNET_DATA_PLANS: DataPlan[] = [
   { providerPlanId: "126", network: "MTN", name: "4 hrs YouTube Buffet Daily Bundle", capacity: "0 MB", validity: "1 Day", providerCostKobo: 25000 },
@@ -135,4 +136,18 @@ export const BOLTNET_DATA_PLANS: DataPlan[] = [
   { providerPlanId: "78", network: "MTN", name: "480GB 3-Month Plan", capacity: "480 GB", validity: "90 Days", providerCostKobo: 9000000 },
   { providerPlanId: "142", network: "MTN", name: "1.5TB Yearly Broadband Plan", capacity: "0 MB", validity: "365 Days", providerCostKobo: 22500000 },
   { providerPlanId: "113", network: "MTN", name: "800GB Yearly Plan", capacity: "800 GB", validity: "365 Days", providerCostKobo: 12500000 },
+  { providerPlanId: "28", network: "MTN", name: "Data Share 100MB 7 Days", capacity: "100MB", validity: "7 Days", providerCostKobo: 0 },
+  { providerPlanId: "29", network: "MTN", name: "Data Share 200MB 7 Days", capacity: "200MB", validity: "7 Days", providerCostKobo: 0 },
+  { providerPlanId: "30", network: "MTN", name: "Data Share 500MB 7 Days", capacity: "500MB", validity: "7 Days", providerCostKobo: 0 },
+  { providerPlanId: "31", network: "MTN", name: "Data Share 1GB 7 Days", capacity: "1GB", validity: "7 Days", providerCostKobo: 0 },
+  { providerPlanId: "32", network: "MTN", name: "Data Share 2GB 7 Days", capacity: "2GB", validity: "7 Days", providerCostKobo: 0 },
+  { providerPlanId: "33", network: "MTN", name: "Data Share 3GB 7 Days", capacity: "3GB", validity: "7 Days", providerCostKobo: 0 },
+  { providerPlanId: "34", network: "MTN", name: "Data Share 5GB 7 Days", capacity: "5GB", validity: "7 Days", providerCostKobo: 0 },
+  { providerPlanId: "202", network: "MTN", name: "Data Share 100MB Monthly", capacity: "100MB", validity: "30 Days", providerCostKobo: 0 },
+  { providerPlanId: "203", network: "MTN", name: "Data Share 200MB Monthly", capacity: "200MB", validity: "30 Days", providerCostKobo: 0 },
+  { providerPlanId: "204", network: "MTN", name: "Data Share 500MB Monthly", capacity: "500MB", validity: "30 Days", providerCostKobo: 0 },
+  { providerPlanId: "205", network: "MTN", name: "Data Share 1GB Monthly", capacity: "1GB", validity: "30 Days", providerCostKobo: 0 },
+  { providerPlanId: "206", network: "MTN", name: "Data Share 2GB Monthly", capacity: "2GB", validity: "30 Days", providerCostKobo: 0 },
+  { providerPlanId: "207", network: "MTN", name: "Data Share 3GB Monthly", capacity: "3GB", validity: "30 Days", providerCostKobo: 0 },
+  { providerPlanId: "208", network: "MTN", name: "Data Share 5GB Monthly", capacity: "5GB", validity: "30 Days", providerCostKobo: 0 },
 ];
