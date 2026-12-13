@@ -81,7 +81,25 @@ export async function processVerifiedPaymentWebhook(params: {
     throw err;
   }
 
-  return settlePaymentByReference(params.provider, params.providerReference);
+  // The delivery is only "handled" once the payment is settled. If settling fails or is still pending,
+  // release the marker so the gateway's retry can run again instead of being ignored as a duplicate.
+  try {
+    const result = await settlePaymentByReference(params.provider, params.providerReference);
+    if (result.status === "PENDING") {
+      await releaseWebhookEvent(params.provider, params.providerEventId);
+    }
+    return result;
+  } catch (err) {
+    await releaseWebhookEvent(params.provider, params.providerEventId);
+    throw err;
+  }
+}
+
+async function releaseWebhookEvent(provider: PaymentProviderName, providerEventId: string | null) {
+  if (!providerEventId) return;
+  await db
+    .delete(paymentEvents)
+    .where(and(eq(paymentEvents.provider, provider), eq(paymentEvents.providerEventId, providerEventId)));
 }
 
 export type PaymentSettlementStatus = "SUCCESS" | "FAILED" | "PENDING";
