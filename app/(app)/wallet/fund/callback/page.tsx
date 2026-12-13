@@ -17,9 +17,19 @@ const RETRY_MS = 3000;
 function CallbackContent() {
   const params = useSearchParams();
   const reference = params.get("reference") ?? params.get("trxref") ?? params.get("tx_ref");
+  // Set only for payments started from the mobile app; the fixed app deep link below is the only target.
+  const fromApp = params.get("app") === "1";
   const [outcome, setOutcome] = useState<Outcome>("checking");
   const [amountKobo, setAmountKobo] = useState<number | null>(null);
   const started = useRef(false);
+
+  // Mobile: hand control back to the app so its in-app browser sheet closes. The app keeps polling on its own.
+  useEffect(() => {
+    if (!fromApp || outcome === "checking") return;
+    const qs = new URLSearchParams({ status: outcome });
+    if (reference) qs.set("reference", reference);
+    window.location.replace(`vtu://wallet/funded?${qs.toString()}`);
+  }, [fromApp, outcome, reference]);
 
   useEffect(() => {
     if (started.current) return;
