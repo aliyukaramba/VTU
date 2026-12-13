@@ -8,6 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ReceiptActions } from "@/components/receipt/ReceiptActions";
 import { formatNaira } from "@/lib/wallet/money";
+import { customerFacingReason } from "@/lib/transactions/failure-reason";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -69,7 +70,13 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
         </p>
       )}
       {txn.status === "FAILED" && (
-        <p className="text-[13px] text-ink-muted">This purchase wasn&apos;t completed and your wallet was refunded.</p>
+        <GlassCard>
+          <p className="text-[13px] text-ink-muted">Why it failed</p>
+          <p className="mt-1 text-[15px] font-medium">
+            {customerFacingReason(metadata.providerMessage) ?? "The purchase couldn't be completed."}
+          </p>
+          <p className="mt-2 text-[13px] text-ink-muted">This purchase wasn&apos;t completed and your wallet was refunded.</p>
+        </GlassCard>
       )}
 
       <ReceiptActions summary={summary} />

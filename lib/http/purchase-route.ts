@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { customerFacingReason } from "@/lib/transactions/failure-reason";
 import { wallets } from "@/lib/db/schema";
 import { requireSession } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
@@ -43,7 +44,12 @@ export const walletMissingResponse = () =>
 export function purchaseResponse(result: PurchaseResult): NextResponse {
   if (result.status === "FAILED") {
     return NextResponse.json(
-      { transactionId: result.transactionId, status: result.status, message: "We couldn't complete this purchase. Your wallet has been refunded." },
+      {
+        transactionId: result.transactionId,
+        status: result.status,
+        message: "We couldn't complete this purchase. Your wallet has been refunded.",
+        reason: customerFacingReason(result.providerMessage),
+      },
       { status: 200 }
     );
   }
