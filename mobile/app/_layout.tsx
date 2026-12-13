@@ -1,5 +1,5 @@
 import "../global.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -12,6 +12,7 @@ import { ToastProvider } from "@/components/Toast";
 import { useTheme } from "@/theme";
 import { HeaderBack } from "@/components/HeaderBack";
 import { registerForPush } from "@/notifications/push";
+import { hasSeenWelcome } from "@/storage/onboarding";
 
 export default function RootLayout() {
   return (
@@ -49,9 +50,12 @@ function AuthGate() {
   const segments = useSegments();
   const router = useRouter();
   const { colors, isDark } = useTheme();
+  // null until the first-run flag is read, so signed-out users are not sent to the wrong screen.
+  const [welcomeSeen, setWelcomeSeen] = useState<boolean | null>(null);
 
   useEffect(() => {
     bootstrap();
+    hasSeenWelcome().then(setWelcomeSeen);
   }, [bootstrap]);
 
   // Register this device for push once the user is signed in.
@@ -60,17 +64,19 @@ function AuthGate() {
   }, [status]);
 
   useEffect(() => {
-    if (status === "loading") return;
+    if (status === "loading" || welcomeSeen === null) return;
     const inAuth = segments[0] === "(auth)";
     if (status === "signedOut") {
       queryClient.clear();
-      if (!isPublicRoute(segments)) router.replace("/(auth)/login");
+      // First launch on this device: show the welcome slides before anything else.
+      if (!welcomeSeen && !inAuth) router.replace("/(auth)/welcome");
+      else if (!isPublicRoute(segments)) router.replace("/(auth)/login");
     } else if (status === "signedIn" && inAuth) {
       router.replace("/(tabs)");
     }
-  }, [status, segments, router]);
+  }, [status, segments, router, welcomeSeen]);
 
-  if (status === "loading") {
+  if (status === "loading" || welcomeSeen === null) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
         <ActivityIndicator color={colors.primary} />
