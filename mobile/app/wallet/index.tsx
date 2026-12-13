@@ -53,9 +53,8 @@ export default function WalletScreen() {
         setPendingRef(res.internalReference);
         setStatus("checking");
         startedAt.current = Date.now();
-        // In-app sheet (Custom Tabs / SafariViewController). The server redirects to vtu://wallet/funded
-        // when payment finishes, which closes the sheet. Polling below is the source of truth either way,
-        // so closing the sheet early (cancel/dismiss) is fine.
+        // In-app sheet (Custom Tabs / SafariViewController). Nothing redirects back to the app automatically,
+        // so the user closes the sheet and polling below decides the outcome.
         await WebBrowser.openAuthSessionAsync(res.authorizationUrl, "vtu://wallet/funded");
       } catch (err) {
         toast.show(toApiError(err).message, "error");
