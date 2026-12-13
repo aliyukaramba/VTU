@@ -84,10 +84,7 @@ export default function WelcomeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top, paddingBottom: insets.bottom + spacing.md }]}>
       <View style={styles.topBar}>
-        <View style={styles.brandRow}>
-          <ScLogo width={32} />
-          <Text style={[styles.brand, { color: colors.primary }]}>SC Data</Text>
-        </View>
+        <ScLogo width={32} />
         <Pressable accessibilityRole="button" accessibilityLabel="Skip" hitSlop={12} onPress={() => leave("/(tabs)")}>
           <Text style={[styles.skip, { color: colors.textMuted }]}>Skip</Text>
         </Pressable>

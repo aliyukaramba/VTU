@@ -59,7 +59,6 @@ export default function LoginScreen() {
     <Screen topInset>
       <View style={styles.header}>
         <ScLogo width={72} />
-        <Text style={[styles.brand, { color: colors.primary }]}>SC Data</Text>
       </View>
 
       <View style={styles.titleBlock}>
