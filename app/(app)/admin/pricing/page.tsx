@@ -7,6 +7,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { formatNaira } from "@/lib/wallet/money";
 import { PricingForm } from "@/components/admin/PricingForm";
 import { SyncPlansButton } from "@/components/admin/SyncPlansButton";
+import { PlanStatusButton } from "@/components/admin/PlanStatusButton";
 import { EmptyState, Pill } from "@/components/admin/ui";
 
 export default async function AdminPricingPage() {
@@ -70,6 +71,7 @@ export default async function AdminPricingPage() {
                     </div>
                   </div>
                   <PricingForm serviceProductId={p.id} providerCostKobo={p.providerCostKobo} />
+                  {rule && <PlanStatusButton serviceProductId={p.id} isActive={p.status === "ACTIVE"} />}
                 </GlassCard>
               );
             })}
