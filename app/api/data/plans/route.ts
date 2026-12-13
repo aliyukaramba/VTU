@@ -24,20 +24,27 @@ export async function GET(req: Request) {
     ),
   });
 
-  const plans = await Promise.all(
+  // A plan with no selling price yet makes resolvePrice throw. Skip those plans instead of failing the
+  // whole list, so one unpriced plan doesn't hide every other plan on the page.
+  const priced = await Promise.all(
     products.map(async (p) => {
-      const price = await resolvePrice(p.id, "consumer");
-      return {
-        id: p.id,
-        network: p.network,
-        name: p.name,
-        capacity: p.capacity,
-        validity: p.validity,
-        priceKobo: price.priceKobo,
-        isPromotional: price.isPromotional,
-      };
+      try {
+        const price = await resolvePrice(p.id, "consumer");
+        return {
+          id: p.id,
+          network: p.network,
+          name: p.name,
+          capacity: p.capacity,
+          validity: p.validity,
+          priceKobo: price.priceKobo,
+          isPromotional: price.isPromotional,
+        };
+      } catch (err) {
+        console.warn(`[data-plans] skipping unpriced plan ${p.id}`, err instanceof Error ? err.message : err);
+        return null;
+      }
     })
   );
 
-  return NextResponse.json({ data: plans });
+  return NextResponse.json({ data: priced.filter((plan): plan is NonNullable<typeof plan> => plan !== null) });
 }
