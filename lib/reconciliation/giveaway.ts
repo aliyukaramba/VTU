@@ -48,11 +48,7 @@ export async function reconcilePendingGiveawayRecipients(limit = 50): Promise<{
   // Giveaway that was only waiting on these recipients can now move to
   // COMPLETED / PARTIALLY_COMPLETED / FAILED.
   for (const giveawayId of touchedGiveawayIds) {
-    const stillPendingCount = await db
-      .select()
-      .from(giveawayRecipients)
-      .where(and(eq(giveawayRecipients.giveawayId, giveawayId), eq(giveawayRecipients.status, "PENDING")));
-    await maybeFinalizeGiveaway(giveawayId, stillPendingCount.length);
+    await maybeFinalizeGiveaway(giveawayId);
   }
 
   return { checked: pending.length, resolved, stillPending: pending.length - resolved };
