@@ -117,13 +117,9 @@ export async function processGiveawayBatch(giveawayId: string): Promise<ProcessB
   const failed = outcomes.filter((o) => o === "FAILED").length;
   const pendingReconciliation = outcomes.filter((o) => o === "PENDING_RECONCILIATION").length;
 
-  const remaining = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(giveawayRecipients)
-    .where(and(eq(giveawayRecipients.giveawayId, giveawayId), eq(giveawayRecipients.status, "PENDING")));
-  const remainingPending = remaining[0]?.count ?? 0;
+  const remainingPending = await countUnsettledRecipients(giveawayId);
 
-  const finalStatus = await maybeFinalizeGiveaway(giveawayId, remainingPending);
+  const finalStatus = await maybeFinalizeGiveaway(giveawayId);
 
   return {
     giveawayId,
@@ -347,19 +343,29 @@ export async function walletIdForGiveaway(tx: DbTx, giveaway: GiveawayRow): Prom
   return row.id;
 }
 
-export async function maybeFinalizeGiveaway(giveawayId: string, remainingPending: number): Promise<GiveawayRow["status"]> {
-  if (remainingPending > 0) return "PROCESSING";
-
-  // Any recipient still awaiting reconciliation blocks a terminal
-  // status — the giveaway isn't "done", it's "done except for the
-  // ones we're not sure about yet." Reconciliation (giveaway.ts, next)
-  // is what eventually flips these to SUCCESS/FAILED and re-runs this
-  // finalize check.
-  const stillReconciling = await db
-    .select({ count: sql<number>`count(*)::int` })
+/**
+ * Recipients that are not yet settled: PENDING (not sent), PROCESSING (claimed by a batch that is still
+ * running, possibly a concurrent one), or PENDING_RECONCILIATION (provider outcome unknown).
+ */
+async function countUnsettledRecipients(giveawayId: string): Promise<number> {
+  const rows = await db
+    .select({ status: giveawayRecipients.status, count: sql<number>`count(*)::int` })
     .from(giveawayRecipients)
-    .where(and(eq(giveawayRecipients.giveawayId, giveawayId), eq(giveawayRecipients.status, "PENDING_RECONCILIATION")));
-  if ((stillReconciling[0]?.count ?? 0) > 0) return "PROCESSING";
+    .where(eq(giveawayRecipients.giveawayId, giveawayId))
+    .groupBy(giveawayRecipients.status);
+  return rows
+    .filter((r) => r.status === "PENDING" || r.status === "PROCESSING" || r.status === "PENDING_RECONCILIATION")
+    .reduce((sum, r) => sum + r.count, 0);
+}
+
+/**
+ * Moves the giveaway to a terminal status only when EVERY recipient is settled (SUCCESS or FAILED).
+ * The check counts recipients itself rather than trusting a count from the caller: a batch running
+ * concurrently holds its recipients as PROCESSING, and finalizing while those are open marked the
+ * giveaway COMPLETED while transactions were still pending.
+ */
+export async function maybeFinalizeGiveaway(giveawayId: string): Promise<GiveawayRow["status"]> {
+  if ((await countUnsettledRecipients(giveawayId)) > 0) return "PROCESSING";
 
   const counts = await db
     .select({ status: giveawayRecipients.status, count: sql<number>`count(*)::int` })
