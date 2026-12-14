@@ -3,6 +3,7 @@ import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Wifi, CheckCircle2 } from "lucide-react-native";
+import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
@@ -125,7 +126,12 @@ export default function DataScreen() {
           control={control}
           name="serviceProductId"
           render={({ field: { value, onChange }, fieldState: { error } }) => (
-            <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+            <Animated.View
+              key={`${activeKind}-${activeGroup ?? "none"}`}
+              entering={FadeIn.duration(240)}
+              layout={LinearTransition.duration(220)}
+              style={{ gap: spacing.sm, marginTop: spacing.sm }}
+            >
               {shown.map((p) => {
                 const active = value === p.id;
                 return (
@@ -148,7 +154,7 @@ export default function DataScreen() {
                 );
               })}
               {error ? <Text style={{ color: colors.danger, fontSize: fontSize.caption }}>{error.message}</Text> : null}
-            </View>
+            </Animated.View>
           )}
         />
         </View>

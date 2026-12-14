@@ -25,7 +25,7 @@ export function QuickLinks() {
           <View style={[styles.icon, { backgroundColor: tintBackground(tint) }]}>
             <Icon size={20} color={TINT_COLORS[tint]} />
           </View>
-          <Text style={[styles.label, { color: colors.text }]} numberOfLines={1}>{label}</Text>
+          <Text style={[styles.label, { color: colors.text }]} numberOfLines={2}>{label}</Text>
         </Pressable>
       ))}
     </Card>
@@ -36,5 +36,5 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing.md, paddingVertical: spacing.md },
   item: { width: "33.33%", alignItems: "center", gap: 6 },
   icon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  label: { fontSize: 13, fontWeight: "600" },
+  label: { fontSize: 13, fontWeight: "600", textAlign: "center" },
 });
