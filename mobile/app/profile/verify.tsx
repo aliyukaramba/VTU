@@ -93,7 +93,7 @@ export default function VerifyScreen() {
         </View>
         <Text style={[styles.body, { color: colors.textMuted }]}>
           {account ? (account.twoFactorEnabled ? "On. Sign-in asks for a code from your authenticator app." : "Off.") : ""}{" "}
-          Turning it on or off is done on the VTU website for now. Your sign-in will ask for a code once it's on.
+          Turning it on or off is done on the SC Data website for now. Your sign-in will ask for a code once it's on.
         </Text>
       </Card>
     </Screen>

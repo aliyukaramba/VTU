@@ -1,6 +1,6 @@
-# VTU Platform
+# SC Data Platform
 
-A Nigerian VTU platform: wallet-based purchases of mobile data, airtime, electricity and
+SC Data is a Nigerian platform: wallet-based purchases of mobile data, airtime, electricity and
 cable TV, a Giveaway tool for sending data to many numbers at once, referrals with SC
 credit, and a B2B API. It has a Next.js web app, an Expo mobile app (`mobile/`), and one
 backend and database that both use.

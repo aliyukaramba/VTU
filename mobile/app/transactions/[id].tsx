@@ -21,7 +21,7 @@ export default function ReceiptScreen() {
   const shareReceipt = (t: TransactionDetail) =>
     Share.share({
       message: [
-        "VTU receipt",
+        "SC Data receipt",
         `Service: ${serviceLabel(t.type, t.service)}`,
         `Amount: ${formatKobo(t.amountKobo)}`,
         `Status: ${t.status}`,
@@ -31,7 +31,7 @@ export default function ReceiptScreen() {
     }).catch(() => {});
 
   const report = (t: TransactionDetail) =>
-    Alert.alert("Report this transaction", `Contact VTU support and quote reference ${t.clientReference}.`);
+    Alert.alert("Report this transaction", `Contact SC Data support and quote reference ${t.clientReference}.`);
 
   return (
     <Screen refreshing={txn.isRefetching} onRefresh={() => txn.refetch()}>
@@ -68,7 +68,7 @@ export default function ReceiptScreen() {
             <Button title="Share receipt" icon={Share2} onPress={() => shareReceipt(txn.data!)} style={{ flex: 1 }} />
           </View>
           <Text style={[styles.help, { color: colors.textMuted }]}>
-            If something doesn't look right, contact VTU support and quote the reference above.
+            If something doesn't look right, contact SC Data support and quote the reference above.
           </Text>
           <Button title="Back to history" variant="ghost" onPress={() => router.replace("/(tabs)/transactions")} style={{ marginTop: spacing.sm }} />
         </>

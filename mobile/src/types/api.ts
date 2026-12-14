@@ -1,4 +1,4 @@
-/** Shapes returned by the existing VTU backend and the /api/mobile/* endpoints added for this app. */
+/** Shapes returned by the existing SC Data backend and the /api/mobile/* endpoints added for this app. */
 
 export type TransactionType = "DATA" | "AIRTIME" | "ELECTRICITY" | "CABLE" | "GIVEAWAY" | "WALLET_FUNDING" | "REFUND";
 export type TransactionStatus =
