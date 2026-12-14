@@ -159,7 +159,8 @@ export class VtpassClient {
       // VTpass reports most failures as HTTP 200 + a `code`, and a few (bad credentials) as 4xx WITH a
       // JSON body. Hand any body that carries a `code` to the caller to classify; only a body we can't
       // understand is an HTTP error (non-2xx) or a parse error (2xx).
-      if (parsed && (parsed.code !== undefined || parsed.contents !== undefined)) return parsed;
+      // Catalogue calls (service variations) return a `content` object with no `code`, so accept that shape too.
+      if (parsed && (parsed.code !== undefined || parsed.contents !== undefined || parsed.content !== undefined)) return parsed;
       if (res.status === 401 || res.status === 403) {
         console.error(
           `[vtpass] ${res.status} on ${path} (${this.environment} @ ${this.baseUrl}): check that VTPASS_API_KEY / VTPASS_PUBLIC_KEY / VTPASS_SECRET_KEY are from the same VTpass environment and that API authentication is enabled.`
