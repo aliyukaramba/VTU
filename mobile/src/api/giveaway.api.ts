@@ -20,12 +20,13 @@ export const giveawayApi = {
     call(api.post<GiveawayPreview>("/api/giveaways/preview", input)),
 
   create: (input: {
+    type: "DATA" | "AIRTIME";
     network: Network;
-    serviceProductId: string;
+    serviceProductId?: string;
     amountPerRecipientNaira: number;
     rawRecipientInput: string;
     transactionPin?: string;
-  }) => call(api.post<{ giveawayId: string }>("/api/giveaways", { type: "DATA", ...input })),
+  }) => call(api.post<{ giveawayId: string }>("/api/giveaways", input)),
 
   /** Idempotent: each call processes one batch and returns the current status. */
   process: (id: string) => call(api.post<GiveawayBatch>(`/api/giveaways/${id}/process`)),
