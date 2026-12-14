@@ -617,18 +617,20 @@ export default function DevelopersPage() {
         <Table
           head={["Event", "When it is sent", "Data"]}
           rows={[
-            [<code key="s">transaction.success</code>, "A purchase completed successfully", "transactionId, status, amountKobo, environment"],
-            [<code key="f">transaction.failed</code>, "A purchase failed and the wallet was refunded", "transactionId, status, amountKobo, environment"],
+            [<code key="s">transaction.success</code>, "A purchase completed, either immediately or after it was confirmed following a pending result", "transactionId, status, amountKobo, environment, and resolvedAfterPending when it was confirmed later"],
+            [<code key="f">transaction.failed</code>, "A purchase failed and the wallet was refunded, either immediately or after a pending result was confirmed as failed", "transactionId, status, amountKobo, environment, and resolvedAfterPending when it was confirmed later"],
             [<code key="p">transaction.pending</code>, "A purchase is still being confirmed with the provider", "transactionId, status, amountKobo, environment"],
             [<code key="l">wallet.low_balance</code>, "The business wallet dropped below the low-balance threshold. At most once every 6 hours.", "walletId, balanceKobo, thresholdKobo"],
-            [<code key="r">transaction.refunded</code>, <span key="rt">Reserved. Not sent yet.</span>, "—"],
+            [<code key="r">transaction.refunded</code>, "A failed purchase was refunded by an admin", "transactionId, status (REFUNDED), amountKobo, environment, refundedKobo, scRefunded"],
           ]}
         />
 
         <Para>
-          Pending purchases: when a purchase returns <code>PENDING_RECONCILIATION</code>, the final outcome is decided
-          later. We do not send a second webhook for that purchase yet, so read its final status with{" "}
-          <code>GET /transactions/{"{id}"}</code>.
+          Pending purchases: when a purchase returns <code>PENDING_RECONCILIATION</code> (HTTP 202), you will get a{" "}
+          <code>transaction.success</code> or <code>transaction.failed</code> webhook with the same{" "}
+          <code>transactionId</code> once the provider confirms the outcome. Those events set{" "}
+          <code>resolvedAfterPending: true</code>. An admin can also resolve a pending purchase by hand, which sends the
+          same events.
         </Para>
 
         <Para>Each delivery is a POST with this body:</Para>
@@ -729,7 +731,7 @@ def verify_webhook(raw_body: bytes, timestamp: str, signature: str, secret: str)
         <Table
           head={["Date", "Change"]}
           rows={[
-            ["2026-12-14", "Rebuilt the API around one purchase path. TEST keys now simulate purchases and never move money. Added electricity, cable, transaction list and per-network plan filter. Electricity and cable purchases now honour Idempotency-Key. Full documentation."],
+            ["2026-12-14", "Webhooks now fire when a pending purchase is confirmed as delivered or failed, and when an admin refunds a failed purchase. Rebuilt the API around one purchase path. TEST keys now simulate purchases and never move money. Added electricity, cable, transaction list and per-network plan filter. Electricity and cable purchases now honour Idempotency-Key. Full documentation."],
             ["Earlier", "Initial endpoints: wallet, data plans, data purchase, airtime purchase, transaction lookup, webhooks."],
           ]}
         />

@@ -15,6 +15,7 @@ import { saveReceipt } from "@/lib/transactions/receipt";
 import { looksLikeNotFound, shouldEscalate } from "./rules";
 import { refundScForTransaction, rewardReferrerOnFirstPurchase } from "@/lib/referrals/service";
 import { KOBO_PER_SC, scSpendFromMetadata } from "@/lib/referrals/rules";
+import { notifyBusinessOfTransaction } from "@/lib/webhooks/transaction-events";
 
 const RECONCILABLE_TYPES: readonly string[] = ["DATA", "AIRTIME", "ELECTRICITY", "CABLE"];
 
@@ -118,6 +119,7 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       metadata: { providerMessage: status.providerMessage },
     });
     await notifyUser(txn.userId, "Purchase successful", `${txn.service ?? "Your purchase"} — ${formatNaira(txn.amountKobo)} delivered.`, { transactionId }).catch(() => {});
+    await notifyBusinessOfTransaction(txn, "transaction.success", "SUCCESS", { resolvedAfterPending: true });
     await rewardReferrerOnFirstPurchase(txn.userId, transactionId);
     return { outcome: "DELIVERED", message: status.providerMessage };
   }
@@ -147,10 +149,11 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       await refundScForTransaction(transactionId, txn.userId, scSpend);
     }
 
-    await db
+    const [failedNow] = await db
       .update(transactions)
       .set({ status: "FAILED", completedAt: new Date().toISOString() })
-      .where(and(eq(transactions.id, transactionId), eq(transactions.status, "PENDING_RECONCILIATION")));
+      .where(and(eq(transactions.id, transactionId), eq(transactions.status, "PENDING_RECONCILIATION")))
+      .returning({ id: transactions.id });
     await db.insert(transactionEvents).values({
       transactionId,
       eventType: "REQUERIED",
@@ -166,6 +169,9 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       entityId: transactionId,
     });
     await notifyUser(txn.userId, "Purchase failed — refunded", `We couldn't complete this purchase. ${formatNaira(txn.amountKobo)} has been refunded to your wallet.`, { transactionId }).catch(() => {});
+    if (failedNow) {
+      await notifyBusinessOfTransaction(txn, "transaction.failed", "FAILED", { resolvedAfterPending: true, refunded: true });
+    }
     return { outcome: "FAILED_REFUNDED", message: status.providerMessage, refundedKobo: txn.amountKobo };
   }
 

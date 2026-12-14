@@ -12,6 +12,7 @@ import { recordAuditLog } from "@/lib/security/audit";
 import { validationResponse } from "@/lib/http/validation";
 import { refundScForTransaction } from "@/lib/referrals/service";
 import { KOBO_PER_SC, scSpendFromMetadata } from "@/lib/referrals/rules";
+import { notifyBusinessOfTransaction } from "@/lib/webhooks/transaction-events";
 
 const schema = z.object({
   transactionId: z.string().min(1),
@@ -98,6 +99,7 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
       .where(eq(refunds.id, refundRow.id));
 
     await db.update(transactions).set({ status: "REFUNDED" }).where(eq(transactions.id, txn.id));
+    await notifyBusinessOfTransaction(txn, "transaction.refunded", "REFUNDED", { refundedKobo: nairaRefundKobo, scRefunded: scSpend });
 
     await recordAuditLog({
       actor: `ADMIN:${session.user.id}`,
