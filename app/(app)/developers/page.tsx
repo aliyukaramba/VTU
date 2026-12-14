@@ -243,7 +243,7 @@ export default function DevelopersPage() {
             ["Verification lookups (meter, smartcard)", "Real lookups against the provider. Read-only, nothing is charged.", "Real lookups against the provider."],
             ["Wallet, plans, transactions", "Your real business data.", "Your real business data."],
             ["Transaction IDs", <span key="t">Start with <code>sim_</code>. Not stored, so <code>GET /transactions/{"{id}"}</code> returns 404 for them.</span>, "Stored. Visible in the dashboard and in the transactions list."],
-            ["Response field", <code key="e">environment: "TEST"</code>, <code key="f">environment: "LIVE"</code>],
+            ["Response field", <code key="e">{`environment: "TEST"`}</code>, <code key="f">{`environment: "LIVE"`}</code>],
             ["Webhooks", <span key="w">Sent, with <code>test: true</code> in the data.</span>, "Sent."],
           ]}
         />
