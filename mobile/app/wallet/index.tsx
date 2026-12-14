@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { StyleSheet, Text, View } from "react-native";
-import * as WebBrowser from "expo-web-browser";
 import { Wallet, Info } from "lucide-react-native";
+import { CheckoutWebView } from "@/components/CheckoutWebView";
+import { env } from "@/config/env";
 import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
@@ -41,6 +42,7 @@ export default function WalletScreen() {
   const invalidate = useInvalidateAfterMoney();
   const { submitting, run } = useSubmitGuard();
   const [pendingRef, setPendingRef] = useState<string | null>(null);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "checking" | "success" | "failed" | "timeout">("idle");
   const startedAt = useRef(0);
 
@@ -53,9 +55,8 @@ export default function WalletScreen() {
         setPendingRef(res.internalReference);
         setStatus("checking");
         startedAt.current = Date.now();
-        // In-app sheet (Custom Tabs / SafariViewController). Nothing redirects back to the app automatically,
-        // so the user closes the sheet and polling below decides the outcome.
-        await WebBrowser.openAuthSessionAsync(res.authorizationUrl, "vtu://wallet/funded");
+        // Payment page opens inside the app. Polling below decides the outcome, whichever way the page closes.
+        setCheckoutUrl(res.authorizationUrl);
       } catch (err) {
         toast.show(toApiError(err).message, "error");
       }
@@ -124,6 +125,12 @@ export default function WalletScreen() {
       <Text style={[styles.section, { color: colors.text }]}>Add money</Text>
       <FormField control={control} name="amountNaira" label="Amount (₦)" keyboardType="number-pad" placeholder="e.g. 5000" hint="Between ₦100 and ₦10,000,000" />
       {status === "checking" ? <Text style={[styles.body, { color: colors.primary, marginBottom: spacing.sm }]}>Waiting for payment confirmation…</Text> : null}
+      <CheckoutWebView
+        url={checkoutUrl}
+        doneUrlPrefix={`${env.apiBaseUrl}/wallet/fund/callback`}
+        onDone={() => setCheckoutUrl(null)}
+        onClose={() => setCheckoutUrl(null)}
+      />
       {status === "timeout" ? (
         <Text style={[styles.body, { color: colors.warning, marginBottom: spacing.sm }]}>
           We haven't heard back yet. Your payment will still be credited if it succeeds. Check your history shortly.
