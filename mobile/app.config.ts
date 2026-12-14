@@ -36,7 +36,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     permissions: [],
     blockedPermissions: ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
   },
-  plugins: ["expo-router", "expo-secure-store"],
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    [
+      "expo-build-properties",
+      {
+        android: {
+          // Strip unused code and resources from release builds (smaller download and install).
+          enableProguardInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+          // Test APKs only need the chip type of current phones. Store (AAB) builds keep all
+          // chip types, so older 32-bit phones can still install from Google Play.
+          ...(process.env.EAS_BUILD_PROFILE === "preview" ? { buildArchs: ["arm64-v8a"] } : {}),
+        },
+      },
+    ],
+  ],
   experiments: { typedRoutes: true },
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
