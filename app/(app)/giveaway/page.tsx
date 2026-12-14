@@ -143,7 +143,7 @@ function GiveawayCreateForm() {
           )}
 
           <div className="flex gap-2">
-            {(["DATA"] as const).map((t) => (
+            {(["DATA", "AIRTIME"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => setType(t)}

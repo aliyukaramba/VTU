@@ -14,7 +14,7 @@ import { verifyTransactionPin } from "@/lib/auth/pin";
 import { validationResponse } from "@/lib/http/validation";
 
 const createSchema = z.object({
-  type: z.enum(["DATA"]),
+  type: z.enum(["DATA", "AIRTIME"]),
   network: z.enum(["MTN", "GLO", "AIRTEL", "9MOBILE"]),
   serviceProductId: z.string().optional(),
   amountPerRecipientNaira: z.number().positive(),

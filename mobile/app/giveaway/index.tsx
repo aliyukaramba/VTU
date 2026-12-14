@@ -17,7 +17,9 @@ import { formatKobo } from "@/utils/money";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
 import type { Network } from "@/types/api";
 
-/** Send one data plan to a list of numbers at once (DATA giveaways, like the web). */
+type GiveawayType = "DATA" | "AIRTIME";
+
+/** Send a data plan or airtime to a list of numbers at once, like the web Giveaway. */
 export default function GiveawayScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -26,7 +28,9 @@ export default function GiveawayScreen() {
 
   const [network, setNetwork] = useState<Network | null>("MTN");
   const plans = useDataPlans(network);
+  const [type, setType] = useState<GiveawayType>("DATA");
   const [planId, setPlanId] = useState<string | null>(null);
+  const [airtimeNaira, setAirtimeNaira] = useState("");
   const [recipientInput, setRecipientInput] = useState("");
   const [groupName, setGroupName] = useState<string | null>(null);
   const [preview, setPreview] = useState<GiveawayPreview | null>(null);
@@ -37,6 +41,10 @@ export default function GiveawayScreen() {
   const [pinError, setPinError] = useState<string | null>(null);
 
   const plan = plans.data?.find((p) => p.id === planId);
+  // What each recipient receives: a plan's price for data, the typed amount for airtime.
+  const unitNaira = type === "DATA" ? (plan?.priceKobo ?? 0) / 100 : Number(airtimeNaira) || 0;
+  const unitKobo = Math.round(unitNaira * 100);
+  const canReview = type === "DATA" ? !!plan : unitNaira > 0;
 
   async function loadGroup(id: string) {
     setError(null);
@@ -58,10 +66,10 @@ export default function GiveawayScreen() {
   async function review() {
     setError(null);
     if (!recipientInput.trim()) return setError("Paste at least one recipient number.");
-    if (!plan) return setError("Choose a data plan.");
+    if (!canReview) return setError(type === "DATA" ? "Choose a data plan." : "Enter an amount per recipient.");
     setBusy(true);
     try {
-      setPreview(await giveawayApi.preview({ rawRecipientInput: recipientInput, amountPerRecipientNaira: plan.priceKobo / 100 }));
+      setPreview(await giveawayApi.preview({ rawRecipientInput: recipientInput, amountPerRecipientNaira: unitNaira }));
     } catch (err) {
       setError(toApiError(err).message);
     } finally {
@@ -71,9 +79,10 @@ export default function GiveawayScreen() {
 
   function payload(transactionPin?: string) {
     return {
+      type,
       network: network as Network,
-      serviceProductId: plan?.id ?? "",
-      amountPerRecipientNaira: (plan?.priceKobo ?? 0) / 100,
+      serviceProductId: type === "DATA" ? plan?.id : undefined,
+      amountPerRecipientNaira: unitNaira,
       rawRecipientInput: recipientInput,
       transactionPin,
     };
@@ -87,7 +96,7 @@ export default function GiveawayScreen() {
   }
 
   async function confirm() {
-    if (!plan || !network) return;
+    if (!canReview || !network) return;
     setError(null);
     setBusy(true);
     try {
@@ -107,7 +116,7 @@ export default function GiveawayScreen() {
   }
 
   async function confirmWithPin(pin: string) {
-    if (!plan || !network) return;
+    if (!canReview || !network) return;
     setPinBusy(true);
     setPinError(null);
     try {
@@ -134,7 +143,7 @@ export default function GiveawayScreen() {
       {!preview ? (
         <>
           <View style={styles.intro}>
-            <Text style={[styles.title, { color: colors.text }]}>Send data to everyone at once</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Send data or airtime to everyone at once</Text>
             <Text style={[styles.body, { color: colors.textMuted }]}>Paste numbers separated by spaces, commas or new lines, or load a saved group.</Text>
           </View>
 
@@ -150,6 +159,19 @@ export default function GiveawayScreen() {
             </View>
           ) : null}
 
+          <SelectChips<GiveawayType>
+            label="Giveaway type"
+            value={type}
+            onChange={(t) => {
+              setType(t);
+              setPreview(null);
+            }}
+            options={[
+              { value: "DATA", label: "Data" },
+              { value: "AIRTIME", label: "Airtime" },
+            ]}
+          />
+
           <NetworkPicker
             label="Network"
             value={network}
@@ -160,7 +182,23 @@ export default function GiveawayScreen() {
             }}
           />
 
-          {plans.isLoading ? (
+          {type === "AIRTIME" ? (
+            <Card style={{ gap: spacing.xs }}>
+              <Text style={[styles.label, { color: colors.textMuted }]}>Amount per recipient (₦)</Text>
+              <TextInput
+                accessibilityLabel="Amount per recipient in naira"
+                keyboardType="number-pad"
+                value={airtimeNaira}
+                onChangeText={(t) => {
+                  setAirtimeNaira(t.replace(/[^0-9]/g, ""));
+                  setPreview(null);
+                }}
+                placeholder="0"
+                placeholderTextColor={colors.textMuted}
+                style={[styles.amount, { color: colors.text }]}
+              />
+            </Card>
+          ) : plans.isLoading ? (
             <SkeletonCard lines={3} />
           ) : plans.isError ? (
             <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Couldn't load plans" />
@@ -216,7 +254,7 @@ export default function GiveawayScreen() {
           </Card>
 
           <Card style={{ gap: spacing.xs }}>
-            <Row label={`${formatKobo(plan?.priceKobo ?? 0)} × ${preview.validCount}`} value={formatKobo(preview.totalAmountKobo)} colors={colors} strong />
+            <Row label={`${formatKobo(unitKobo)} × ${preview.validCount}`} value={formatKobo(preview.totalAmountKobo)} colors={colors} strong />
             <Row label="Wallet balance" value={formatKobo(preview.walletBalanceKobo)} colors={colors} />
           </Card>
 
@@ -261,6 +299,7 @@ const styles = StyleSheet.create({
   planCapacity: { fontSize: fontSize.body, fontWeight: "700" },
   planPrice: { fontSize: fontSize.caption, fontWeight: "600" },
   input: { minHeight: 96, fontSize: fontSize.body, paddingVertical: spacing.xs },
+  amount: { fontSize: 28, fontWeight: "700", paddingVertical: spacing.xs },
   error: { fontSize: fontSize.body, lineHeight: 20 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   actions: { flexDirection: "row", gap: spacing.sm },
