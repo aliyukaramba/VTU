@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { UserRound, KeyRound, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, type LucideIcon } from "lucide-react-native";
+import { UserRound, KeyRound, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, type LucideIcon } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
 import { Skeleton } from "@/components/Skeleton";
@@ -79,6 +79,7 @@ export default function ProfileScreen() {
 
       <Section title="Activity" colors={colors}>
         <Row icon={Bell} tint="rose" label="Notifications" onPress={() => router.push("/notifications")} />
+        <Row icon={LifeBuoy} tint="rose" label="Help & support" onPress={() => router.push("/support")} />
         <Row icon={Smartphone} tint="sky" label="Two-factor sign-in" detail={account ? (account.twoFactorEnabled ? "On" : "Off") : undefined} last />
       </Section>
 
