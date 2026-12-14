@@ -53,7 +53,8 @@ export const lightColors: ThemeColors = {
   surfaceStrong: palette.systemGray5,
   border: palette.systemGray5,
   text: palette.black,
-  textMuted: palette.systemGray,
+  // Darker than systemGray so secondary text stays readable on white and grouped backgrounds.
+  textMuted: "#6E6E73",
   primary: palette.navy,
   primaryText: palette.white,
   accent: palette.cyan,
