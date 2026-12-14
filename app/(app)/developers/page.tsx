@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { and, eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { apiClients, businessMembers, businesses } from "@/lib/db/schema";
+import { apiClients, apiKeys, businessMembers, businesses } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { userHasBusinessPermission } from "@/lib/auth/rbac";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -36,6 +36,12 @@ export default async function DevelopersPage() {
   const clients = manageable.length
     ? await db.query.apiClients.findMany({ where: inArray(apiClients.businessId, manageable.map((b) => b.id)) })
     : [];
+  const keys = clients.length
+    ? await db.query.apiKeys.findMany({
+        where: inArray(apiKeys.apiClientId, clients.map((c) => c.id)),
+        orderBy: [desc(apiKeys.createdAt)],
+      })
+    : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,7 +75,22 @@ export default async function DevelopersPage() {
               businessId={b.id}
               initialClients={clients
                 .filter((c) => c.businessId === b.id)
-                .map((c) => ({ id: c.id, name: c.name, isActive: c.isActive }))}
+                .map((c) => ({
+                  id: c.id,
+                  name: c.name,
+                  isActive: c.isActive,
+                  keys: keys
+                    .filter((k) => k.apiClientId === c.id)
+                    .map((k) => ({
+                      id: k.id,
+                      keyPrefix: k.keyPrefix,
+                      environment: k.environment,
+                      status: k.status,
+                      permissions: k.permissions,
+                      lastUsedAt: k.lastUsedAt ? k.lastUsedAt.toISOString() : null,
+                      createdAt: k.createdAt.toISOString(),
+                    })),
+                }))}
             />
           </section>
         ))
