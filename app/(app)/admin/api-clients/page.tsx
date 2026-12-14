@@ -1,4 +1,4 @@
-import { KeyRound } from "lucide-react";
+import { KeyRound, ShieldCheck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { userHasPlatformPermission } from "@/lib/auth/rbac";
@@ -16,6 +16,14 @@ export default async function AdminApiClientsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="API clients" backHref="/admin" />
+
+      <LinkRow
+        href="/admin/api-clients/applications"
+        icon={ShieldCheck}
+        tone="violet"
+        title="Live access applications"
+        subtitle="Businesses apply here before they can create live keys"
+      />
 
       {clients.length === 0 ? (
         <EmptyState icon={KeyRound} title="No API clients yet" hint="Businesses create clients and keys from their own Developer API page." />

@@ -130,6 +130,8 @@ export const apiKeyEnvironmentEnum = pgEnum("api_key_environment", ["TEST", "LIV
 
 export const apiKeyStatusEnum = pgEnum("api_key_status", ["ACTIVE", "REVOKED"]);
 
+export const apiLiveApplicationStatusEnum = pgEnum("api_live_application_status", ["PENDING", "APPROVED", "REJECTED"]);
+
 export const paymentProviderEnum = pgEnum("payment_provider", ["TOPIFY", "MONIEPOINT"]);
 
 export const paymentStatusEnum = pgEnum("payment_status", [

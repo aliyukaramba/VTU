@@ -12,6 +12,7 @@ import { idColumn, timestamps } from "./_shared";
 import {
   apiKeyEnvironmentEnum,
   apiKeyStatusEnum,
+  apiLiveApplicationStatusEnum,
   webhookDeliveryStatusEnum,
   webhookEventEnum,
 } from "./enums";
@@ -114,4 +115,24 @@ export const apiWebhookDeliveries = pgTable(
   (t) => ({
     webhookIdx: index("api_webhook_deliveries_webhook_idx").on(t.webhookId, t.status),
   })
+);
+
+/**
+ * A business must be approved before it can create LIVE keys. Test keys need no approval.
+ * The latest row decides: approved access is final, a rejected business may apply again.
+ */
+export const apiLiveApplications = pgTable(
+  "api_live_applications",
+  {
+    id: idColumn(),
+    businessId: text("business_id").notNull(),
+    status: apiLiveApplicationStatusEnum("status").notNull().default("PENDING"),
+    useCase: text("use_case").notNull(),
+    requestedByUserId: text("requested_by_user_id").notNull(),
+    reviewedByUserId: text("reviewed_by_user_id"),
+    reviewNote: text("review_note"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({ businessIdx: index("api_live_applications_business_idx").on(t.businessId, t.createdAt) })
 );

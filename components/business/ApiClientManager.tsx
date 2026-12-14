@@ -61,7 +61,15 @@ function KeyRow({ k }: { k: ApiKeyView }) {
   );
 }
 
-export function ApiClientManager({ businessId, initialClients }: { businessId: string; initialClients: ApiClientView[] }) {
+export function ApiClientManager({
+  businessId,
+  initialClients,
+  liveApproved,
+}: {
+  businessId: string;
+  initialClients: ApiClientView[];
+  liveApproved: boolean;
+}) {
   const [clients, setClients] = useState(initialClients);
   const [newName, setNewName] = useState("");
   const [permissions, setPermissions] = useState<string[]>(["VIEW_TRANSACTIONS"]);
@@ -242,10 +250,17 @@ export function ApiClientManager({ businessId, initialClients }: { businessId: s
             >
               <Plus size={16} /> New test key
             </Button>
-            <Button onClick={() => generateKey(client.id, "LIVE")} disabled={busy || noPermissions || !client.isActive}>
+            <Button
+              onClick={() => generateKey(client.id, "LIVE")}
+              disabled={busy || noPermissions || !client.isActive || !liveApproved}
+              title={liveApproved ? undefined : "Apply for live access first"}
+            >
               <Plus size={16} /> New live key
             </Button>
           </div>
+          {!liveApproved && (
+            <p className="text-[12px] text-ink-faint">Live keys unlock once your live access application is approved.</p>
+          )}
 
           <details className="group rounded-tile border border-border-strong px-4 py-3">
             <summary className="flex cursor-pointer list-none items-center justify-between text-[14px] font-medium">
