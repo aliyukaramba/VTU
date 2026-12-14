@@ -17,6 +17,8 @@ export interface PurchaseCableInput {
   serviceProductId: string; // the chosen package, priced via pricing_rules like data plans
   priceTier: PriceTier;
   verifiedCustomerName?: string;
+  /** The API Idempotency-Key; without it a retried request would create a second purchase. */
+  idempotencyKeyOverride?: string;
 }
 
 export async function purchaseCable(input: PurchaseCableInput): Promise<PurchaseResult> {
@@ -59,6 +61,7 @@ export async function purchaseCable(input: PurchaseCableInput): Promise<Purchase
       serviceProductId: input.serviceProductId,
       verifiedCustomerName: input.verifiedCustomerName,
     },
+    idempotencyKeyOverride: input.idempotencyKeyOverride,
     callProvider: (provider, clientReference, idempotencyKey) =>
       provider.purchaseCable({
         localPhoneNumber: localPhone,
