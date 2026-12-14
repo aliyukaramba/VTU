@@ -53,20 +53,58 @@ export default async function AdminPricingPage() {
 
           {items.length > 0 && <PlanBrowser items={items} />}
 
-          {otherServices.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <h2 className="font-display text-[16px] font-semibold">
-                Airtime, electricity & cable <span className="text-[13px] font-normal text-ink-muted">· {otherServices.length}</span>
-              </h2>
-              <div className="grid gap-3 md:grid-cols-2">
-                {otherServices.map((p) => renderCard(p, ruleByProduct.get(p.id)))}
-              </div>
-            </section>
-          )}
+          {SERVICE_SECTIONS.map((section) => {
+            const list = otherServices.filter((p) => p.serviceType === section.serviceType);
+            if (list.length === 0) return null;
+            return (
+              <section key={section.serviceType} className="flex flex-col gap-3">
+                <h2 className="font-display text-[16px] font-semibold">
+                  {section.label} <span className="text-[13px] font-normal text-ink-muted">· {list.length}</span>
+                </h2>
+                {section.serviceType === "CABLE" ? (
+                  CABLE_PROVIDERS.map((cp) => {
+                    const bouquets = list.filter((p) => cableProviderOf(p) === cp.key);
+                    if (bouquets.length === 0) return null;
+                    return (
+                      <div key={cp.key} className="flex flex-col gap-3">
+                        <h3 className="text-[14px] font-medium text-ink-muted">
+                          {cp.label} <span className="font-normal">· {bouquets.length}</span>
+                        </h3>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          {bouquets.map((p) => renderCard(p, ruleByProduct.get(p.id)))}
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {list.map((p) => renderCard(p, ruleByProduct.get(p.id)))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </>
       )}
     </div>
   );
+}
+
+const SERVICE_SECTIONS: { serviceType: Product["serviceType"]; label: string }[] = [
+  { serviceType: "AIRTIME", label: "Airtime" },
+  { serviceType: "ELECTRICITY", label: "Electricity" },
+  { serviceType: "CABLE", label: "Cable TV" },
+];
+
+const CABLE_PROVIDERS: { key: string; label: string }[] = [
+  { key: "DSTV", label: "DStv" },
+  { key: "GOTV", label: "GOtv" },
+  { key: "STARTIMES", label: "StarTimes" },
+];
+
+function cableProviderOf(p: Product): string | null {
+  const value = (p.metadata as { cableProvider?: unknown } | null)?.cableProvider;
+  return typeof value === "string" ? value : null;
 }
 
 function renderCard(p: Product, rule: Rule | undefined) {
