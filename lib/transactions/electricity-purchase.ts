@@ -14,6 +14,8 @@ export interface PurchaseElectricityInput {
   rawPhoneNumber: string;
   /** Populated by a prior customer-name-verification call (spec §23) — stored for the receipt, not re-verified here. */
   verifiedCustomerName?: string;
+  /** The API Idempotency-Key; without it a retried request would create a second purchase. */
+  idempotencyKeyOverride?: string;
 }
 
 export async function purchaseElectricity(input: PurchaseElectricityInput): Promise<PurchaseResult> {
@@ -39,6 +41,7 @@ export async function purchaseElectricity(input: PurchaseElectricityInput): Prom
       meterType: input.meterType,
       verifiedCustomerName: input.verifiedCustomerName,
     },
+    idempotencyKeyOverride: input.idempotencyKeyOverride,
     callProvider: (provider, clientReference, idempotencyKey) =>
       provider.purchaseElectricity({
         localPhoneNumber: localPhone,

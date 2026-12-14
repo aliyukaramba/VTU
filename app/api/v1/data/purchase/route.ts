@@ -4,12 +4,11 @@ import { eq } from "drizzle-orm";
 import { serviceProducts } from "@/lib/db/schema";
 import { db } from "@/lib/db";
 import { purchaseData } from "@/lib/transactions/data-purchase";
-import { withIdempotencyGuard } from "@/lib/transactions/idempotency-guard";
 import { withApiAuth } from "@/lib/security/api-route-helper";
-import { getOrCreateWallet } from "@/lib/wallet/service";
-import { dispatchWebhookEvent } from "@/lib/webhooks/dispatch";
-import { checkLowBalanceAndNotify } from "@/lib/webhooks/low-balance";
+import { requireIdempotencyKey, settleApiPurchase } from "@/lib/security/api-operations";
+import { resolvePrice } from "@/lib/pricing/service";
 import { BUSINESS_PERMISSIONS } from "@/lib/auth/rbac";
+import { ApiAuthError } from "@/lib/security/api-auth";
 
 const schema = z.object({
   serviceProductId: z.string().min(1),
@@ -20,13 +19,10 @@ const schema = z.object({
 
 export const POST = withApiAuth("/api/v1/data/purchase", async (req, ctx) => {
   if (!ctx.permissions.includes(BUSINESS_PERMISSIONS.MAKE_TRANSACTION)) {
-    return NextResponse.json({ error: "This API key does not have MAKE_TRANSACTION permission" }, { status: 403 });
+    throw new ApiAuthError(403, "This API key does not have MAKE_TRANSACTION permission");
   }
 
-  const idempotencyKey = req.headers.get("idempotency-key");
-  if (!idempotencyKey) {
-    return NextResponse.json({ error: "Idempotency-Key header is required" }, { status: 400 });
-  }
+  const idempotencyKey = requireIdempotencyKey(req);
 
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -35,35 +31,28 @@ export const POST = withApiAuth("/api/v1/data/purchase", async (req, ctx) => {
   }
 
   const product = await db.query.serviceProducts.findFirst({ where: eq(serviceProducts.id, parsed.data.serviceProductId) });
-  if (!product || product.serviceType !== "DATA" || !product.network) {
-    return NextResponse.json({ error: "Unknown or unavailable data plan" }, { status: 404 });
+  if (!product || product.serviceType !== "DATA" || !product.network || product.status !== "ACTIVE") {
+    throw new ApiAuthError(404, "The requested data plan is not available");
   }
 
-  const wallet = await getOrCreateWallet("BUSINESS", ctx.businessId);
+  const price = await resolvePrice(product.id, "api");
 
-  const result = await withIdempotencyGuard(idempotencyKey, () =>
-    purchaseData({
-      userId: ctx.businessId, // attributed to the business, not an individual staff user, for API-initiated purchases
-      businessId: ctx.businessId,
-      walletId: wallet.id,
-      serviceProductId: product.id,
-      providerPlanId: product.providerPlanId,
-      network: product.network as "MTN" | "GLO" | "AIRTEL" | "9MOBILE",
-      rawPhoneNumber: parsed.data.phoneNumber,
-      isPortedNumber: parsed.data.isPortedNumber,
-      priceTier: "api",
-      idempotencyKeyOverride: idempotencyKey,
-    })
-  );
-
-  const eventMap = { SUCCESS: "transaction.success", FAILED: "transaction.failed", PENDING_RECONCILIATION: "transaction.pending" } as const;
-  await dispatchWebhookEvent(ctx.businessId, eventMap[result.status], {
-    transactionId: result.transactionId,
-    status: result.status,
-    amountKobo: result.amountKobo,
+  return settleApiPurchase({
+    ctx,
+    idempotencyKey,
+    amountKobo: price.priceKobo,
+    run: (walletId) =>
+      purchaseData({
+        userId: ctx.businessId, // attributed to the business, not an individual staff user
+        businessId: ctx.businessId,
+        walletId,
+        serviceProductId: product.id,
+        providerPlanId: product.providerPlanId,
+        network: product.network as "MTN" | "GLO" | "AIRTEL" | "9MOBILE",
+        rawPhoneNumber: parsed.data.phoneNumber,
+        isPortedNumber: parsed.data.isPortedNumber,
+        priceTier: "api",
+        idempotencyKeyOverride: idempotencyKey,
+      }),
   });
-
-  await checkLowBalanceAndNotify(ctx.businessId, wallet.id);
-
-  return NextResponse.json(result, { status: result.status === "SUCCESS" ? 200 : 202 });
 });
