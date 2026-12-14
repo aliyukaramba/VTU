@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { apiClients, businessMembers, businesses, wallets } from "@/lib/db/schema";
+import { businessMembers, businesses, wallets } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { formatNaira } from "@/lib/wallet/money";
-import { ApiClientManager } from "@/components/business/ApiClientManager";
 import { TeamManager } from "@/components/business/TeamManager";
 import { userHasBusinessPermission } from "@/lib/auth/rbac";
 
@@ -20,16 +20,12 @@ export default async function BusinessDashboardPage(props: { params: Promise<{ i
   const business = await db.query.businesses.findFirst({ where: eq(businesses.id, params.id) });
   if (!membership || !membership.acceptedAt || !business) notFound();
 
-  const [canManageTeam, canViewWallet, canManageApi] = await Promise.all([
+  const [canManageTeam, canViewWallet] = await Promise.all([
     userHasBusinessPermission(session.user.id, params.id, "MANAGE_TEAM"),
     userHasBusinessPermission(session.user.id, params.id, "VIEW_WALLET"),
-    userHasBusinessPermission(session.user.id, params.id, "MANAGE_API"),
   ]);
 
-  const [wallet, clients] = await Promise.all([
-    db.query.wallets.findFirst({ where: and(eq(wallets.ownerType, "BUSINESS"), eq(wallets.ownerId, params.id)) }),
-    db.query.apiClients.findMany({ where: eq(apiClients.businessId, params.id) }),
-  ]);
+  const wallet = await db.query.wallets.findFirst({ where: and(eq(wallets.ownerType, "BUSINESS"), eq(wallets.ownerId, params.id)) });
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,16 +38,6 @@ export default async function BusinessDashboardPage(props: { params: Promise<{ i
         </GlassCard>
       )}
 
-      {canManageApi && (
-        <section>
-          <h2 className="font-display mb-3 text-[16px] font-semibold">API clients</h2>
-          <ApiClientManager
-            businessId={params.id}
-            initialClients={clients.map((c) => ({ id: c.id, name: c.name, isActive: c.isActive }))}
-          />
-        </section>
-      )}
-
       {canManageTeam && (
         <section>
           <h2 className="font-display mb-3 text-[16px] font-semibold">Team</h2>
@@ -60,7 +46,7 @@ export default async function BusinessDashboardPage(props: { params: Promise<{ i
       )}
 
       <p className="text-[12px] text-ink-faint">
-        Base URL for API requests: <code>/api/v1</code>. See the Developer API page for authentication and endpoint docs.
+        API keys and webhooks are managed on the <Link href="/developers" className="underline">Developer API</Link> page.
       </p>
     </div>
   );
