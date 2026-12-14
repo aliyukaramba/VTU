@@ -13,5 +13,6 @@ if (!baseUrl) {
 export const env = {
   apiBaseUrl: baseUrl,
   appEnv: (process.env.EXPO_PUBLIC_APP_ENV ?? extra.appEnv ?? "development") as "development" | "preview" | "production",
-  requestTimeoutMs: 20_000,
+  // Long enough for a cold server start (the first request after idle can take 20+ seconds).
+  requestTimeoutMs: 40_000,
 } as const;

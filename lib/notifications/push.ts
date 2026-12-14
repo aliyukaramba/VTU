@@ -84,6 +84,10 @@ async function sendBatch(messages: PushMessage[], tokens: string[]): Promise<voi
     }
     const json = (await res.json()) as { data?: PushTicket[] };
     const tickets = json.data ?? [];
+    // Failed tickets are logged so push problems (for example missing FCM credentials) are visible.
+    tickets.forEach((ticket) => {
+      if (ticket.status === "error") console.error("[push] ticket error", ticket.details?.error ?? "unknown");
+    });
     // Expo returns one ticket per message, in the same order as the messages we sent.
     const dead = tokens.filter((_, idx) => {
       const ticket = tickets[idx];
