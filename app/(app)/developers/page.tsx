@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { apiClients, apiKeys, businessMembers, businesses } from "@/lib/db/schema";
+import { apiClients, apiKeys, apiLiveApplications, businessMembers, businesses } from "@/lib/db/schema";
+import { LiveAccessCard, type LiveStatus } from "@/components/business/LiveAccessCard";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { userHasBusinessPermission } from "@/lib/auth/rbac";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -43,6 +44,18 @@ export default async function DevelopersPage() {
       })
     : [];
 
+  const applications = manageable.length
+    ? await db.query.apiLiveApplications.findMany({
+        where: inArray(apiLiveApplications.businessId, manageable.map((b) => b.id)),
+        orderBy: [desc(apiLiveApplications.createdAt)],
+      })
+    : [];
+  // Ordered newest first, so the first row per business is its latest application.
+  const latestByBusiness = new Map<string, (typeof applications)[number]>();
+  for (const a of applications) {
+    if (!latestByBusiness.has(a.businessId)) latestByBusiness.set(a.businessId, a);
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Developer API" backHref="/more" />
@@ -68,32 +81,50 @@ export default async function DevelopersPage() {
           </p>
         </GlassCard>
       ) : (
-        manageable.map((b) => (
-          <section key={b.id} className="flex flex-col gap-3">
-            <h2 className="font-display text-[16px] font-semibold">{b.name}</h2>
-            <ApiClientManager
-              businessId={b.id}
-              initialClients={clients
-                .filter((c) => c.businessId === b.id)
-                .map((c) => ({
-                  id: c.id,
-                  name: c.name,
-                  isActive: c.isActive,
-                  keys: keys
-                    .filter((k) => k.apiClientId === c.id)
-                    .map((k) => ({
-                      id: k.id,
-                      keyPrefix: k.keyPrefix,
-                      environment: k.environment,
-                      status: k.status,
-                      permissions: k.permissions,
-                      lastUsedAt: k.lastUsedAt ? k.lastUsedAt.toISOString() : null,
-                      createdAt: k.createdAt.toISOString(),
-                    })),
-                }))}
-            />
-          </section>
-        ))
+        manageable.map((b) => {
+          const latest = latestByBusiness.get(b.id);
+          return (
+            <section key={b.id} className="flex flex-col gap-3">
+              <h2 className="font-display text-[16px] font-semibold">{b.name}</h2>
+              <LiveAccessCard
+                businessId={b.id}
+                initialStatus={(latest?.status ?? "NONE") as LiveStatus}
+                initialApplication={
+                  latest
+                    ? {
+                        useCase: latest.useCase,
+                        reviewNote: latest.reviewNote,
+                        createdAt: latest.createdAt.toISOString(),
+                        reviewedAt: latest.reviewedAt?.toISOString() ?? null,
+                      }
+                    : null
+                }
+              />
+              <ApiClientManager
+                businessId={b.id}
+                liveApproved={latest?.status === "APPROVED"}
+                initialClients={clients
+                  .filter((c) => c.businessId === b.id)
+                  .map((c) => ({
+                    id: c.id,
+                    name: c.name,
+                    isActive: c.isActive,
+                    keys: keys
+                      .filter((k) => k.apiClientId === c.id)
+                      .map((k) => ({
+                        id: k.id,
+                        keyPrefix: k.keyPrefix,
+                        environment: k.environment,
+                        status: k.status,
+                        permissions: k.permissions,
+                        lastUsedAt: k.lastUsedAt ? k.lastUsedAt.toISOString() : null,
+                        createdAt: k.createdAt.toISOString(),
+                      })),
+                  }))}
+              />
+            </section>
+          );
+        })
       )}
     </div>
   );

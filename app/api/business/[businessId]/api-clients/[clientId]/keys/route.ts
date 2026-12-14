@@ -8,6 +8,7 @@ import { apiClients, apiKeys } from "@/lib/db/schema";
 import { generateApiKey } from "@/lib/security/api-keys";
 import { recordAuditLog } from "@/lib/security/audit";
 import { validationResponse } from "@/lib/http/validation";
+import { businessHasLiveAccess } from "@/lib/api-live/access";
 
 const schema = z.object({
   environment: z.enum(["TEST", "LIVE"]),
@@ -39,6 +40,13 @@ export async function POST(
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return validationResponse(parsed.error);
+  }
+
+  if (parsed.data.environment === "LIVE" && !(await businessHasLiveAccess(params.businessId))) {
+    return NextResponse.json(
+      { error: "Live keys need approved live access. Apply for live access on this page first." },
+      { status: 403 }
+    );
   }
 
   const generated = generateApiKey(parsed.data.environment);
