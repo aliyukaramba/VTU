@@ -10,12 +10,14 @@ import { SyncPlansButton } from "@/components/admin/SyncPlansButton";
 import { PlanStatusButton } from "@/components/admin/PlanStatusButton";
 import { PlanBrowser, type BrowserItem } from "@/components/admin/PlanBrowser";
 import { EmptyState, Pill } from "@/components/admin/ui";
+import { requirePagePermission } from "@/lib/auth/page-permission";
 import { groupOf, planKind } from "@/lib/data/plan-groups";
 
 type Product = typeof serviceProducts.$inferSelect;
 type Rule = typeof pricingRules.$inferSelect;
 
 export default async function AdminPricingPage() {
+  await requirePagePermission("MANAGE_PRICING");
   const [products, activeRules] = await Promise.all([
     db.query.serviceProducts.findMany(),
     db.select().from(pricingRules).where(eq(pricingRules.isActive, true)),

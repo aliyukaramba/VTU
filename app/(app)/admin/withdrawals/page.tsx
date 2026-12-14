@@ -9,6 +9,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { IconTile } from "@/components/ui/IconTile";
 import { formatNaira } from "@/lib/wallet/money";
 import { WithdrawalActions } from "@/components/admin/WithdrawalActions";
+import { requirePagePermission } from "@/lib/auth/page-permission";
 import { EmptyState, Pill, formatDateTime } from "@/components/admin/ui";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ const VIEWS = [
 ] as const;
 
 export default async function AdminWithdrawalsPage(props: { searchParams: Promise<{ status?: string }> }) {
+  await requirePagePermission("MANAGE_WITHDRAWALS");
   const searchParams = await props.searchParams;
   const view = VIEWS.find((v) => v.key === searchParams.status)?.key ?? "PENDING";
 

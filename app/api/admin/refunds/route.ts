@@ -35,7 +35,9 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
   const txn = await db.query.transactions.findFirst({ where: eq(transactions.id, parsed.data.transactionId) });
   if (!txn) return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
 
-  if (txn.status !== "FAILED" && txn.status !== "PENDING_RECONCILIATION") {
+  // Only a confirmed failure can be refunded here. An unknown outcome (PENDING_RECONCILIATION) may
+  // already have delivered the purchase, so it must be requeried and resolved first.
+  if (txn.status !== "FAILED") {
     return NextResponse.json(
       { error: `Cannot refund a transaction in status ${txn.status}. Reconcile it first if it's still ambiguous.` },
       { status: 409 }

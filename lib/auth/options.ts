@@ -7,6 +7,8 @@ import { verifyPassword } from "@/lib/auth/password";
 import { env } from "@/lib/env";
 import { recordAuditLog } from "@/lib/security/audit";
 import { checkLoginRateLimit } from "@/lib/rate-limit/login";
+import { verifySecondFactor } from "@/lib/security/two-factor";
+import { TWO_FACTOR_INVALID, TWO_FACTOR_REQUIRED } from "@/lib/errors/friendly";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Credential check shared by NextAuth (web) and the mobile login route. */
@@ -43,6 +45,17 @@ export const authorizeCredentials = async (credentials: any, req: any): Promise<
 
     if (user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
       throw new Error("This account is not able to sign in. Contact support.");
+    }
+
+    // Two-factor is enforced here, for web, admin and mobile sign-in alike.
+    if (user.twoFactorEnabled) {
+      const code = typeof credentials?.totp === "string" ? credentials.totp.trim() : "";
+      if (!code) throw new Error(TWO_FACTOR_REQUIRED);
+      const second = await verifySecondFactor(user.id, code);
+      if (!second.ok) {
+        await recordAuditLog({ actor: `USER:${user.id}`, action: "LOGIN_TWO_FACTOR_FAILED", entity: "user", entityId: user.id, ipAddress: ip });
+        throw new Error(TWO_FACTOR_INVALID);
+      }
     }
 
     await recordAuditLog({

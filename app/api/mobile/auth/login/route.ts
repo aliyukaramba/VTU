@@ -10,7 +10,13 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(255),
   password: z.string().min(1, "Enter your password.").max(128),
+  totp: z.string().trim().max(16).optional(),
 });
+
+const TWO_FACTOR_MESSAGES: Record<string, string> = {
+  TWO_FACTOR_REQUIRED: "Enter the 6-digit code from your authenticator app to continue.",
+  TWO_FACTOR_INVALID: "That code isn't right. Try again.",
+};
 
 type AuthorizedUser = { id: string; email: string; accountType: "CONSUMER" | "BUSINESS" };
 
@@ -25,12 +31,15 @@ export async function POST(req: Request) {
   let user: AuthorizedUser | null;
   try {
     user = await authorizeCredentials(
-      { email: parsed.data.email, password: parsed.data.password },
+      { email: parsed.data.email, password: parsed.data.password, totp: parsed.data.totp },
       { headers: { "x-forwarded-for": clientIp(req) } }
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
     if (message.startsWith("Too many")) return NextResponse.json({ error: message }, { status: 429 });
+    if (message in TWO_FACTOR_MESSAGES) {
+      return NextResponse.json({ error: TWO_FACTOR_MESSAGES[message], code: message }, { status: 401 });
+    }
     if (message) return NextResponse.json({ error: message }, { status: 403 });
     console.error("[mobile-login] unexpected error", err);
     return NextResponse.json({ error: "We couldn't sign you in right now. Please try again." }, { status: 500 });

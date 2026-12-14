@@ -6,13 +6,15 @@ import Link from "next/link";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { Field, FormNotice } from "@/components/ui/Field";
-import { friendlySignInError } from "@/lib/errors/friendly";
+import { friendlySignInError, TWO_FACTOR_REQUIRED } from "@/lib/errors/friendly";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -20,14 +22,25 @@ export default function LoginPage() {
       setError("Enter your email and password to sign in.");
       return;
     }
+    if (needsCode && !code.trim()) {
+      setError("Enter the 6-digit code from your authenticator app.");
+      return;
+    }
     setLoading(true);
     setError(null);
 
     let result: Awaited<ReturnType<typeof signIn>>;
     try {
-      result = await signIn("credentials", { email: email.trim(), password, redirect: false });
+      result = await signIn("credentials", { email: email.trim(), password, totp: code.trim(), redirect: false });
     } catch {
       setError("We couldn't reach the server. Check your internet connection and try again.");
+      setLoading(false);
+      return;
+    }
+
+    if (result?.error === TWO_FACTOR_REQUIRED) {
+      setNeedsCode(true);
+      setError("Enter the 6-digit code from your authenticator app to continue.");
       setLoading(false);
       return;
     }
@@ -59,6 +72,16 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Your password"
           />
+          {needsCode && (
+            <Field
+              label="Authenticator code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="6-digit code"
+            />
+          )}
         </GlassCard>
 
         {error && <FormNotice kind="error">{error}</FormNotice>}
