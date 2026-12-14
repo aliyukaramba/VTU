@@ -8,6 +8,7 @@ import { recordAuditLog } from "@/lib/security/audit";
 import { hasRefundEntry } from "@/lib/transactions/refund-wallet";
 import { notifyUser } from "@/lib/notifications/service";
 import { formatNaira } from "@/lib/wallet/money";
+import { notifyBusinessOfTransaction } from "@/lib/webhooks/transaction-events";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,7 @@ export const POST = withAdminAuth<{ id: string }>("ISSUE_REFUNDS", async (req, s
     metadata: { reason: parsed.data.reason, amountKobo: txn.amountKobo },
   });
   await notifyUser(txn.userId, "Purchase successful", `${txn.service ?? "Your purchase"} — ${formatNaira(txn.amountKobo)} delivered.`, { transactionId: txn.id });
+  await notifyBusinessOfTransaction(txn, "transaction.success", "SUCCESS", { resolvedAfterPending: true, markedDeliveredByAdmin: true });
 
   return NextResponse.json({ ok: true });
 });
