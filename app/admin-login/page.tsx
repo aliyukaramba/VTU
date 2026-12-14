@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { AdminAuthShell } from "@/components/auth/AdminAuthShell";
-import { friendlySignInError } from "@/lib/errors/friendly";
+import { friendlySignInError, TWO_FACTOR_REQUIRED } from "@/lib/errors/friendly";
 import { safeFetch } from "@/lib/errors/client";
 
 function AdminLoginForm() {
@@ -19,13 +19,21 @@ function AdminLoginForm() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
-    const result = await signIn("credentials", { email, password, redirect: false });
+    const result = await signIn("credentials", { email, password, totp: code.trim(), redirect: false });
+    if (result?.error === TWO_FACTOR_REQUIRED) {
+      setNeedsCode(true);
+      setError("Enter the 6-digit code from your authenticator app to continue.");
+      setLoading(false);
+      return;
+    }
     if (!result || result.error) {
       if (result?.error === "Configuration") console.error("[admin-login] NextAuth reported a configuration error (check NEXTAUTH_SECRET / NEXTAUTH_URL)");
       setError(friendlySignInError(result?.error));
@@ -75,6 +83,21 @@ function AdminLoginForm() {
               placeholder="••••••••••••"
             />
           </div>
+          {needsCode && (
+            <div className="border-t border-border pt-4">
+              <label htmlFor="totp" className="text-[13px] text-ink-muted">Authenticator code</label>
+              <input
+                id="totp"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="mt-1 w-full bg-transparent text-[16px] text-ink outline-none"
+                placeholder="6-digit code"
+              />
+            </div>
+          )}
         </GlassCard>
 
         {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}

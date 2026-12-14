@@ -9,6 +9,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ResolveRiskEventButton } from "@/components/admin/ResolveRiskEventButton";
 import { EmptyState, formatDateTime } from "@/components/admin/ui";
+import { requirePagePermission } from "@/lib/auth/page-permission";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ const VIEWS = [
 const label = (s: string) => s.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 export default async function AdminRiskPage(props: { searchParams: Promise<{ view?: string }> }) {
+  await requirePagePermission("MANAGE_RISK");
   const searchParams = await props.searchParams;
   const view = searchParams.view === "resolved" ? "resolved" : "open";
 

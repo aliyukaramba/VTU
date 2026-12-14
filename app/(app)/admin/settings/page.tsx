@@ -1,8 +1,10 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getSettings } from "@/lib/settings/service";
+import { requirePagePermission } from "@/lib/auth/page-permission";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 
 export default async function AdminSettingsPage() {
+  await requirePagePermission("MANAGE_SETTINGS");
   const settings = await getSettings();
 
   return (
