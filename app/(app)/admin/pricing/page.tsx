@@ -9,6 +9,7 @@ import { PricingForm } from "@/components/admin/PricingForm";
 import { SyncPlansButton } from "@/components/admin/SyncPlansButton";
 import { PlanStatusButton } from "@/components/admin/PlanStatusButton";
 import { PlanBrowser, type BrowserItem } from "@/components/admin/PlanBrowser";
+import { CableBrowser } from "@/components/admin/CableBrowser";
 import { EmptyState, Pill } from "@/components/admin/ui";
 import { requirePagePermission } from "@/lib/auth/page-permission";
 import { groupOf, planKind } from "@/lib/data/plan-groups";
@@ -62,20 +63,15 @@ export default async function AdminPricingPage() {
                   {section.label} <span className="text-[13px] font-normal text-ink-muted">· {list.length}</span>
                 </h2>
                 {section.serviceType === "CABLE" ? (
-                  CABLE_PROVIDERS.map((cp) => {
-                    const bouquets = list.filter((p) => cableProviderOf(p) === cp.key);
-                    if (bouquets.length === 0) return null;
-                    return (
-                      <div key={cp.key} className="flex flex-col gap-3">
-                        <h3 className="text-[14px] font-medium text-ink-muted">
-                          {cp.label} <span className="font-normal">· {bouquets.length}</span>
-                        </h3>
-                        <div className="grid gap-3 md:grid-cols-2">
-                          {bouquets.map((p) => renderCard(p, ruleByProduct.get(p.id)))}
-                        </div>
-                      </div>
-                    );
-                  })
+                  <CableBrowser
+                    groups={CABLE_PROVIDERS.map((cp) => ({
+                      key: cp.key,
+                      label: cp.label,
+                      items: list
+                        .filter((p) => cableProviderOf(p) === cp.key)
+                        .map((p) => ({ id: p.id, node: renderCard(p, ruleByProduct.get(p.id)) })),
+                    })).filter((g) => g.items.length > 0)}
+                  />
                 ) : (
                   <div className="grid gap-3 md:grid-cols-2">
                     {list.map((p) => renderCard(p, ruleByProduct.get(p.id)))}
