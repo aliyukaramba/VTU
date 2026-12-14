@@ -1,13 +1,23 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { clsx } from "clsx";
 import { db } from "@/lib/db";
-import { payments, transactions } from "@/lib/db/schema";
+import { giveaways, payments, transactions } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNaira } from "@/lib/wallet/money";
+
+const GIVEAWAY_LABEL: Record<string, { text: string; style: string }> = {
+  DRAFT: { text: "Draft", style: "bg-surface-strong text-ink-muted" },
+  FUNDS_RESERVED: { text: "Funded", style: "bg-surface-strong text-ink-muted" },
+  PROCESSING: { text: "Sending", style: "bg-warn-soft text-warn" },
+  COMPLETED: { text: "Completed", style: "bg-emerald-soft text-emerald" },
+  PARTIALLY_COMPLETED: { text: "Partly completed", style: "bg-warn-soft text-warn" },
+  FAILED: { text: "Failed", style: "bg-danger-soft text-danger" },
+  CANCELLED: { text: "Cancelled", style: "bg-surface-strong text-ink-muted" },
+};
 
 const FUNDING_LABEL: Record<string, { text: string; style: string }> = {
   SUCCESS: { text: "Credited", style: "bg-emerald-soft text-emerald" },
@@ -18,11 +28,12 @@ const FUNDING_LABEL: Record<string, { text: string; style: string }> = {
 export default async function ActivityPage() {
   const session = await requirePageSession();
 
-  const [txns, funding] = await Promise.all([
+  const [txns, funding, giveawayRows] = await Promise.all([
+    // Giveaway recipients are not listed one by one: each Giveaway appears once below instead.
     db
       .select()
       .from(transactions)
-      .where(eq(transactions.userId, session.user.id))
+      .where(and(eq(transactions.userId, session.user.id), ne(transactions.type, "GIVEAWAY")))
       .orderBy(desc(transactions.createdAt))
       .limit(100),
     // Wallet top-ups live in payments, not transactions. Failed and pending ones are shown too,
@@ -32,6 +43,12 @@ export default async function ActivityPage() {
       .from(payments)
       .where(eq(payments.userId, session.user.id))
       .orderBy(desc(payments.createdAt))
+      .limit(100),
+    db
+      .select()
+      .from(giveaways)
+      .where(eq(giveaways.userId, session.user.id))
+      .orderBy(desc(giveaways.createdAt))
       .limit(100),
   ]);
 
@@ -77,6 +94,31 @@ export default async function ActivityPage() {
               <span className={clsx("inline-block rounded-pill px-2.5 py-0.5 text-[11px] font-semibold", label.style)}>{label.text}</span>
             </div>
           </div>
+        ),
+      };
+    }),
+    ...giveawayRows.map((g) => {
+      const label = GIVEAWAY_LABEL[g.status] ?? { text: g.status, style: "bg-surface-strong text-ink-muted" };
+      return {
+        kind: "txn" as const,
+        id: `giveaway-${g.id}`,
+        createdAt: g.createdAt,
+        node: (
+          <Link href={`/giveaway/${g.id}`} className="tap-scale glass-card flex items-center justify-between px-4 py-3.5">
+            <div>
+              <p className="text-[14px] font-medium">
+                Giveaway · {g.network} {g.type === "DATA" ? "data" : "airtime"}
+              </p>
+              <p className="text-[12px] text-ink-faint">
+                {g.recipientCount} {g.recipientCount === 1 ? "recipient" : "recipients"} ·{" "}
+                {new Date(g.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[14px] font-medium">-{formatNaira(g.totalAmountKobo)}</p>
+              <span className={clsx("inline-block rounded-pill px-2.5 py-0.5 text-[11px] font-semibold", label.style)}>{label.text}</span>
+            </div>
+          </Link>
         ),
       };
     }),
