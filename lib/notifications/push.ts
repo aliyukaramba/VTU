@@ -42,6 +42,32 @@ export async function sendPushToUser(
   }
 }
 
+/**
+ * Sends to every registered device (used for announcements). Same best-effort rules as
+ * sendPushToUser: it never throws. Returns how many devices were addressed.
+ */
+export async function sendPushToAllDevices(
+  title: string,
+  body: string,
+  data?: Record<string, unknown>
+): Promise<{ devices: number }> {
+  try {
+    const rows = await db.select({ token: pushTokens.token }).from(pushTokens);
+    const tokens = rows.map((r) => r.token);
+    for (let i = 0; i < tokens.length; i += CHUNK_SIZE) {
+      const batch = tokens.slice(i, i + CHUNK_SIZE);
+      await sendBatch(
+        batch.map((token) => ({ to: token, title, body, sound: "default" as const, data })),
+        batch
+      );
+    }
+    return { devices: tokens.length };
+  } catch (err) {
+    console.error("[push] failed to send to all devices", err);
+    return { devices: 0 };
+  }
+}
+
 async function sendBatch(messages: PushMessage[], tokens: string[]): Promise<void> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);

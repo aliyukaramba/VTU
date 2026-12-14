@@ -20,6 +20,7 @@ const PLATFORM_PERMISSIONS = [
   { key: "MANAGE_WITHDRAWALS", description: "Review, pay out, or reject customer withdrawal requests" },
   { key: "ADJUST_WALLETS", description: "Manually credit or debit a customer or business wallet" },
   { key: "MANAGE_ADMINS", description: "Grant or revoke admin roles for other people" },
+  { key: "SEND_ANNOUNCEMENTS", description: "Send push and in-app announcements to all users" },
 ] as const;
 
 const PLATFORM_ROLES = [
