@@ -5,7 +5,7 @@ import type { ExpoConfig, ConfigContext } from "expo/config";
  * The brief asked that app name, bundle ID and package name are not invented
  * silently; these are placeholders that are clearly marked and easy to change.
  */
-const APP_NAME = "VTU";
+const APP_NAME = "SC Data";
 const APP_SLUG = "vtu-mobile";
 const IOS_BUNDLE_ID = "com.example.vtu.mobile";
 const ANDROID_PACKAGE = "com.example.vtu.mobile";

@@ -1,6 +1,6 @@
 # SC Data Mobile (Expo)
 
-The Android and iOS app for the VTU platform. It uses the same backend and database as the
+The Android and iOS app for the SC Data platform. It uses the same backend and database as the
 web app, and it doesn't enforce any business rule the server doesn't also enforce. It is
 built with Expo SDK 58 and React Native 0.88, using expo-router.
 
@@ -60,7 +60,7 @@ These are placeholders in `app.config.ts`. They are not store-ready.
 
 | Item | Current value | Where |
 |---|---|---|
-| Display name | `VTU` | `APP_NAME` |
+| Display name | `SC Data` | `APP_NAME` |
 | Slug | `vtu-mobile` | `APP_SLUG` |
 | URL scheme | `vtu` | `SCHEME` |
 | iOS bundle ID | `com.example.vtu.mobile` | `IOS_BUNDLE_ID` |

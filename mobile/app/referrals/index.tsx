@@ -47,7 +47,7 @@ export default function ReferralsScreen() {
   const signupLink = `${env.apiBaseUrl}/signup?ref=${d.code}`;
   const share = () =>
     Share.share({
-      message: `Join VTU with my referral code ${d.code} and get started here: ${signupLink}`,
+      message: `Join SC Data with my referral code ${d.code} and get started here: ${signupLink}`,
       url: signupLink,
     }).catch(() => {});
 

@@ -189,7 +189,7 @@ export default function DevelopersPage() {
 
       <Section id="overview" title="Overview">
         <Para>
-          The VTU Developer API lets your own system buy data, airtime, electricity tokens and cable subscriptions from
+          The SC Data Developer API lets your own system buy data, airtime, electricity tokens and cable subscriptions from
           your business wallet, check your balance, and read your transaction history. Every request is JSON over HTTPS.
         </Para>
         <Table
@@ -299,7 +299,7 @@ export default function DevelopersPage() {
 
       <Section id="rate-limits" title="Rate limits">
         <Para>
-          Each API client is limited to 60 requests per minute by default. The limit is set per client by VTU and
+          Each API client is limited to 60 requests per minute by default. The limit is set per client by SC Data and
           applies across all of its keys. Exceeding it returns 429. Back off and retry.
         </Para>
       </Section>

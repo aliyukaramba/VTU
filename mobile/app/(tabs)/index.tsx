@@ -144,7 +144,7 @@ function GuestHome() {
       <View style={styles.topBar}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.greet, { color: colors.textMuted }]}>{greeting()}</Text>
-          <Text style={[styles.name, { color: colors.text }]}>Welcome to VTU</Text>
+          <Text style={[styles.name, { color: colors.text }]}>Welcome to SC Data</Text>
         </View>
       </View>
 

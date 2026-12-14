@@ -62,7 +62,7 @@ export default async function DevelopersPage() {
 
       <GlassCard className="flex flex-col gap-3">
         <p className="text-[14px] text-ink-muted">
-          Create an API client and key here to connect your system to VTU. Each key is shown once when created. Store
+          Create an API client and key here to connect your system to SC Data. Each key is shown once when created. Store
           it somewhere safe. Every request authenticates with <code>Authorization: Bearer &lt;key&gt;</code>.
         </p>
         <p className="text-[13px] text-ink-muted">

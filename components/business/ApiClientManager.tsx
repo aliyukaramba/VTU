@@ -211,7 +211,7 @@ export function ApiClientManager({
       {clients.length === 0 && (
         <GlassCard>
           <p className="text-[14px] text-ink-muted">
-            No API clients yet. An API client is one connection to VTU, such as your website or app. Add one below, then
+            No API clients yet. An API client is one connection to SC Data, such as your website or app. Add one below, then
             create a test key to start building.
           </p>
         </GlassCard>
