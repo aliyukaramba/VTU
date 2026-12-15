@@ -9,8 +9,10 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
+import { NetworkLogo } from "@/components/network/network-logo";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
+const NETWORK_LABEL: Record<(typeof NETWORKS)[number], string> = { MTN: "MTN", GLO: "Glo", AIRTEL: "Airtel", "9MOBILE": "9mobile" };
 
 interface Preview {
   recipientsFound: number;
@@ -157,19 +159,29 @@ function GiveawayCreateForm() {
             ))}
           </div>
 
-          <div className="flex gap-2 overflow-x-auto no-scrollbar">
-            {NETWORKS.map((n) => (
-              <button
-                key={n}
-                onClick={() => setNetwork(n)}
-                className={clsx(
-                  "tap-scale shrink-0 rounded-pill border px-4 py-2 text-[13px] font-medium",
-                  network === n ? "border-accent bg-accent-soft text-accent" : "border-border-strong text-ink-muted"
-                )}
-              >
-                {n}
-              </button>
-            ))}
+          <div className="grid grid-cols-4 gap-2">
+            {NETWORKS.map((n) => {
+              const active = network === n;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setNetwork(n)}
+                  aria-pressed={active}
+                  className="tap-scale flex flex-col items-center gap-2"
+                >
+                  <span
+                    className={clsx(
+                      "flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[3px] transition",
+                      active ? "border-[#16bac6] shadow-[0_0_0_3px_rgba(22,186,198,0.25)]" : "border-transparent"
+                    )}
+                  >
+                    <NetworkLogo network={n} />
+                  </span>
+                  <span className={clsx("text-[12px] font-semibold", active ? "text-accent" : "text-ink-muted")}>{NETWORK_LABEL[n]}</span>
+                </button>
+              );
+            })}
           </div>
 
           <GlassCard>
