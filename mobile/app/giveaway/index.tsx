@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { CheckCircle2 } from "lucide-react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Screen } from "@/components/Screen";
@@ -143,107 +144,128 @@ export default function GiveawayScreen() {
       {!preview ? (
         <>
           <View style={styles.intro}>
-            <Text style={[styles.title, { color: colors.text }]}>Send data or airtime to everyone at once</Text>
-            <Text style={[styles.body, { color: colors.textMuted }]}>Paste numbers separated by spaces, commas or new lines, or load a saved group.</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Send to many numbers at once</Text>
+            <Text style={[styles.body, { color: colors.textMuted }]}>Choose what to send, then add the numbers. Each recipient gets the same amount.</Text>
           </View>
 
           {groups.data && groups.data.length > 0 ? (
-            <View style={{ gap: spacing.xs }}>
-              <Text style={[styles.label, { color: colors.textMuted }]}>Saved groups</Text>
+            <Step number={0} title="Saved groups" optional>
               <SelectChips
                 label="Saved groups"
                 value={null}
                 onChange={(id) => loadGroup(id)}
                 options={groups.data.map((g) => ({ value: g.id, label: `${g.name} (${g.memberCount})` }))}
               />
-            </View>
+            </Step>
           ) : null}
 
-          <SelectChips<GiveawayType>
-            label="Giveaway type"
-            value={type}
-            onChange={(t) => {
-              setType(t);
-              setPreview(null);
-            }}
-            options={[
-              { value: "DATA", label: "Data" },
-              { value: "AIRTIME", label: "Airtime" },
-            ]}
-          />
-
-          <NetworkPicker
-            label="Network"
-            value={network}
-            onChange={(n) => {
-              setNetwork(n);
-              setPlanId(null);
-              setPreview(null);
-            }}
-          />
-
-          {type === "AIRTIME" ? (
-            <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-              <Text style={[styles.label, { color: colors.textMuted }]}>Amount per recipient (₦)</Text>
-              <TextInput
-                accessibilityLabel="Amount per recipient in naira"
-                keyboardType="number-pad"
-                value={airtimeNaira}
-                onChangeText={(t) => {
-                  setAirtimeNaira(t.replace(/[^0-9]/g, ""));
-                  setPreview(null);
-                }}
-                placeholder="0"
-                placeholderTextColor={colors.textMuted}
-                style={[styles.amount, { color: colors.text }]}
-              />
-            </Card>
-          ) : plans.isLoading ? (
-            <SkeletonCard lines={3} />
-          ) : plans.isError ? (
-            <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Couldn't load plans" />
-          ) : (
-            <View style={[styles.planGrid, { marginBottom: spacing.md }]}>
-              {(plans.data ?? []).map((p) => {
-                const selected = p.id === planId;
-                return (
-                  <Pressable
-                    key={p.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => setPlanId(p.id)}
-                    style={[styles.planCard, { backgroundColor: colors.surface, borderColor: selected ? colors.primary : colors.border, borderWidth: selected ? 2 : 1 }]}
-                  >
-                    <Text style={[styles.planCapacity, { color: colors.text }]}>{p.capacity}</Text>
-                    <Text style={[styles.planPrice, { color: colors.primary }]}>{formatKobo(p.priceKobo)} each</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-
-          <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-            <Text style={[styles.label, { color: colors.textMuted }]}>Recipients</Text>
-            {groupName ? <Text style={[styles.body, { color: colors.primary }]}>Loaded from “{groupName}”</Text> : null}
-            <TextInput
-              accessibilityLabel="Recipients"
-              multiline
-              numberOfLines={4}
-              value={recipientInput}
-              onChangeText={(t) => {
-                setRecipientInput(t);
+          <Step number={1} title="What to send">
+            <Segmented<GiveawayType>
+              label="Giveaway type"
+              value={type}
+              onChange={(t) => {
+                setType(t);
                 setPreview(null);
               }}
-              placeholder={"08012345678, 08123456789\n09012345678"}
-              placeholderTextColor={colors.textMuted}
-              style={[styles.input, { color: colors.text }]}
-              textAlignVertical="top"
+              options={[
+                { value: "DATA", label: "Data" },
+                { value: "AIRTIME", label: "Airtime" },
+              ]}
             />
-          </Card>
+          </Step>
+
+          <Step number={2} title="Network">
+            <NetworkPicker
+              label="Network"
+              value={network}
+              onChange={(n) => {
+                setNetwork(n);
+                setPlanId(null);
+                setPreview(null);
+              }}
+            />
+          </Step>
+
+          {type === "AIRTIME" ? (
+            <Step number={3} title="Amount per recipient">
+              <Card style={styles.amountCard}>
+                <Text style={[styles.amountPrefix, { color: colors.textMuted }]}>₦</Text>
+                <TextInput
+                  accessibilityLabel="Amount per recipient in naira"
+                  keyboardType="number-pad"
+                  value={airtimeNaira}
+                  onChangeText={(t) => {
+                    setAirtimeNaira(t.replace(/[^0-9]/g, ""));
+                    setPreview(null);
+                  }}
+                  placeholder="0"
+                  placeholderTextColor={colors.textMuted}
+                  style={[styles.amount, { color: colors.text }]}
+                />
+              </Card>
+            </Step>
+          ) : (
+            <Step number={3} title="Data plan">
+              {plans.isLoading ? (
+                <SkeletonCard lines={3} />
+              ) : plans.isError ? (
+                <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Couldn't load plans" />
+              ) : (plans.data ?? []).length === 0 ? (
+                <Text style={[styles.body, { color: colors.textMuted }]}>No plans are available for this network yet.</Text>
+              ) : (
+                <View style={styles.planGrid}>
+                  {(plans.data ?? []).map((p) => {
+                    const selected = p.id === planId;
+                    return (
+                      <Pressable
+                        key={p.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={`${p.capacity}, ${formatKobo(p.priceKobo)} each`}
+                        onPress={() => setPlanId(p.id)}
+                        style={[
+                          styles.planCard,
+                          { backgroundColor: selected ? colors.accentSoft : colors.surface, borderColor: selected ? colors.primary : colors.border },
+                        ]}
+                      >
+                        <View style={styles.planTop}>
+                          <Text style={[styles.planCapacity, { color: colors.text }]}>{p.capacity}</Text>
+                          {selected ? <CheckCircle2 size={18} color={colors.primary} /> : null}
+                        </View>
+                        <Text style={[styles.planPrice, { color: colors.textMuted }]}>{formatKobo(p.priceKobo)} each</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </Step>
+          )}
+
+          <Step number={4} title="Recipients">
+            <Card style={styles.recipientCard}>
+              {groupName ? <Text style={[styles.groupNote, { color: colors.primary }]}>Loaded from “{groupName}”</Text> : null}
+              <TextInput
+                accessibilityLabel="Recipients"
+                multiline
+                value={recipientInput}
+                onChangeText={(t) => {
+                  setRecipientInput(t);
+                  setPreview(null);
+                }}
+                placeholder={"08012345678, 08123456789\n09012345678"}
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, { color: colors.text }]}
+                textAlignVertical="top"
+              />
+              <View style={[styles.recipientFooter, { borderTopColor: colors.border }]}>
+                <Text style={[styles.hint, { color: colors.textMuted }]}>Separate numbers with spaces, commas or new lines.</Text>
+                <Text style={[styles.hint, { color: colors.text, fontWeight: "700" }]}>{countNumbers(recipientInput)} found</Text>
+              </View>
+            </Card>
+          </Step>
 
           {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
           <Button title="Review giveaway" onPress={review} loading={busy} />
-        </>
       ) : (
         <>
           <Card style={{ gap: spacing.xs }}>
@@ -280,6 +302,53 @@ export default function GiveawayScreen() {
   );
 }
 
+/** A numbered section of the form, so the steps read in order. */
+function Step({ number, title, optional, children }: { number: number; title: string; optional?: boolean; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.step}>
+      <View style={styles.stepHeader}>
+        {number > 0 ? (
+          <View style={[styles.stepBadge, { backgroundColor: colors.accentSoft }]}>
+            <Text style={[styles.stepNumber, { color: colors.primary }]}>{number}</Text>
+          </View>
+        ) : null}
+        <Text style={[styles.stepTitle, { color: colors.text }]}>{title}</Text>
+        {optional ? <Text style={[styles.hint, { color: colors.textMuted }]}>Optional</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Full-width two-option switch, matching the sign-in switch. */
+function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View accessibilityLabel={label} style={[styles.segmented, { backgroundColor: colors.surfaceStrong }]}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(o.value)}
+            style={[styles.segment, active && { backgroundColor: colors.surface }]}
+          >
+            <Text style={[styles.segmentText, { color: active ? colors.text : colors.textMuted }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Counts the numbers pasted into the recipients box (split on spaces, commas or new lines). */
+function countNumbers(input: string): number {
+  return input.split(/[\s,]+/).filter((n) => n.trim().length > 0).length;
+}
+
 function Row({ label, value, colors, strong, danger }: { label: string; value: string; colors: { text: string; textMuted: string; danger: string }; strong?: boolean; danger?: boolean }) {
   return (
     <View style={styles.row}>
@@ -290,16 +359,30 @@ function Row({ label, value, colors, strong, danger }: { label: string; value: s
 }
 
 const styles = StyleSheet.create({
-  intro: { gap: spacing.xxs },
+  intro: { gap: spacing.xxs, marginBottom: spacing.xs },
+  step: { gap: spacing.sm, marginTop: spacing.md },
+  stepHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  stepBadge: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  stepNumber: { fontSize: fontSize.caption, fontWeight: "800" },
+  stepTitle: { fontSize: fontSize.body, fontWeight: "700" },
+  segmented: { flexDirection: "row", borderRadius: radius.md, padding: 4 },
+  segment: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xs + 2, borderRadius: radius.sm },
+  segmentText: { fontSize: fontSize.body, fontWeight: "700" },
+  amountCard: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  amountPrefix: { fontSize: 28, fontWeight: "700" },
+  recipientCard: { padding: 0, overflow: "hidden" },
+  groupNote: { fontSize: fontSize.caption, fontWeight: "600", paddingHorizontal: spacing.md, paddingTop: spacing.md },
+  recipientFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  hint: { fontSize: fontSize.caption, flexShrink: 1 },
+  planTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { fontSize: fontSize.subtitle, fontWeight: "800" },
   body: { fontSize: fontSize.body, lineHeight: 21 },
-  label: { fontSize: fontSize.caption, fontWeight: "700", letterSpacing: 0.3, textTransform: "uppercase" },
   planGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  planCard: { width: "48%", borderRadius: radius.md, padding: spacing.md, gap: 4 },
+  planCard: { width: "48%", borderRadius: radius.md, borderWidth: 1, padding: spacing.md, gap: 4 },
   planCapacity: { fontSize: fontSize.body, fontWeight: "700" },
   planPrice: { fontSize: fontSize.caption, fontWeight: "600" },
-  input: { minHeight: 96, fontSize: fontSize.body, paddingVertical: spacing.xs },
-  amount: { fontSize: 28, fontWeight: "700", paddingVertical: spacing.xs },
+  input: { minHeight: 120, fontSize: fontSize.body, lineHeight: 22, padding: spacing.md },
+  amount: { flex: 1, fontSize: 28, fontWeight: "700", paddingVertical: spacing.xs },
   error: { fontSize: fontSize.body, lineHeight: 20 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   actions: { flexDirection: "row", gap: spacing.sm },
