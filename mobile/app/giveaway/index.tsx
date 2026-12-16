@@ -266,6 +266,7 @@ export default function GiveawayScreen() {
 
           {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
           <Button title="Review giveaway" onPress={review} loading={busy} />
+        </>
       ) : (
         <>
           <Card style={{ gap: spacing.xs }}>
