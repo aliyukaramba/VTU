@@ -183,7 +183,7 @@ export default function GiveawayScreen() {
           />
 
           {type === "AIRTIME" ? (
-            <Card style={{ gap: spacing.xs }}>
+            <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
               <Text style={[styles.label, { color: colors.textMuted }]}>Amount per recipient (₦)</Text>
               <TextInput
                 accessibilityLabel="Amount per recipient in naira"
@@ -203,7 +203,7 @@ export default function GiveawayScreen() {
           ) : plans.isError ? (
             <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Couldn't load plans" />
           ) : (
-            <View style={styles.planGrid}>
+            <View style={[styles.planGrid, { marginBottom: spacing.md }]}>
               {(plans.data ?? []).map((p) => {
                 const selected = p.id === planId;
                 return (
@@ -222,7 +222,7 @@ export default function GiveawayScreen() {
             </View>
           )}
 
-          <Card style={{ gap: spacing.xs }}>
+          <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
             <Text style={[styles.label, { color: colors.textMuted }]}>Recipients</Text>
             {groupName ? <Text style={[styles.body, { color: colors.primary }]}>Loaded from “{groupName}”</Text> : null}
             <TextInput
