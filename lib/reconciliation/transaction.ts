@@ -1,4 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
+import { purchaseFailedBody, purchaseSucceededBody } from "@/lib/transactions/describe";
 import { db } from "@/lib/db";
 import { providerTransactions, providers, riskEvents, transactionEvents, transactions, wallets } from "@/lib/db/schema";
 import { getProviderByName, getProviderForService, type ServiceType } from "@/lib/providers/router";
@@ -6,7 +7,6 @@ import { ProviderHttpError } from "@/lib/providers/errors";
 import type { ProviderTransactionStatus } from "@/lib/providers/types";
 import { creditWalletRefund } from "@/lib/wallet/service";
 import { DuplicateReferenceError } from "@/lib/wallet/errors";
-import { formatNaira } from "@/lib/wallet/money";
 import { ledgerReferenceForTransaction } from "@/lib/transactions/reference";
 import { getDebitedWalletId, hasRefundEntry } from "@/lib/transactions/refund-wallet";
 import { recordAuditLog } from "@/lib/security/audit";
@@ -118,7 +118,7 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       actor,
       metadata: { providerMessage: status.providerMessage },
     });
-    await notifyUser(txn.userId, "Purchase successful", `${txn.service ?? "Your purchase"} — ${formatNaira(txn.amountKobo)} delivered.`, { transactionId }).catch(() => {});
+    await notifyUser(txn.userId, "Transaction successful", purchaseSucceededBody(txn, txn.amountKobo), { transactionId }).catch(() => {});
     await notifyBusinessOfTransaction(txn, "transaction.success", "SUCCESS", { resolvedAfterPending: true });
     await rewardReferrerOnFirstPurchase(txn.userId, transactionId);
     return { outcome: "DELIVERED", message: status.providerMessage };
@@ -168,7 +168,7 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       entity: "transaction",
       entityId: transactionId,
     });
-    await notifyUser(txn.userId, "Purchase failed — refunded", `We couldn't complete this purchase. ${formatNaira(txn.amountKobo)} has been refunded to your wallet.`, { transactionId }).catch(() => {});
+    await notifyUser(txn.userId, "Transaction unsuccessful", purchaseFailedBody(txn, txn.amountKobo), { transactionId }).catch(() => {});
     if (failedNow) {
       await notifyBusinessOfTransaction(txn, "transaction.failed", "FAILED", { resolvedAfterPending: true, refunded: true });
     }

@@ -28,7 +28,7 @@ export async function purchaseAirtime(input: PurchaseAirtimeInput): Promise<Purc
     service: `${input.network}_AIRTIME`,
     amountKobo: input.amountKobo,
     scSpend: input.scSpend,
-    metadata: { network: input.network },
+    metadata: { network: input.network, recipient: localPhone },
     idempotencyKeyOverride: input.idempotencyKeyOverride,
     callProvider: (provider, clientReference, idempotencyKey) =>
       provider.purchaseAirtime({

@@ -8,7 +8,7 @@ import { SkeletonCard } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { useTransaction } from "@/query/hooks";
 import { formatKobo } from "@/utils/money";
-import { formatDateTime, serviceLabel } from "@/utils/format";
+import { formatDateTime } from "@/utils/format";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
 import type { TransactionDetail } from "@/types/api";
 
@@ -21,10 +21,12 @@ export default function ReceiptScreen() {
   const shareReceipt = (t: TransactionDetail) =>
     Share.share({
       message: [
-        "SC Data receipt",
-        `Service: ${serviceLabel(t.type, t.service)}`,
+        "SC Data — Transaction receipt",
+        "",
+        `Service: ${t.serviceName}`,
+        ...(t.recipient ? [`Sent to: ${t.recipient}`] : []),
         `Amount: ${formatKobo(t.amountKobo)}`,
-        `Status: ${t.status}`,
+        `Status: ${statusWord(t.status)}`,
         `Date: ${formatDateTime(t.createdAt)}`,
         `Reference: ${t.clientReference}`,
       ].join("\n"),
@@ -46,7 +48,7 @@ export default function ReceiptScreen() {
               {txn.data.status === "SUCCESS" ? <CheckCircle2 size={40} color="#FFFFFF" /> : <Receipt size={36} color={colors.primary} />}
             </View>
             <Text style={[styles.title, { color: colors.text }]}>
-              {txn.data.status === "SUCCESS" ? `${serviceLabel(txn.data.type, txn.data.service)} successful` : serviceLabel(txn.data.type, txn.data.service)}
+              {txn.data.status === "SUCCESS" ? `${txn.data.serviceName} successful` : txn.data.serviceName}
             </Text>
             <Text style={[styles.amount, { color: colors.text }]}>{formatKobo(txn.data.amountKobo)}</Text>
             <StatusBadge status={txn.data.status} />
@@ -55,6 +57,7 @@ export default function ReceiptScreen() {
 
           <View style={[styles.details, { backgroundColor: colors.surface }]}>
             <Text style={[styles.detailsTitle, { color: colors.text }]}>Transaction details</Text>
+            {txn.data.recipient ? <Detail label="Sent to" value={txn.data.recipient} colors={colors} /> : null}
             <Detail label="Reference" value={txn.data.clientReference} colors={colors} />
             {txn.data.providerReference ? <Detail label="Provider reference" value={txn.data.providerReference} colors={colors} /> : null}
             {txn.data.status === "FAILED" && txn.data.failureReason ? <Detail label="Why it failed" value={txn.data.failureReason} colors={colors} /> : null}
@@ -75,6 +78,17 @@ export default function ReceiptScreen() {
       ) : null}
     </Screen>
   );
+}
+
+function statusWord(status: string): string {
+  switch (status) {
+    case "SUCCESS":
+      return "Successful";
+    case "FAILED":
+      return "Failed";
+    default:
+      return "Processing";
+  }
 }
 
 function statusNote(t: TransactionDetail): string {
