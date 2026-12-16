@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reportServerError } from "@/lib/bug-reports/report";
 import type { Session } from "next-auth";
 import { requireSession, UnauthenticatedError } from "@/lib/auth/session";
 import { SESSION_EXPIRED, GENERIC_ERROR } from "@/lib/errors/friendly";
@@ -31,6 +32,7 @@ export function userRoute(handler: (req: Request, session: Session & { user: { i
       if (err instanceof UnauthenticatedError) return NextResponse.json({ error: SESSION_EXPIRED }, { status: 401 });
       if (err instanceof HttpError) return NextResponse.json({ error: err.message, ...err.extra }, { status: err.status });
       console.error(`[${label}] unexpected error`, err);
+      await reportServerError(label, err);
       return NextResponse.json({ error: GENERIC_ERROR }, { status: 500 });
     }
   };

@@ -44,6 +44,30 @@ database migrations and schema, and the agent's own workflows.
 
 - Its fixes are only as good as the report. Vague issues get vague results.
 - It cannot test on a phone or against live payment providers.
-- It does not yet read production error logs. Those would need an error-tracking service
-  connected to this repository; that is the next step if you want it.
+- Production errors are reported as issues (see below), but only errors caught by the shared
+  API route handlers. Errors in pages, webhooks and background jobs are not reported yet.
 - The CI workflow has not been run in GitHub yet. The first real run is the real test of the setup.
+
+## Production errors become issues
+
+Unexpected server errors in the API routes are turned into GitHub issues automatically, labelled
+`production-error`. One issue is opened per distinct error, not per request. Each issue gets a comment
+when the same error reaches 10, 100 and 1000 occurrences. At most 5 new issues are opened per hour.
+
+Personal data (emails, phone numbers) and secrets are removed before anything is sent.
+
+Error issues do **not** get the `bug` label. Read the issue, and add `bug` yourself if you want the agent
+to look into it. This keeps the agent from running on every error.
+
+Setup:
+
+1. **Run the migration** `drizzle/0008_error_reports.sql` in the Neon SQL editor.
+2. **Create a token.** GitHub → Settings → Developer settings → Fine-grained personal access tokens.
+   Repository access: only this repository. Permissions: Issues → Read and write.
+3. **Add environment variables** in Vercel, for Production:
+   - `GITHUB_BUG_TOKEN` = the token from step 2
+   - `GITHUB_REPO` = `aliyukaramba/VTU`
+   Until both are set, nothing is reported.
+4. **Create the label** `production-error` in the repository (GitHub may also create it on the first issue).
+
+Redeploy after setting the variables.
