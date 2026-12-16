@@ -1,0 +1,57 @@
+name: Bug agent
+
+# Runs when a maintainer adds the "bug" label to an issue. Claude reads the issue,
+# makes the smallest fix it can, and opens a pull request for review. It never merges.
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: bug-agent-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  fix-bug:
+    if: github.event.label.name == 'bug' && github.event.sender.login == 'aliyukaramba'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fix the bug
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: |
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git status),Bash(git diff),Bash(git checkout -b *),Bash(git add *),Bash(git commit *),Bash(git push *),Bash(npm run lint),Bash(npm run typecheck),Bash(npm run test)"
+          prompt: |
+            You are fixing a bug reported in GitHub issue #${{ github.event.issue.number }}.
+
+            Title: ${{ github.event.issue.title }}
+            Body:
+            ${{ github.event.issue.body }}
+
+            Rules:
+            1. First find the cause. Read the code the report points to, then the code it calls. Do not guess.
+            2. Make the smallest change that fixes the cause. Do not refactor or tidy unrelated code.
+            3. Do NOT change anything under these paths, even if the fix seems to need it. Instead explain in the pull request what is needed and why: lib/transactions/, lib/wallet/, lib/payments/, lib/providers/, lib/reconciliation/, lib/ledger/, lib/referrals/, app/api/wallet/, app/api/admin/refunds/, app/api/webhooks/, lib/auth/, lib/security/, app/api/auth/, app/api/v1/, drizzle/, lib/db/schema/, .github/.
+            4. Never change or print secrets, environment values or API keys.
+            5. Run "npm run typecheck" and "npm run lint". Fix anything you caused. Add or update a test when the project has one for this area.
+            6. Create a branch named claude/issue-${{ github.event.issue.number }}, commit with a clear message, push it, and open a pull request that:
+               - says "Fixes #${{ github.event.issue.number }}"
+               - explains the root cause in plain language
+               - lists the files changed and how you checked the fix
+               - states plainly if you could not reproduce the bug or could not fix it
+            7. If you cannot find a safe fix, open no pull request. Comment on the issue with what you checked and what you think is wrong.

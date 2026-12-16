@@ -1,0 +1,45 @@
+name: Bug agent guard
+
+# Checks every pull request made by the bug agent. If it changes a protected path,
+# the check fails and the pull request needs a human owner to approve it.
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  guard:
+    if: startsWith(github.head_ref, 'claude/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check changed files against protected paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          prefixes=$(grep -v '^#' .github/bug-agent/PROTECTED_PATHS | grep -v '^$' || true)
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          hits=""
+          while IFS= read -r file; do
+            while IFS= read -r prefix; do
+              [ -z "$prefix" ] && continue
+              case "$file" in
+                "$prefix"*) hits="${hits}${file}"$'\n' ;;
+              esac
+            done <<< "$prefixes"
+          done <<< "$changed"
+          if [ -n "$hits" ]; then
+            gh pr edit "$PR_NUMBER" --add-label "needs-owner-review" || true
+            gh pr comment "$PR_NUMBER" --body "This change touches protected paths and needs owner review before merging:"$'\n\n'"$(printf '%s' "$hits" | sed 's/^/- `/; s/$/`/')"
+            echo "Protected paths changed:"
+            printf '%s' "$hits"
+            exit 1
+          fi
+          echo "No protected paths changed."
