@@ -1,0 +1,28 @@
+# Paths the bug agent must not change on its own. A pull request that touches any of
+# these is labelled "needs-owner-review" and its check fails until a human approves.
+# One path prefix per line. Lines starting with # are ignored.
+
+# Payments, wallet, refunds and provider calls
+lib/transactions/
+lib/wallet/
+lib/payments/
+lib/providers/
+lib/reconciliation/
+lib/ledger/
+lib/referrals/
+app/api/wallet/
+app/api/admin/refunds/
+app/api/webhooks/
+
+# Sign-in, 2FA, permissions, API keys
+lib/auth/
+lib/security/
+app/api/auth/
+app/api/v1/
+
+# Database schema and migrations
+drizzle/
+lib/db/schema/
+
+# The agent's own rules and the CI that enforces them
+.github/
