@@ -149,7 +149,7 @@ export default function GiveawayScreen() {
           </View>
 
           {groups.data && groups.data.length > 0 ? (
-            <Step number={0} title="Saved groups" optional>
+            <Step title="Saved groups" optional>
               <SelectChips
                 label="Saved groups"
                 value={null}
@@ -159,7 +159,7 @@ export default function GiveawayScreen() {
             </Step>
           ) : null}
 
-          <Step number={1} title="What to send">
+          <Step title="What to send">
             <Segmented<GiveawayType>
               label="Giveaway type"
               value={type}
@@ -174,7 +174,7 @@ export default function GiveawayScreen() {
             />
           </Step>
 
-          <Step number={2} title="Network">
+          <Step title="Network">
             <NetworkPicker
               label="Network"
               value={network}
@@ -187,7 +187,7 @@ export default function GiveawayScreen() {
           </Step>
 
           {type === "AIRTIME" ? (
-            <Step number={3} title="Amount per recipient">
+            <Step title="Amount per recipient">
               <Card style={styles.amountCard}>
                 <Text style={[styles.amountPrefix, { color: colors.textMuted }]}>₦</Text>
                 <TextInput
@@ -205,7 +205,7 @@ export default function GiveawayScreen() {
               </Card>
             </Step>
           ) : (
-            <Step number={3} title="Data plan">
+            <Step title="Data plan">
               {plans.isLoading ? (
                 <SkeletonCard lines={3} />
               ) : plans.isError ? (
@@ -241,7 +241,7 @@ export default function GiveawayScreen() {
             </Step>
           )}
 
-          <Step number={4} title="Recipients">
+          <Step title="Recipients">
             <Card style={styles.recipientCard}>
               {groupName ? <Text style={[styles.groupNote, { color: colors.primary }]}>Loaded from “{groupName}”</Text> : null}
               <TextInput
@@ -304,16 +304,11 @@ export default function GiveawayScreen() {
 }
 
 /** A numbered section of the form, so the steps read in order. */
-function Step({ number, title, optional, children }: { number: number; title: string; optional?: boolean; children: ReactNode }) {
+function Step({ title, optional, children }: { title: string; optional?: boolean; children: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View style={styles.step}>
       <View style={styles.stepHeader}>
-        {number > 0 ? (
-          <View style={[styles.stepBadge, { backgroundColor: colors.accentSoft }]}>
-            <Text style={[styles.stepNumber, { color: colors.primary }]}>{number}</Text>
-          </View>
-        ) : null}
         <Text style={[styles.stepTitle, { color: colors.text }]}>{title}</Text>
         {optional ? <Text style={[styles.hint, { color: colors.textMuted }]}>Optional</Text> : null}
       </View>
@@ -363,8 +358,6 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.xxs, marginBottom: spacing.xs },
   step: { gap: spacing.sm, marginTop: spacing.md },
   stepHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  stepBadge: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  stepNumber: { fontSize: fontSize.caption, fontWeight: "800" },
   stepTitle: { fontSize: fontSize.body, fontWeight: "700" },
   segmented: { flexDirection: "row", borderRadius: radius.md, padding: 4 },
   segment: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xs + 2, borderRadius: radius.sm },
