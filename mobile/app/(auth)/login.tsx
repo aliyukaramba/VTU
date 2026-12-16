@@ -5,9 +5,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LogIn, ShieldCheck } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
-import { ScLogo } from "@/components/ScLogo";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
+import { AuthHeader, AuthSwitch, AuthCard, OrDivider } from "@/components/AuthChrome";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { authApi } from "@/api/auth.api";
 import { toApiError } from "@/api/errors";
 import { useAuthStore } from "@/store/auth.store";
@@ -57,49 +58,40 @@ export default function LoginScreen() {
 
   return (
     <Screen topInset>
-      <View style={styles.header}>
-        <ScLogo width={72} />
-      </View>
+      <AuthHeader title="Welcome back" subtitle="Sign in to your SC Data account" />
 
-      <View style={styles.titleBlock}>
-        <Text style={[styles.title, { color: colors.text }]}>Sign in</Text>
-        <Text style={[styles.subtitle, { color: colors.textMuted }]}>Use the same account you use on the website.</Text>
-      </View>
+      <AuthCard>
+        <AuthSwitch active="signIn" />
 
-      <FormField control={control} name="email" label="Email" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
-      <FormField control={control} name="password" label="Password" secureTextEntry autoComplete="password" textContentType="password" placeholder="Your password" />
-      {needsTwoFactor ? (
-        <FormField control={control} name="totp" label="Authenticator code" keyboardType="number-pad" maxLength={6} placeholder="123456" />
-      ) : null}
+        <FormField control={control} name="email" label="Email address" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
+        <FormField control={control} name="password" label="Password" secureTextEntry autoComplete="password" textContentType="password" placeholder="Your password" />
+        {needsTwoFactor ? (
+          <FormField control={control} name="totp" label="Authenticator code" keyboardType="number-pad" maxLength={6} placeholder="123456" />
+        ) : null}
 
-      {formError ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
-          {formError}
-        </Text>
-      ) : null}
+        <View style={styles.forgotRow}>
+          <Link href="/(auth)/forgot-password" style={[styles.link, { color: colors.primary }]}>
+            Forgot password?
+          </Link>
+        </View>
 
-      <View style={{ height: spacing.sm }} />
-      <Button title={needsTwoFactor ? "Verify and sign in" : "Sign in"} icon={needsTwoFactor ? ShieldCheck : LogIn} onPress={onSubmit} loading={submitting} />
+        {formError ? (
+          <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+            {formError}
+          </Text>
+        ) : null}
 
-      <View style={styles.links}>
-        <Link href="/(auth)/forgot-password" style={[styles.link, { color: colors.primary }]}>
-          Forgot password?
-        </Link>
-        <Link href="/(auth)/register" style={[styles.link, { color: colors.primary }]}>
-          Create an account
-        </Link>
-      </View>
+        <Button title={needsTwoFactor ? "Verify and sign in" : "Sign in"} icon={needsTwoFactor ? ShieldCheck : LogIn} onPress={onSubmit} loading={submitting} />
+
+        <OrDivider />
+        <GoogleSignInButton />
+      </AuthCard>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { alignItems: "center", paddingTop: spacing.xxl, paddingBottom: spacing.lg },
-  brand: { fontSize: 32, fontWeight: "800", letterSpacing: 2, marginTop: spacing.sm },
-  titleBlock: { marginBottom: spacing.xl },
-  title: { fontSize: fontSize.display, fontWeight: "800" },
-  subtitle: { fontSize: fontSize.body, lineHeight: 22, marginTop: spacing.xxs },
+  forgotRow: { alignItems: "flex-end", marginTop: -spacing.xs, marginBottom: spacing.md },
   error: { fontSize: fontSize.body, lineHeight: 20, marginBottom: spacing.sm },
-  links: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.lg },
-  link: { fontSize: fontSize.body, fontWeight: "600", paddingVertical: 8 },
+  link: { fontSize: fontSize.caption, fontWeight: "600", paddingVertical: 4 },
 });

@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type LucideIcon } from "react-native";
-import { Link, useRouter } from "expo-router";
+import { StyleSheet, Text, View, type LucideIcon } from "react-native";
+import { useRouter } from "expo-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Gift, Lock, Mail, User, UserPlus } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
-import { ScLogo } from "@/components/ScLogo";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
+import { AuthHeader, AuthSwitch, OrDivider } from "@/components/AuthChrome";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { authApi } from "@/api/auth.api";
 import { toApiError } from "@/api/errors";
 import { registerSchema } from "@/validation/schemas";
@@ -43,11 +44,9 @@ export default function RegisterScreen() {
 
   return (
     <Screen topInset>
-      <View style={styles.header}>
-        <ScLogo width={44} />
-        <Text style={[styles.title, { color: colors.text }]}>Create your account</Text>
-        <Text style={[styles.sub, { color: colors.textMuted }]}>It takes about a minute. Use the same details you use on the website.</Text>
-      </View>
+      <AuthHeader title="Create your account" subtitle="It takes about a minute with the same details you use on the website." />
+
+      <AuthSwitch active="signUp" />
 
       <Section icon={User} title="Personal details">
         <View style={styles.row}>
@@ -82,14 +81,8 @@ export default function RegisterScreen() {
 
       <View style={styles.footer}>
         <Button title="Create account" icon={UserPlus} onPress={onSubmit} loading={submitting} />
-        <View style={styles.signinRow}>
-          <Text style={[styles.signinText, { color: colors.textMuted }]}>Already have an account?</Text>
-          <Link href="/(auth)/login" asChild>
-            <Pressable accessibilityRole="link" hitSlop={8}>
-              <Text style={[styles.signinLink, { color: colors.primary }]}>Sign in</Text>
-            </Pressable>
-          </Link>
-        </View>
+        <OrDivider />
+        <GoogleSignInButton label="Sign up with Google" />
       </View>
     </Screen>
   );
@@ -113,9 +106,6 @@ function Section({ icon: Icon, title, optional, children }: { icon: LucideIcon; 
 }
 
 const styles = StyleSheet.create({
-  header: { alignItems: "center", gap: spacing.xs, marginTop: spacing.sm, marginBottom: spacing.lg },
-  title: { fontSize: fontSize.title, fontWeight: "800", marginTop: spacing.sm, textAlign: "center" },
-  sub: { fontSize: fontSize.caption, lineHeight: 19, textAlign: "center", paddingHorizontal: spacing.md },
   section: { borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
   sectionIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
@@ -126,7 +116,4 @@ const styles = StyleSheet.create({
   banner: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
   bannerText: { flex: 1, fontSize: fontSize.caption, fontWeight: "600", lineHeight: 18 },
   footer: { marginTop: spacing.sm, gap: spacing.md },
-  signinRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
-  signinText: { fontSize: fontSize.caption },
-  signinLink: { fontSize: fontSize.caption, fontWeight: "700" },
 });
