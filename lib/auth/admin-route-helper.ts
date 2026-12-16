@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reportServerError } from "@/lib/bug-reports/report";
 import { requireAdminSession, ForbiddenError } from "./rbac";
 import { UnauthenticatedError } from "./session";
 import type { Session } from "next-auth";
@@ -20,6 +21,7 @@ export function withAdminAuth<P = Record<string, string>>(permissionKey: string,
       return await handler(req, session, ctx);
     } catch (err) {
       console.error(`[admin:${permissionKey}] unexpected error`, err);
+      await reportServerError(`admin:${permissionKey}`, err);
       return NextResponse.json({ error: "Internal error" }, { status: 500 });
     }
   };

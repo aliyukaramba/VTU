@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reportServerError } from "@/lib/bug-reports/report";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { customerFacingReason } from "@/lib/transactions/failure-reason";
@@ -68,7 +69,7 @@ export function purchaseResponse(result: PurchaseResult): NextResponse {
 }
 
 /** Maps the errors a purchase attempt can throw to customer-safe responses. `tag` is for server logs only. */
-export function purchaseErrorResponse(err: unknown, tag: string): NextResponse {
+export async function purchaseErrorResponse(err: unknown, tag: string): Promise<NextResponse> {
   if (err instanceof InsufficientFundsError) {
     return NextResponse.json({ error: "Your wallet balance is too low for this. Fund your wallet and try again." }, { status: 402 });
   }
@@ -82,6 +83,7 @@ export function purchaseErrorResponse(err: unknown, tag: string): NextResponse {
     return NextResponse.json({ error: `${err.userMessage} You have not been charged.` }, { status: 503 });
   }
   console.error(`[${tag}] unexpected error`, err);
+  await reportServerError(tag, err);
   return NextResponse.json(
     { error: "We couldn't complete this purchase because of a temporary issue. Your wallet has not been charged." },
     { status: 500 }
@@ -93,7 +95,7 @@ export function purchaseErrorResponse(err: unknown, tag: string): NextResponse {
  * customer ("Could not verify this meter…"); timeouts / HTTP errors say nothing about the meter, so
  * they become a generic "try again" rather than a false "invalid meter".
  */
-export function verifyErrorResponse(err: unknown, tag: string): NextResponse {
+export async function verifyErrorResponse(err: unknown, tag: string): Promise<NextResponse> {
   if (err instanceof ProviderValidationError) {
     return NextResponse.json({ error: err.message }, { status: 422 });
   }
@@ -101,5 +103,6 @@ export function verifyErrorResponse(err: unknown, tag: string): NextResponse {
     return NextResponse.json({ error: "We couldn't reach the provider to check this just now. Please try again in a moment." }, { status: 503 });
   }
   console.error(`[${tag}] unexpected error`, err);
+  await reportServerError(tag, err);
   return NextResponse.json({ error: "We couldn't check this right now. Please try again." }, { status: 500 });
 }

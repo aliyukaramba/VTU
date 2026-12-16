@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { idColumn, timestamps } from "./_shared";
 import {
   notificationChannelEnum,
@@ -136,3 +136,17 @@ export const supportTicketMessages = pgTable(
   },
   (t) => ({ ticketIdx: index("support_ticket_messages_ticket_idx").on(t.ticketId, t.createdAt) })
 );
+
+/**
+ * One row per distinct server error. The fingerprint groups repeats of the same error so
+ * one GitHub issue is opened per error, not one per request. See lib/bug-reports/report.ts.
+ */
+export const errorReports = pgTable("error_reports", {
+  fingerprint: text("fingerprint").primaryKey(),
+  scope: text("scope").notNull(),
+  message: text("message").notNull(),
+  occurrences: integer("occurrences").notNull().default(1),
+  githubIssueNumber: integer("github_issue_number"),
+  firstSeen: timestamp("first_seen", { withTimezone: true }).notNull().defaultNow(),
+  lastSeen: timestamp("last_seen", { withTimezone: true }).notNull().defaultNow(),
+});

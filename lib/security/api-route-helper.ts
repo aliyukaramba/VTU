@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reportServerError } from "@/lib/bug-reports/report";
 import { authenticateApiRequest, recordApiUsage, ApiAuthError, type AuthenticatedApiContext } from "./api-auth";
 import { InsufficientFundsError, WalletFrozenError } from "@/lib/wallet/errors";
 import { ServiceUnavailableError } from "@/lib/settings/service";
@@ -43,6 +44,7 @@ export function withApiAuth(endpointLabel: string, handler: RouteHandler) {
       }
       statusCode = 500;
       console.error(`[${endpointLabel}] unexpected error`, err);
+      await reportServerError(endpointLabel, err);
       return NextResponse.json({ error: "Internal error" }, { status: 500 });
     } finally {
       if (apiKeyId) {
