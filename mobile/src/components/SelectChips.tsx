@@ -8,7 +8,7 @@ type Props<T extends string> = { options: Option<T>[]; value: T | null; onChange
 export function SelectChips<T extends string>({ options, value, onChange, label }: Props<T>) {
   const { colors } = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityLabel={label}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row} accessibilityLabel={label}>
       {options.map((o) => {
         const active = value === o.value;
         const brand = o.brand;
@@ -32,7 +32,8 @@ export function SelectChips<T extends string>({ options, value, onChange, label 
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 8, paddingVertical: 2 },
+  scroll: { flexGrow: 0 },
+  row: { gap: 8, paddingVertical: 2, alignItems: "center" },
   chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   text: { fontSize: 15, fontWeight: "600" },
