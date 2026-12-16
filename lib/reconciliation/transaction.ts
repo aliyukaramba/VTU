@@ -12,6 +12,7 @@ import { getDebitedWalletId, hasRefundEntry } from "@/lib/transactions/refund-wa
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
 import { saveReceipt } from "@/lib/transactions/receipt";
+import { emailPurchaseReceipt } from "@/lib/receipts/email";
 import { looksLikeNotFound, shouldEscalate } from "./rules";
 import { refundScForTransaction, rewardReferrerOnFirstPurchase } from "@/lib/referrals/service";
 import { KOBO_PER_SC, scSpendFromMetadata } from "@/lib/referrals/rules";
@@ -119,6 +120,7 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
       metadata: { providerMessage: status.providerMessage },
     });
     await notifyUser(txn.userId, "Transaction successful", purchaseSucceededBody(txn, txn.amountKobo), { transactionId }).catch(() => {});
+    await emailPurchaseReceipt(transactionId);
     await notifyBusinessOfTransaction(txn, "transaction.success", "SUCCESS", { resolvedAfterPending: true });
     await rewardReferrerOnFirstPurchase(txn.userId, transactionId);
     return { outcome: "DELIVERED", message: status.providerMessage };

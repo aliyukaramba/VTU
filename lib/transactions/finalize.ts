@@ -6,6 +6,7 @@ import { ledgerReferenceForTransaction } from "./reference";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
 import { purchaseFailedBody, purchaseSucceededBody } from "@/lib/transactions/describe";
+import { emailPurchaseReceipt } from "@/lib/receipts/email";
 import { formatNaira } from "@/lib/wallet/money";
 import { refundScForTransaction, rewardReferrerOnFirstPurchase } from "@/lib/referrals/service";
 import { KOBO_PER_SC, cashRevenueKobo, scSpendFromMetadata } from "@/lib/referrals/rules";
@@ -70,6 +71,7 @@ export async function finalizeSuccess(
       purchaseSucceededBody(updatedRow, amountKobo),
       { transactionId }
     );
+    await emailPurchaseReceipt(transactionId);
     // The referrer is paid on the referee's first success. This never throws.
     await rewardReferrerOnFirstPurchase(updatedRow.userId, transactionId);
   }
