@@ -13,6 +13,7 @@ import { useTheme } from "@/theme";
 import { HeaderBack } from "@/components/HeaderBack";
 import { registerForPush } from "@/notifications/push";
 import { hasSeenWelcome } from "@/storage/onboarding";
+import { ScLogo } from "@/components/ScLogo";
 
 export default function RootLayout() {
   return (
@@ -78,7 +79,8 @@ function AuthGate() {
 
   if (status === "loading" || welcomeSeen === null) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background, gap: 24 }}>
+        <ScLogo width={96} />
         <ActivityIndicator color={colors.primary} />
       </View>
     );
