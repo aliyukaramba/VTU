@@ -86,6 +86,7 @@ export async function purchaseData(input: PurchaseDataInput): Promise<PurchaseDa
         currency: "NGN",
         status: "PENDING",
         metadata: {
+          recipient: localPhone,
           serviceProductId: input.serviceProductId,
           network: input.network,
           priceTier: input.priceTier,

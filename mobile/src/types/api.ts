@@ -52,6 +52,10 @@ export type TransactionSummary = {
 
 export type TransactionDetail = TransactionSummary & {
   providerReference: string | null;
+  /** Readable service name, e.g. "MTN Airtime". */
+  serviceName: string;
+  /** Phone, meter or smartcard number the service went to. Null when there is none. */
+  recipient: string | null;
   /** Plain-language reason for a failed transaction, or null. */
   failureReason?: string | null;
 };

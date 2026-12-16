@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { transactions } from "@/lib/db/schema";
 import { customerFacingReason } from "@/lib/transactions/failure-reason";
+import { describeService, recipientOf } from "@/lib/transactions/describe";
 import { requireSession, UnauthenticatedError } from "@/lib/auth/session";
 import { GENERIC_ERROR, SESSION_EXPIRED } from "@/lib/errors/friendly";
 
@@ -37,6 +38,9 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
         status: txn.status,
         amountKobo: txn.amountKobo,
         currency: txn.currency,
+        serviceName: describeService(txn.type, txn.service, txn.metadata as Record<string, unknown> | null),
+        // Who the service was sent to: a phone number, meter number or smartcard number. Null when none.
+        recipient: recipientOf(txn.type, txn.metadata as Record<string, unknown> | null),
         clientReference: txn.clientReference,
         providerReference: txn.providerReference,
         createdAt: txn.createdAt,

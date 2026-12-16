@@ -5,6 +5,7 @@ import { creditWalletRefund } from "@/lib/wallet/service";
 import { ledgerReferenceForTransaction } from "./reference";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
+import { purchaseFailedBody, purchaseSucceededBody } from "@/lib/transactions/describe";
 import { formatNaira } from "@/lib/wallet/money";
 import { refundScForTransaction, rewardReferrerOnFirstPurchase } from "@/lib/referrals/service";
 import { KOBO_PER_SC, cashRevenueKobo, scSpendFromMetadata } from "@/lib/referrals/rules";
@@ -48,7 +49,7 @@ export async function finalizeSuccess(
         completedAt: new Date().toISOString(),
       })
       .where(eq(transactions.id, transactionId))
-      .returning({ userId: transactions.userId, service: transactions.service });
+      .returning({ userId: transactions.userId, type: transactions.type, service: transactions.service, metadata: transactions.metadata });
 
     await tx.insert(transactionEvents).values({
       transactionId,
@@ -65,8 +66,8 @@ export async function finalizeSuccess(
   if (updatedRow) {
     await notifyUser(
       updatedRow.userId,
-      "Purchase successful",
-      `${updatedRow.service ?? "Your purchase"} — ${formatNaira(amountKobo)} delivered.`,
+      "Transaction successful",
+      purchaseSucceededBody(updatedRow, amountKobo),
       { transactionId }
     );
     // The referrer is paid on the referee's first success. This never throws.
@@ -120,12 +121,15 @@ export async function finalizeFailureWithRefund(
     });
   });
 
-  const [txnRow] = await db.select({ userId: transactions.userId }).from(transactions).where(eq(transactions.id, transactionId));
+  const [txnRow] = await db
+    .select({ userId: transactions.userId, type: transactions.type, service: transactions.service, metadata: transactions.metadata })
+    .from(transactions)
+    .where(eq(transactions.id, transactionId));
   if (txnRow) {
     await notifyUser(
       txnRow.userId,
-      "Purchase failed — refunded",
-      `We couldn't complete this purchase. ${formatNaira(amountKobo)} has been refunded to your wallet.`,
+      "Transaction unsuccessful",
+      purchaseFailedBody(txnRow, amountKobo),
       { transactionId }
     );
   }
