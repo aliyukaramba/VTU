@@ -1,4 +1,7 @@
+import { useRef } from "react";
 import { Alert, Share, StyleSheet, Text, View } from "react-native";
+import * as Sharing from "expo-sharing";
+import { captureRef } from "react-native-view-shot";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { CheckCircle2, Receipt, Share2 } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
@@ -18,8 +21,20 @@ export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const txn = useTransaction(String(id));
 
-  const shareReceipt = (t: TransactionDetail) =>
-    Share.share({
+  const receiptRef = useRef<View>(null);
+
+  /** Shares the receipt as a PNG image. Falls back to plain text if images cannot be shared on this device. */
+  const shareReceipt = async (t: TransactionDetail) => {
+    try {
+      if (receiptRef.current && (await Sharing.isAvailableAsync())) {
+        const uri = await captureRef(receiptRef, { format: "png", quality: 1, result: "tmpfile" });
+        await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Share receipt", UTI: "public.png" });
+        return;
+      }
+    } catch {
+      // Fall through to the text version below.
+    }
+    await Share.share({
       message: [
         "SC Data — Transaction receipt",
         "",
@@ -31,6 +46,7 @@ export default function ReceiptScreen() {
         `Reference: ${t.clientReference}`,
       ].join("\n"),
     }).catch(() => {});
+  };
 
   const report = (t: TransactionDetail) =>
     Alert.alert("Report this transaction", `Contact SC Data support and quote reference ${t.clientReference}.`);
@@ -43,27 +59,30 @@ export default function ReceiptScreen() {
         <ErrorState error={txn.error} onRetry={() => txn.refetch()} title="Couldn't load this receipt" />
       ) : txn.data ? (
         <>
-          <View style={styles.hero}>
-            <View style={[styles.badge, { backgroundColor: txn.data.status === "SUCCESS" ? colors.primary : colors.accentSoft }]}>
-              {txn.data.status === "SUCCESS" ? <CheckCircle2 size={40} color="#FFFFFF" /> : <Receipt size={36} color={colors.primary} />}
+          <View ref={receiptRef} collapsable={false} style={[styles.capture, { backgroundColor: colors.background }]}>
+            <Text style={[styles.brand, { color: colors.primary }]}>SC Data · Transaction receipt</Text>
+            <View style={styles.hero}>
+              <View style={[styles.badge, { backgroundColor: txn.data.status === "SUCCESS" ? colors.primary : colors.accentSoft }]}>
+                {txn.data.status === "SUCCESS" ? <CheckCircle2 size={40} color="#FFFFFF" /> : <Receipt size={36} color={colors.primary} />}
+              </View>
+              <Text style={[styles.title, { color: colors.text }]}>
+                {txn.data.status === "SUCCESS" ? `${txn.data.serviceName} successful` : txn.data.serviceName}
+              </Text>
+              <Text style={[styles.amount, { color: colors.text }]}>{formatKobo(txn.data.amountKobo)}</Text>
+              <StatusBadge status={txn.data.status} />
+              <Text style={[styles.statusNote, { color: colors.textMuted }]}>{statusNote(txn.data)}</Text>
             </View>
-            <Text style={[styles.title, { color: colors.text }]}>
-              {txn.data.status === "SUCCESS" ? `${txn.data.serviceName} successful` : txn.data.serviceName}
-            </Text>
-            <Text style={[styles.amount, { color: colors.text }]}>{formatKobo(txn.data.amountKobo)}</Text>
-            <StatusBadge status={txn.data.status} />
-            <Text style={[styles.statusNote, { color: colors.textMuted }]}>{statusNote(txn.data)}</Text>
-          </View>
 
-          <View style={[styles.details, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.detailsTitle, { color: colors.text }]}>Transaction details</Text>
-            {txn.data.recipient ? <Detail label="Sent to" value={txn.data.recipient} colors={colors} /> : null}
-            <Detail label="Reference" value={txn.data.clientReference} colors={colors} />
-            {txn.data.providerReference ? <Detail label="Provider reference" value={txn.data.providerReference} colors={colors} /> : null}
-            {txn.data.status === "FAILED" && txn.data.failureReason ? <Detail label="Why it failed" value={txn.data.failureReason} colors={colors} /> : null}
-            <Detail label="Date" value={formatDateTime(txn.data.createdAt)} colors={colors} />
-            <Detail label="Completed" value={formatDateTime(txn.data.completedAt)} colors={colors} />
-            <Detail label="Currency" value={txn.data.currency} colors={colors} last />
+            <View style={[styles.details, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.detailsTitle, { color: colors.text }]}>Transaction details</Text>
+              {txn.data.recipient ? <Detail label="Sent to" value={txn.data.recipient} colors={colors} /> : null}
+              <Detail label="Reference" value={txn.data.clientReference} colors={colors} />
+              {txn.data.providerReference ? <Detail label="Provider reference" value={txn.data.providerReference} colors={colors} /> : null}
+              {txn.data.status === "FAILED" && txn.data.failureReason ? <Detail label="Why it failed" value={txn.data.failureReason} colors={colors} /> : null}
+              <Detail label="Date" value={formatDateTime(txn.data.createdAt)} colors={colors} />
+              <Detail label="Completed" value={formatDateTime(txn.data.completedAt)} colors={colors} />
+              <Detail label="Currency" value={txn.data.currency} colors={colors} last />
+            </View>
           </View>
 
           <View style={styles.actions}>
@@ -128,4 +147,6 @@ const styles = StyleSheet.create({
   detailRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
   help: { fontSize: fontSize.caption, textAlign: "center", marginTop: spacing.md, lineHeight: 18 },
+  capture: { padding: spacing.md, gap: spacing.sm },
+  brand: { fontSize: fontSize.caption, fontWeight: "800", textAlign: "center", letterSpacing: 0.5 },
 });
