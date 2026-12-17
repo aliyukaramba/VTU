@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { transactions } from "@/lib/db/schema";
+import { payments, transactions } from "@/lib/db/schema";
 import { customerFacingReason } from "@/lib/transactions/failure-reason";
 import { describeService, recipientOf } from "@/lib/transactions/describe";
 import { requireSession, UnauthenticatedError } from "@/lib/auth/session";
@@ -28,7 +28,31 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     const txn = await db.query.transactions.findFirst({
       where: and(eq(transactions.id, params.id), eq(transactions.userId, session.user.id)),
     });
-    if (!txn) return NextResponse.json({ error: "We couldn't find that transaction." }, { status: 404 });
+    if (!txn) {
+      // Wallet funding rows in the list come from the payments table, so look there too.
+      const funding = await db.query.payments.findFirst({
+        where: and(eq(payments.id, params.id), eq(payments.userId, session.user.id)),
+      });
+      if (!funding) return NextResponse.json({ error: "We couldn't find that transaction." }, { status: 404 });
+      return NextResponse.json(
+        {
+          id: funding.id,
+          type: "WALLET_FUNDING",
+          service: "Wallet funding",
+          status: funding.status === "SUCCESS" ? "SUCCESS" : funding.status === "FAILED" ? "FAILED" : "PENDING",
+          amountKobo: funding.amountKobo,
+          currency: funding.currency,
+          serviceName: "Wallet funding",
+          recipient: null,
+          clientReference: funding.internalReference,
+          providerReference: funding.providerReference,
+          createdAt: funding.createdAt,
+          completedAt: null,
+          failureReason: null,
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
 
     return NextResponse.json(
       {
