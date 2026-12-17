@@ -63,7 +63,7 @@ export function BottomNav() {
                     fillOpacity={active ? 0.22 : 0}
                   />
                 </span>
-                <span className={clsx("text-[10.5px] leading-none", active ? "font-bold text-accent" : "font-medium text-ink-muted")}>
+                <span className={clsx("text-[10.5px] leading-none", active ? "font-bold text-white" : "font-medium text-ink-muted")}>
                   {label}
                 </span>
               </Link>
