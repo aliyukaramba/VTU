@@ -42,7 +42,8 @@ export default function AirtimeScreen() {
     const walletNaira = Math.max(0, amountNaira - scUse);
     purchase.submit(
       `${NETWORKS.find((n) => n.value === network)?.label} airtime of ${formatNaira(amountNaira)} to ${v.phoneNumber}. You pay ${formatNaira(walletNaira)}${scUse ? ` and ${scUse} SC` : ""}.`,
-      (transactionPin) => servicesApi.airtimePurchase({ network, phoneNumber: v.phoneNumber, amountNaira, transactionPin, scAmount: scUse })
+      (transactionPin, idempotencyKey) =>
+        servicesApi.airtimePurchase({ network, phoneNumber: v.phoneNumber, amountNaira, transactionPin, scAmount: scUse }, idempotencyKey)
     );
   });
 

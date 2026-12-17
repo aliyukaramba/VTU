@@ -73,14 +73,17 @@ export default function CableScreen() {
     if (!isVerified || !selected || !verified) return;
     purchase.submit(
       `${selected.name} for smartcard ${form.smartcardNumber} (${verified.data.customerName}). You pay ${formatKobo(selected.priceKobo)}.`,
-      (transactionPin) =>
-        servicesApi.cablePurchase({
-          cableProvider: form.cableProvider,
-          smartcardNumber: form.smartcardNumber,
-          serviceProductId: form.serviceProductId,
-          phoneNumber: form.phoneNumber,
-          transactionPin,
-        })
+      (transactionPin, idempotencyKey) =>
+        servicesApi.cablePurchase(
+          {
+            cableProvider: form.cableProvider,
+            smartcardNumber: form.smartcardNumber,
+            serviceProductId: form.serviceProductId,
+            phoneNumber: form.phoneNumber,
+            transactionPin,
+          },
+          idempotencyKey
+        )
     );
   });
 
