@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { idColumn, timestamps } from "./_shared";
 import {
   notificationChannelEnum,
@@ -149,4 +149,19 @@ export const errorReports = pgTable("error_reports", {
   githubIssueNumber: integer("github_issue_number"),
   firstSeen: timestamp("first_seen", { withTimezone: true }).notNull().defaultNow(),
   lastSeen: timestamp("last_seen", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Announcements that go out every day at a set time (Africa/Lagos). Sent by the every-5-minute cron
+ * (lib/notifications/scheduled.ts). lastSentOn stops a schedule from sending twice in one day.
+ */
+export const scheduledNotifications = pgTable("scheduled_notifications", {
+  id: idColumn(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  sendAt: text("send_at").notNull(), // "HH:MM", 24-hour, Africa/Lagos
+  enabled: boolean("enabled").notNull().default(true),
+  lastSentOn: text("last_sent_on"), // "YYYY-MM-DD", Africa/Lagos
+  createdByUserId: text("created_by_user_id"),
+  ...timestamps,
 });
