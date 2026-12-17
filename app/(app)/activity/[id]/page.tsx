@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ReceiptActions } from "@/components/receipt/ReceiptActions";
 import { formatNaira } from "@/lib/wallet/money";
 import { customerFacingReason } from "@/lib/transactions/failure-reason";
+import { describeService, recipientOf } from "@/lib/transactions/describe";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -28,8 +29,13 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
 
   const metadata = (txn.metadata ?? {}) as Record<string, unknown>;
   const token = typeof metadata.token === "string" ? metadata.token : null;
+  const serviceName = describeService(txn.type, txn.service, metadata);
+  // Airtime and data receipts show the number they were sent to. Electricity and cable show their own rows below.
+  const recipient = txn.type === "AIRTIME" || txn.type === "DATA" ? recipientOf(txn.type, metadata) : null;
   const summary =
-    `${txn.service ?? txn.type} — ${formatNaira(txn.amountKobo)} — ${txn.status}\nRef: ${txn.clientReference}` +
+    `${serviceName} — ${formatNaira(txn.amountKobo)} — ${txn.status}\n` +
+    (recipient ? `Sent to: ${recipient}\n` : "") +
+    `Ref: ${txn.clientReference}` +
     (token ? `\nToken: ${token}` : "");
 
   return (
@@ -55,7 +61,8 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
       <GlassCard>
         <Row label="Transaction ID" value={txn.id} />
         <Row label="Date" value={new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })} />
-        <Row label="Service" value={txn.service ?? txn.type} />
+        <Row label="Service" value={serviceName} />
+        {recipient && <Row label="Sent to" value={recipient} />}
         {typeof metadata.network === "string" && <Row label="Network" value={metadata.network} />}
         {typeof metadata.meterNumber === "string" && <Row label="Meter number" value={metadata.meterNumber} />}
         {typeof metadata.smartcardNumber === "string" && <Row label="Smartcard number" value={metadata.smartcardNumber} />}
