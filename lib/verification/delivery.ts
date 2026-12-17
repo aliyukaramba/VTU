@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { renderEmail } from "@/lib/email/template";
 
 /** Thrown when no provider is configured, so callers can say "not available" instead of "failed". */
 export class DeliveryNotConfiguredError extends Error {
@@ -37,20 +38,21 @@ export async function sendEmailCode(to: string, code: string, firstName?: string
   }
 
   const hello = firstName ? `Hi ${firstName},` : "Hi,";
-  const text = `${hello}\n\nYour verification code is ${code}.\n\nIt works for the next few minutes. If you didn't ask for this, you can ignore this email — nobody can use the code without access to it.`;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;color:#123F78">
-<p>${hello}</p>
-<p>Your verification code is:</p>
-<p style="font-size:32px;letter-spacing:6px;font-weight:700;margin:16px 0">${code}</p>
-<p style="color:#68747E;font-size:13px">It works for the next few minutes. If you didn't ask for this, you can ignore this email.</p>
-</div>`;
+  const email = renderEmail({
+    subject: `${code} is your SC Data verification code`,
+    preheader: "Use this code to verify your email address.",
+    greeting: hello,
+    paragraphs: ["Use the code below to verify your email address."],
+    code: { label: "Verification code", value: code, hint: "Enter it in the app. It expires in a few minutes." },
+    note: "If you didn't ask for this code, you can ignore this email. Nobody can use it without access to this inbox.",
+  });
 
   let res: Response;
   try {
     res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject: `Your verification code: ${code}`, html, text }),
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject: email.subject, html: email.html, text: email.text }),
     });
   } catch (err) {
     throw new DeliveryFailedError("EMAIL", err instanceof Error ? err.message : "network error");
@@ -123,20 +125,21 @@ export async function sendPasswordResetEmail(to: string, code: string, firstName
   }
 
   const hello = firstName ? `Hi ${firstName},` : "Hi,";
-  const text = `${hello}\n\nYour password reset code is ${code}.\n\nIt works for the next few minutes. If you didn't ask to reset your password, ignore this email. Your password has not been changed and nobody can use the code without access to this inbox.`;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;color:#123F78">
-<p>${hello}</p>
-<p>Your password reset code is:</p>
-<p style="font-size:32px;letter-spacing:6px;font-weight:700;margin:16px 0">${code}</p>
-<p style="color:#68747E;font-size:13px">It works for the next few minutes. If you didn't ask to reset your password, ignore this email. Your password has not been changed.</p>
-</div>`;
+  const email = renderEmail({
+    subject: `${code} is your SC Data password reset code`,
+    preheader: "Use this code to reset your password.",
+    greeting: hello,
+    paragraphs: ["We received a request to reset your password. Enter the code below in the app to continue."],
+    code: { label: "Password reset code", value: code, hint: "It expires in a few minutes." },
+    note: "If you didn't ask to reset your password, ignore this email. Your password has not been changed, and nobody can use the code without access to this inbox.",
+  });
 
   let res: Response;
   try {
     res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject: `Your password reset code: ${code}`, html, text }),
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject: email.subject, html: email.html, text: email.text }),
     });
   } catch (err) {
     throw new DeliveryFailedError("EMAIL", err instanceof Error ? err.message : "network error");
