@@ -1,6 +1,7 @@
 "use client";
 
 import { ReceiptText } from "lucide-react";
+import { describeService } from "@/lib/transactions/describe";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNaira } from "@/lib/wallet/money";
 import { LinkRow, formatDateTime } from "./ui";
@@ -32,7 +33,7 @@ export function TransactionList({ query }: { query: string }) {
       renderRow={(t) => (
         <LinkRow
           href={`/admin/transactions/${t.id}`}
-          title={t.service ?? t.type}
+          title={describeService(t.type, t.service)}
           subtitle={`${formatDateTime(t.createdAt)} · ${t.businessName ?? t.person} · ${t.clientReference}`}
           right={
             <>

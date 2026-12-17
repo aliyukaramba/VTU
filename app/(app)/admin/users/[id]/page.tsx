@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { describeService } from "@/lib/transactions/describe";
 import { notFound } from "next/navigation";
 import { Snowflake } from "lucide-react";
 import { db } from "@/lib/db";
@@ -87,7 +88,7 @@ export default async function AdminUserDetailPage(props: { params: Promise<{ id:
               <LinkRow
                 key={t.id}
                 href={`/admin/transactions/${t.id}`}
-                title={t.service ?? t.type}
+                title={describeService(t.type, t.service)}
                 subtitle={formatDateTime(t.createdAt)}
                 right={
                   <>

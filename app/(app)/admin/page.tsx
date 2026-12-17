@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { describeService } from "@/lib/transactions/describe";
 import { and, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import {
   ArrowDownToLine,
@@ -350,7 +351,7 @@ export default async function AdminOverviewPage() {
                 className="tap-scale flex items-center justify-between gap-3 px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="text-[14px] font-medium">{tx.service ?? tx.type}</p>
+                  <p className="text-[14px] font-medium">{describeService(tx.type, tx.service)}</p>
                   <p className="truncate text-[11px] text-ink-faint">
                     {new Date(tx.createdAt).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}
                   </p>

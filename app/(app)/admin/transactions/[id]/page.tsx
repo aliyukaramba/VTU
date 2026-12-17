@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { describeService } from "@/lib/transactions/describe";
 import { notFound } from "next/navigation";
 import { CheckCircle2, CircleDashed, XCircle } from "lucide-react";
 import { db } from "@/lib/db";
@@ -44,7 +45,7 @@ export default async function AdminTransactionDetailPage(props: { params: Promis
       <GlassCard>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[13px] text-ink-muted">{txn.service ?? txn.type}</p>
+            <p className="text-[13px] text-ink-muted">{describeService(txn.type, txn.service)}</p>
             <p className="font-display mt-0.5 text-[28px] font-bold tracking-tight">{formatNaira(txn.amountKobo)}</p>
           </div>
           <StatusBadge status={txn.status} />
@@ -54,7 +55,7 @@ export default async function AdminTransactionDetailPage(props: { params: Promis
           <DetailList
             items={[
               { label: "User", value: txn.userId },
-              { label: "Service", value: txn.service ?? "—" },
+              { label: "Service", value: describeService(txn.type, txn.service) },
               { label: "Client ref", value: txn.clientReference },
               { label: "Provider ref", value: txn.providerReference ?? "—" },
               { label: "Provider cost", value: txn.providerCostKobo != null ? formatNaira(txn.providerCostKobo) : "—" },

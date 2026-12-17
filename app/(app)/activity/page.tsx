@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { describeService } from "@/lib/transactions/describe";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { clsx } from "clsx";
 import { db } from "@/lib/db";
@@ -63,7 +64,7 @@ export default async function ActivityPage() {
       node: (
         <Link href={`/activity/${txn.id}`} className="tap-scale glass-card flex items-center justify-between px-4 py-3.5">
           <div>
-            <p className="text-[14px] font-medium">{txn.service ?? txn.type}</p>
+            <p className="text-[14px] font-medium">{describeService(txn.type, txn.service)}</p>
             <p className="text-[12px] text-ink-faint">
               {new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}
             </p>
