@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { payments, paymentEvents } from "@/lib/db/schema";
 import { TopifyProvider } from "@/lib/payments/topify/provider";
@@ -10,6 +10,9 @@ import { env } from "@/lib/env";
 import { notifyUser } from "@/lib/notifications/service";
 import { getSettings } from "@/lib/settings/service";
 import { formatNaira } from "@/lib/wallet/money";
+
+/** How long an unfinished top-up can be reopened before it is treated as abandoned. */
+const OPEN_FUNDING_WINDOW_MS = 30 * 60 * 1000;
 
 
 
@@ -45,9 +48,31 @@ export async function initiateWalletFunding(params: {
     internalReference,
     amountKobo: params.amountKobo,
     status: "PENDING",
+    checkoutUrl: result.authorizationUrl,
   });
 
   return { authorizationUrl: result.authorizationUrl, internalReference };
+}
+
+/** A top-up the customer started but has not finished, if it is recent enough to reopen. */
+export async function getOpenFunding(userId: string): Promise<{ internalReference: string; amountKobo: number; authorizationUrl: string } | null> {
+  const cutoff = new Date(Date.now() - OPEN_FUNDING_WINDOW_MS);
+  const row = await db.query.payments.findFirst({
+    where: and(eq(payments.userId, userId), eq(payments.status, "PENDING"), gt(payments.createdAt, cutoff), isNotNull(payments.checkoutUrl)),
+    orderBy: desc(payments.createdAt),
+  });
+  if (!row || !row.checkoutUrl) return null;
+  return { internalReference: row.internalReference, amountKobo: row.amountKobo, authorizationUrl: row.checkoutUrl };
+}
+
+/** Cancels the customer's own unfinished top-up. Returns false if it was not theirs or already settled. */
+export async function cancelOpenFunding(userId: string, internalReference: string): Promise<boolean> {
+  const cancelled = await db
+    .update(payments)
+    .set({ status: "FAILED" })
+    .where(and(eq(payments.userId, userId), eq(payments.internalReference, internalReference), eq(payments.status, "PENDING")))
+    .returning({ id: payments.id });
+  return cancelled.length > 0;
 }
 
 /**

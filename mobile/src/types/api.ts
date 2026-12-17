@@ -96,6 +96,8 @@ export type CableVerifyResponse = {
 
 export type FundResponse = { authorizationUrl: string; internalReference: string };
 export type FundVerifyResponse = { status: "SUCCESS" | "FAILED" | "PENDING"; amountKobo: number };
+/** A wallet top-up the customer started but did not finish. They can reopen or cancel it. */
+export type OpenFunding = { internalReference: string; amountKobo: number; authorizationUrl: string };
 
 export type NotificationRow = {
   id: string;

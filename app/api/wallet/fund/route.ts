@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth/session";
-import { initiateWalletFunding } from "@/lib/payments/service";
+import { getOpenFunding, initiateWalletFunding } from "@/lib/payments/service";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
 import { env } from "@/lib/env";
 import { validationResponse } from "@/lib/http/validation";
@@ -31,6 +31,15 @@ export async function POST(req: Request) {
 
   if (!session.user.email) {
     return NextResponse.json({ error: "Add an email address to your profile before funding your wallet." }, { status: 400 });
+  }
+
+  // One unfinished top-up at a time: send the customer back to it instead of starting another.
+  const open = await getOpenFunding(session.user.id);
+  if (open) {
+    return NextResponse.json(
+      { error: "You have an unfinished top-up. Continue it or cancel it first.", pending: open },
+      { status: 409 }
+    );
   }
 
   try {
