@@ -62,7 +62,8 @@ export default function DataScreen() {
     const walletKobo = Math.max(0, selected.priceKobo - scUse * 100);
     purchase.submit(
       `${selected.name} (${selected.validity}) for ${v.phoneNumber}. You pay ${formatKobo(walletKobo)}${scUse ? ` and ${scUse} SC` : ""}.`,
-      (transactionPin) => servicesApi.dataPurchase({ serviceProductId: v.serviceProductId, phoneNumber: v.phoneNumber, transactionPin, scAmount: scUse })
+      (transactionPin, idempotencyKey) =>
+        servicesApi.dataPurchase({ serviceProductId: v.serviceProductId, phoneNumber: v.phoneNumber, transactionPin, scAmount: scUse }, idempotencyKey)
     );
   });
 

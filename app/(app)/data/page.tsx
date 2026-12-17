@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -44,6 +44,10 @@ export default function DataPurchasePage() {
   const [scAmount, setScAmount] = useState(0);
   const [kind, setKind] = useState<PlanKind>("gifting");
   const [group, setGroup] = useState<GroupKey | null>(null);
+  const [pin, setPin] = useState("");
+  const [pinRequired, setPinRequired] = useState(false);
+  // One key per distinct purchase: a retry after a dropped connection reuses it, so it can't buy twice.
+  const attempt = useRef<{ sig: string; key: string } | null>(null);
 
   useEffect(() => {
     setSelectedPlan(null);
@@ -69,15 +73,25 @@ export default function DataPurchasePage() {
     setLoading(true);
     setError(null);
 
+    const sig = `${selectedPlan.id}|${phone}|${scAmount}`;
+    if (!attempt.current || attempt.current.sig !== sig) attempt.current = { sig, key: crypto.randomUUID() };
+
     try {
       const res = await safeFetch("/api/data/purchase", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ serviceProductId: selectedPlan.id, phoneNumber: phone, scAmount }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.current.key },
+        body: JSON.stringify({
+          serviceProductId: selectedPlan.id,
+          phoneNumber: phone,
+          scAmount,
+          transactionPin: pinRequired ? pin : undefined,
+        }),
       });
       const data = await res.json();
+      attempt.current = null;
 
       if (!res.ok) {
+        if (data?.requiresPin) setPinRequired(true);
         setError(friendlyError(res.status, data, "Couldn't complete this purchase"));
         setLoading(false);
         return;
@@ -164,6 +178,21 @@ export default function DataPurchasePage() {
       </GlassCard>
 
       {selectedPlan && <ScPaymentField priceKobo={selectedPlan.priceKobo} onChange={setScAmount} />}
+
+      {pinRequired && (
+        <GlassCard>
+          <label className="text-[13px] text-ink-muted">Transaction PIN</label>
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={6}
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            placeholder="••••"
+            className="mt-2 w-full bg-transparent text-[18px] text-ink outline-none placeholder:text-ink-faint"
+          />
+        </GlassCard>
+      )}
 
       {error && <p className="text-[13px] text-danger">{error}</p>}
 

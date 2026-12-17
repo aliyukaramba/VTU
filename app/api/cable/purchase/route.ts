@@ -5,7 +5,8 @@ import { purchaseCable } from "@/lib/transactions/cable-purchase";
 import { resolvePrice } from "@/lib/pricing/service";
 import { enforceVelocityLimits } from "@/lib/risk/velocity";
 import { validationResponse } from "@/lib/http/validation";
-import { checkPurchasePin, isMobileRequest } from "@/lib/auth/purchase-pin";
+import { checkPurchasePin } from "@/lib/auth/purchase-pin";
+import { readConsumerIdempotencyKey, runConsumerPurchase } from "@/lib/transactions/consumer-idempotency";
 import {
   authenticate,
   findUserWalletId,
@@ -32,8 +33,10 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return validationResponse(parsed.error);
-  const pinBlock = isMobileRequest(req) ? await checkPurchasePin(auth.userId, parsed.data.transactionPin) : null;
+  const pinBlock = await checkPurchasePin(auth.userId, parsed.data.transactionPin);
   if (pinBlock) return pinBlock;
+  const idem = readConsumerIdempotencyKey(req, auth.userId);
+  if (!idem.ok) return NextResponse.json({ error: "This purchase request is invalid. Please try again." }, { status: 400 });
   const { cableProvider, smartcardNumber, serviceProductId, phoneNumber } = parsed.data;
 
   const walletId = await findUserWalletId(auth.userId);
@@ -50,16 +53,19 @@ export async function POST(req: Request) {
     const price = await resolvePrice(serviceProductId, "consumer");
     await enforceVelocityLimits(auth.userId, price.priceKobo);
 
-    const result = await purchaseCable({
-      userId: auth.userId,
-      walletId,
-      cableProvider,
-      smartcardNumber,
-      rawPhoneNumber: phoneNumber,
-      serviceProductId,
-      priceTier: "consumer",
-      verifiedCustomerName: customerName,
-    });
+    const result = await runConsumerPurchase(idem.key, (idempotencyKeyOverride) =>
+      purchaseCable({
+        userId: auth.userId,
+        walletId,
+        cableProvider,
+        smartcardNumber,
+        rawPhoneNumber: phoneNumber,
+        serviceProductId,
+        priceTier: "consumer",
+        verifiedCustomerName: customerName,
+        idempotencyKeyOverride,
+      })
+    );
     return purchaseResponse(result);
   } catch (err) {
     if (err instanceof Error) {

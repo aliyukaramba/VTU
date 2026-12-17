@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -29,6 +29,10 @@ export default function ElectricityPurchasePage() {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
+  const [pinRequired, setPinRequired] = useState(false);
+  // One key per distinct purchase: a retry after a dropped connection reuses it, so it can't buy twice.
+  const attempt = useRef<{ sig: string; key: string } | null>(null);
 
   const amountNaira = Number(amount);
 
@@ -72,14 +76,27 @@ export default function ElectricityPurchasePage() {
 
     setLoading(true);
     setError(null);
+
+    const sig = `${disco}|${meterNumber}|${meterType}|${amountNaira}|${phone}`;
+    if (!attempt.current || attempt.current.sig !== sig) attempt.current = { sig, key: crypto.randomUUID() };
+
     try {
       const res = await safeFetch("/api/electricity/purchase", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ discoCode: disco, meterNumber, meterType, amountNaira, phoneNumber: phone }),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.current.key },
+        body: JSON.stringify({
+          discoCode: disco,
+          meterNumber,
+          meterType,
+          amountNaira,
+          phoneNumber: phone,
+          transactionPin: pinRequired ? pin : undefined,
+        }),
       });
       const data = await res.json();
+      attempt.current = null;
       if (!res.ok) {
+        if (data?.requiresPin) setPinRequired(true);
         setError(friendlyError(res.status, data, "Couldn't complete this purchase"));
         setLoading(false);
         return;
@@ -185,6 +202,21 @@ export default function ElectricityPurchasePage() {
             />
           </GlassCard>
         </>
+      )}
+
+      {pinRequired && (
+        <GlassCard>
+          <label className="text-[13px] text-ink-muted">Transaction PIN</label>
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={6}
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            placeholder="••••"
+            className="mt-2 w-full bg-transparent text-[18px] text-ink outline-none placeholder:text-ink-faint"
+          />
+        </GlassCard>
       )}
 
       {error && <p className="text-[13px] text-danger">{error}</p>}

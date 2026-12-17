@@ -12,7 +12,8 @@ import { and } from "drizzle-orm";
 import { enforceVelocityLimits, VelocityLimitError } from "@/lib/risk/velocity";
 import { resolvePrice } from "@/lib/pricing/service";
 import { validationResponse } from "@/lib/http/validation";
-import { checkPurchasePin, isMobileRequest } from "@/lib/auth/purchase-pin";
+import { checkPurchasePin } from "@/lib/auth/purchase-pin";
+import { readConsumerIdempotencyKey, runConsumerPurchase } from "@/lib/transactions/consumer-idempotency";
 import { getScSummary, InsufficientScError, ScFrozenError } from "@/lib/referrals/service";
 import { splitPurchase } from "@/lib/referrals/rules";
 import { customerFacingReason } from "@/lib/transactions/failure-reason";
@@ -51,8 +52,11 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return validationResponse(parsed.error);
   }
-  const pinBlock = isMobileRequest(req) ? await checkPurchasePin(session.user.id, parsed.data.transactionPin) : null;
+  const pinBlock = await checkPurchasePin(session.user.id, parsed.data.transactionPin);
   if (pinBlock) return pinBlock;
+
+  const idem = readConsumerIdempotencyKey(req, session.user.id);
+  if (!idem.ok) return NextResponse.json({ error: "This purchase request is invalid. Please try again." }, { status: 400 });
 
   const product = await db.query.serviceProducts.findFirst({
     where: eq(serviceProducts.id, parsed.data.serviceProductId),
@@ -75,17 +79,20 @@ export async function POST(req: Request) {
     const { balanceSc } = await getScSummary(session.user.id);
     const { scSpend } = splitPurchase(price.priceKobo, parsed.data.scAmount, balanceSc);
 
-    const result = await purchaseData({
-      userId: session.user.id,
-      walletId: wallet.id,
-      serviceProductId: product.id,
-      providerPlanId: product.providerPlanId,
-      network: product.network,
-      rawPhoneNumber: parsed.data.phoneNumber,
-      isPortedNumber: parsed.data.isPortedNumber,
-      priceTier: "consumer",
-      scSpend,
-    });
+    const result = await runConsumerPurchase(idem.key, (idempotencyKeyOverride) =>
+      purchaseData({
+        userId: session.user.id,
+        walletId: wallet.id,
+        serviceProductId: product.id,
+        providerPlanId: product.providerPlanId,
+        network: product.network,
+        rawPhoneNumber: parsed.data.phoneNumber,
+        isPortedNumber: parsed.data.isPortedNumber,
+        priceTier: "consumer",
+        scSpend,
+        idempotencyKeyOverride,
+      })
+    );
 
     // Never leak raw provider errors to the customer (spec §56).
     if (result.status === "FAILED") {

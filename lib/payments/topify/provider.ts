@@ -84,11 +84,16 @@ export class TopifyProvider implements PaymentProvider {
       throw new Error(`Topify verify failed (${res.status}): ${body?.message ?? "no details"}`);
     }
 
+    // Wallets are funded in naira only. A payment in any other currency is held as PENDING for a
+    // person to check, so it can never credit a wallet.
+    const currency = typeof data.currency === "string" ? data.currency.toUpperCase() : "NGN";
+    const status: VerifyPaymentResult["status"] = currency === "NGN" ? mapStatus(data.status) : "PENDING";
+
     return {
       providerReference,
       internalReference: typeof data.reference === "string" ? data.reference : providerReference,
       amountKobo: Number(data.amount),
-      status: mapStatus(data.status),
+      status,
       raw: data,
     };
   }

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { purchaseAirtime } from "@/lib/transactions/airtime-purchase";
 import { enforceVelocityLimits } from "@/lib/risk/velocity";
 import { validationResponse } from "@/lib/http/validation";
-import { checkPurchasePin, isMobileRequest } from "@/lib/auth/purchase-pin";
+import { checkPurchasePin } from "@/lib/auth/purchase-pin";
+import { readConsumerIdempotencyKey, runConsumerPurchase } from "@/lib/transactions/consumer-idempotency";
 import { authenticate, findUserWalletId, purchaseErrorResponse, purchaseResponse, walletMissingResponse } from "@/lib/http/purchase-route";
 import { getScSummary, InsufficientScError, ScFrozenError } from "@/lib/referrals/service";
 import { splitPurchase } from "@/lib/referrals/rules";
@@ -26,8 +27,11 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return validationResponse(parsed.error);
-  const pinBlock = isMobileRequest(req) ? await checkPurchasePin(auth.userId, parsed.data.transactionPin) : null;
+  const pinBlock = await checkPurchasePin(auth.userId, parsed.data.transactionPin);
   if (pinBlock) return pinBlock;
+
+  const idem = readConsumerIdempotencyKey(req, auth.userId);
+  if (!idem.ok) return NextResponse.json({ error: "This purchase request is invalid. Please try again." }, { status: 400 });
 
   const walletId = await findUserWalletId(auth.userId);
   if (!walletId) return walletMissingResponse();
@@ -39,14 +43,17 @@ export async function POST(req: Request) {
     const { balanceSc } = await getScSummary(auth.userId);
     const { scSpend } = splitPurchase(amountKobo, parsed.data.scAmount, balanceSc);
 
-    const result = await purchaseAirtime({
-      userId: auth.userId,
-      walletId,
-      network: parsed.data.network,
-      rawPhoneNumber: parsed.data.phoneNumber,
-      amountKobo,
-      scSpend,
-    });
+    const result = await runConsumerPurchase(idem.key, (idempotencyKeyOverride) =>
+      purchaseAirtime({
+        userId: auth.userId,
+        walletId,
+        network: parsed.data.network,
+        rawPhoneNumber: parsed.data.phoneNumber,
+        amountKobo,
+        scSpend,
+        idempotencyKeyOverride,
+      })
+    );
     return purchaseResponse(result);
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("Invalid Nigerian phone number")) {

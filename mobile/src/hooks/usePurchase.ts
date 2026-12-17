@@ -9,7 +9,15 @@ import { purchaseOutcome } from "@/utils/purchase";
 import { useSubmitGuard } from "./useSubmitGuard";
 import type { PurchaseResponse } from "@/types/api";
 
-type Perform = (transactionPin?: string) => Promise<PurchaseResponse>;
+type Perform = (transactionPin?: string, idempotencyKey?: string) => Promise<PurchaseResponse>;
+
+type Attempt = { summary: string; perform: Perform; key: string };
+
+/** One key per confirmed purchase. The server runs a purchase at most once per key, so a repeat can't charge twice. */
+function newIdempotencyKey(): string {
+  const part = () => Math.random().toString(36).slice(2, 12);
+  return `m-${Date.now().toString(36)}-${part()}${part()}`;
+}
 
 /**
  * The one place money-moving purchases happen on the device.
@@ -28,15 +36,15 @@ export function usePurchase() {
   const me = useMe();
   const hasPin = me.data?.account?.hasTransactionPin === true;
   const { submitting, run } = useSubmitGuard();
-  const [pending, setPending] = useState<Perform | null>(null);
+  const [pending, setPending] = useState<Attempt | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<{ summary: string; perform: Perform } | null>(null);
+  const [confirming, setConfirming] = useState<Attempt | null>(null);
 
   const execute = useCallback(
-    (perform: Perform, transactionPin?: string) =>
+    (attempt: Attempt, transactionPin?: string) =>
       run(async () => {
         try {
-          const res = await perform(transactionPin);
+          const res = await attempt.perform(transactionPin, attempt.key);
           setPending(null);
           setPinError(null);
           await invalidate();
@@ -71,7 +79,7 @@ export function usePurchase() {
   );
 
   const submit = useCallback(
-    (summary: string, perform: Perform) => setConfirming({ summary, perform }),
+    (summary: string, perform: Perform) => setConfirming({ summary, perform, key: newIdempotencyKey() }),
     []
   );
 
@@ -85,9 +93,9 @@ export function usePurchase() {
       if (!req) return;
       if (hasPin) {
         setPinError(null);
-        setPending(() => req.perform);
+        setPending(req);
       } else {
-        execute(req.perform);
+        execute(req);
       }
     },
   });
