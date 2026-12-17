@@ -1,5 +1,5 @@
 import { env } from "@/lib/env";
-import { renderEmail } from "@/lib/email/template";
+import { emailLogoUrl, renderEmail } from "@/lib/email/template";
 
 /** Thrown when no provider is configured, so callers can say "not available" instead of "failed". */
 export class DeliveryNotConfiguredError extends Error {
@@ -45,7 +45,7 @@ export async function sendEmailCode(to: string, code: string, firstName?: string
     paragraphs: ["Use the code below to verify your email address."],
     code: { label: "Verification code", value: code, hint: "Enter it in the app. It expires in a few minutes." },
     note: "If you didn't ask for this code, you can ignore this email. Nobody can use it without access to this inbox.",
-  });
+  }, { logoUrl: emailLogoUrl() });
 
   let res: Response;
   try {
@@ -132,7 +132,7 @@ export async function sendPasswordResetEmail(to: string, code: string, firstName
     paragraphs: ["We received a request to reset your password. Enter the code below in the app to continue."],
     code: { label: "Password reset code", value: code, hint: "It expires in a few minutes." },
     note: "If you didn't ask to reset your password, ignore this email. Your password has not been changed, and nobody can use the code without access to this inbox.",
-  });
+  }, { logoUrl: emailLogoUrl() });
 
   let res: Response;
   try {

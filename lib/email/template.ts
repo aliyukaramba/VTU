@@ -24,7 +24,12 @@ const MUTED = "#68747E";
 const BORDER = "#E5E7EB";
 const SOFT = "#E8F8FA";
 
-export function renderEmail(c: EmailContent): { subject: string; html: string; text: string } {
+/** Absolute URL of the logo used in every email. Email apps need a public PNG, not SVG. */
+export function emailLogoUrl(): string {
+  return `${(process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "")}/icon-192.png`;
+}
+
+export function renderEmail(c: EmailContent, opts: { logoUrl?: string } = {}): { subject: string; html: string; text: string } {
   const html = `<!doctype html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(c.subject)}</title></head>
@@ -33,8 +38,11 @@ export function renderEmail(c: EmailContent): { subject: string; html: string; t
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F6F8;padding:24px 12px;">
   <tr><td align="center">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#FFFFFF;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:${BRAND};">
-      <tr><td style="padding:24px 32px;background:${BRAND};">
-        <span style="font-size:18px;font-weight:700;letter-spacing:0.5px;color:#FFFFFF;">SC Data</span>
+      <tr><td style="padding:20px 32px;background:${BRAND};">
+        <table role="presentation" cellspacing="0" cellpadding="0"><tr>
+          ${opts.logoUrl ? `<td style="padding-right:12px;vertical-align:middle;"><span style="display:inline-block;padding:6px;background:#FFFFFF;border-radius:10px;line-height:0;"><img src="${esc(opts.logoUrl)}" width="32" height="32" alt="SC Data" style="display:block;border:0;width:32px;height:32px;"></span></td>` : ""}
+          <td style="vertical-align:middle;"><span style="font-size:18px;font-weight:700;letter-spacing:0.5px;color:#FFFFFF;">SC Data</span></td>
+        </tr></table>
       </td></tr>
       <tr><td style="padding:32px;">
         <p style="margin:0 0 16px;font-size:16px;line-height:24px;">${esc(c.greeting)}</p>
