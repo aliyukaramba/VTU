@@ -15,6 +15,7 @@ export const payments = pgTable(
     currency: text("currency").notNull().default("NGN"),
     status: paymentStatusEnum("status").notNull().default("PENDING"),
     walletDepositId: text("wallet_deposit_id"), // set once verified + credited
+    checkoutUrl: text("checkout_url"), // gateway page for an unfinished top-up, so the customer can resume it
     ...timestamps,
   },
   (t) => ({

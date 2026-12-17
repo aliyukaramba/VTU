@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
+import { Alert } from "react-native";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { StyleSheet, Text, View } from "react-native";
 import { Wallet, Info } from "lucide-react-native";
@@ -14,7 +15,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { TransactionRow } from "@/components/TransactionRow";
 import { SkeletonCard } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
-import { useInvalidateAfterMoney, useMe, useTransactions, useFundWallet, useVerifyFunding } from "@/query/hooks";
+import { useInvalidateAfterMoney, useMe, useTransactions, useFundWallet, useVerifyFunding, useOpenFunding, useCancelFunding } from "@/query/hooks";
 import { fundSchema, type FundInput } from "@/validation/schemas";
 import { toApiError } from "@/api/errors";
 import { useToast } from "@/components/Toast";
@@ -39,6 +40,8 @@ export default function WalletScreen() {
   const history = useTransactions({ type: "WALLET_FUNDING", limit: 10 });
   const fund = useFundWallet();
   const verify = useVerifyFunding();
+  const openFunding = useOpenFunding();
+  const cancelFunding = useCancelFunding();
   const invalidate = useInvalidateAfterMoney();
   const { submitting, run } = useSubmitGuard();
   const [pendingRef, setPendingRef] = useState<string | null>(null);
@@ -59,9 +62,40 @@ export default function WalletScreen() {
         setCheckoutUrl(res.authorizationUrl);
       } catch (err) {
         toast.show(toApiError(err).message, "error");
+        // A 409 means there is already an unfinished top-up; show it so it can be continued or cancelled.
+        openFunding.refetch();
       }
     })
   );
+
+  /** Reopens the customer's unfinished top-up at the same payment page. */
+  const continueFunding = (pending: { internalReference: string; authorizationUrl: string }) => {
+    setPendingRef(pending.internalReference);
+    setStatus("checking");
+    startedAt.current = Date.now();
+    setCheckoutUrl(pending.authorizationUrl);
+  };
+
+  const confirmCancel = (internalReference: string) => {
+    Alert.alert("Cancel this top-up?", "Nothing has been charged to your wallet. You can start a new top-up after.", [
+      { text: "Keep it", style: "cancel" },
+      {
+        text: "Cancel top-up",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await cancelFunding.mutateAsync(internalReference);
+            setPendingRef(null);
+            setStatus("idle");
+            toast.show("Top-up cancelled.", "success");
+          } catch (err) {
+            toast.show(toApiError(err).message, "error");
+          }
+          openFunding.refetch();
+        },
+      },
+    ]);
+  };
 
   // After the browser closes (or while it's open), poll for the outcome until it's final or times out.
   useEffect(() => {
@@ -81,12 +115,14 @@ export default function WalletScreen() {
           setPendingRef(null);
           toast.show(`${formatNaira(res.amountKobo / 100)} added to your wallet.`, "success");
           await invalidate();
+          openFunding.refetch();
           return;
         }
         if (res.status === "FAILED") {
           setStatus("failed");
           setPendingRef(null);
           toast.show("Your payment didn't go through. You have not been charged.", "error");
+          openFunding.refetch();
           return;
         }
       } catch {
@@ -121,6 +157,17 @@ export default function WalletScreen() {
           Enter an amount, then pay on our secure payment page. Your balance updates once payment is confirmed, usually within a minute.
         </Text>
       </Card>
+
+      {openFunding.data?.pending && !checkoutUrl ? (
+        <Card style={{ marginTop: spacing.md, gap: spacing.sm }}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Unfinished top-up</Text>
+          <Text style={[styles.body, { color: colors.textMuted }]}>
+            You started a top-up of {formatKobo(openFunding.data.pending.amountKobo)} but didn't finish paying. Continue it, or cancel it to start over.
+          </Text>
+          <Button title="Continue payment" icon={Wallet} onPress={() => continueFunding(openFunding.data!.pending!)} />
+          <Button title="Cancel top-up" variant="secondary" onPress={() => confirmCancel(openFunding.data!.pending!.internalReference)} loading={cancelFunding.isPending} />
+        </Card>
+      ) : null}
 
       <Text style={[styles.section, { color: colors.text }]}>Add money</Text>
       <FormField control={control} name="amountNaira" label="Amount (₦)" keyboardType="number-pad" placeholder="e.g. 5000" hint="Between ₦100 and ₦10,000,000" />

@@ -87,6 +87,14 @@ export function useFundWallet() {
   return useMutation({ mutationFn: (amountNaira: number) => walletApi.fund(amountNaira) });
 }
 
+export function useOpenFunding() {
+  return useQuery({ queryKey: ["wallet", "open-funding"], queryFn: () => walletApi.openFunding() });
+}
+
+export function useCancelFunding() {
+  return useMutation({ mutationFn: (internalReference: string) => walletApi.cancelFunding(internalReference) });
+}
+
 export function useVerifyFunding() {
   return useMutation({ mutationFn: (reference: string) => walletApi.verifyFunding(reference) });
 }
