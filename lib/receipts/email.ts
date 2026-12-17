@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { transactions, users } from "@/lib/db/schema";
+import { profiles, transactions, users } from "@/lib/db/schema";
 import { env } from "@/lib/env";
 import { describeService, recipientOf } from "@/lib/transactions/describe";
 import { formatNaira } from "@/lib/wallet/money";
@@ -27,12 +27,14 @@ export async function emailPurchaseReceipt(transactionId: string): Promise<void>
 
     const user = await db.query.users.findFirst({ where: eq(users.id, txn.userId) });
     if (!user?.email) return;
+    const profile = await db.query.profiles.findFirst({ where: eq(profiles.userId, txn.userId) });
+    const firstName = profile?.firstName ?? null;
 
     const service = describeService(txn.type, txn.service, meta);
     const recipient = recipientOf(txn.type, meta);
     const token = typeof meta.token === "string" ? meta.token : null;
     const units = typeof meta.units === "string" || typeof meta.units === "number" ? String(meta.units) : null;
-    const hello = user.firstName ? `Hi ${user.firstName},` : "Hi,";
+    const hello = firstName ? `Hi ${firstName},` : "Hi,";
     const amount = formatNaira(txn.amountKobo);
 
     const rows: [string, string][] = [
