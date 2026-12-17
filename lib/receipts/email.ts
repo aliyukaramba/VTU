@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 import { describeService, recipientOf } from "@/lib/transactions/describe";
 import { formatNaira } from "@/lib/wallet/money";
 import { reportServerError } from "@/lib/bug-reports/report";
-import { renderEmail } from "@/lib/email/template";
+import { emailLogoUrl, renderEmail } from "@/lib/email/template";
 
 /**
  * Emails the customer the details of a successful electricity or cable purchase.
@@ -57,7 +57,7 @@ export async function emailPurchaseReceipt(transactionId: string): Promise<void>
         : {}),
       details: rows,
       note: "Keep this email for your records. If something doesn't look right, contact SC Data support and quote the reference.",
-    });
+    }, { logoUrl: emailLogoUrl() });
 
     const sent = await sendResend(user.email, email.subject, email.html, email.text);
     if (!sent) return;
