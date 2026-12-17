@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { describeService, recipientOf } from "@/lib/transactions/describe";
 import { formatNaira } from "@/lib/wallet/money";
 import { reportServerError } from "@/lib/bug-reports/report";
+import { renderEmail } from "@/lib/email/template";
 
 /**
  * Emails the customer the details of a successful electricity or cable purchase.
@@ -46,34 +47,19 @@ export async function emailPurchaseReceipt(transactionId: string): Promise<void>
       ["Date", new Date(txn.completedAt ?? txn.createdAt).toUTCString()],
     ];
 
-    const tokenBlock = token
-      ? `Your token: ${token}\nEnter it on your meter exactly as shown.\n\n`
-      : "";
-    const text = `${hello}\n\nYour ${service} purchase was successful.\n\n${tokenBlock}${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nKeep this email for your records. If something doesn't look right, contact SC Data support and quote the reference.`;
+    const email = renderEmail({
+      subject: token ? `Your ${service} token` : `Your ${service} receipt`,
+      preheader: token ? `Your ${service} token is inside.` : `Your ${service} purchase was successful.`,
+      greeting: hello,
+      paragraphs: [`Your ${service} purchase was successful.`],
+      ...(token
+        ? { code: { label: "Your token", value: token, hint: "Enter it on your meter exactly as shown." } }
+        : {}),
+      details: rows,
+      note: "Keep this email for your records. If something doesn't look right, contact SC Data support and quote the reference.",
+    });
 
-    const tokenHtml = token
-      ? `<div style="margin:20px 0;padding:16px;border-radius:12px;background:#E3F8FA;text-align:center">
-          <p style="margin:0 0 6px;color:#123F78;font-size:13px">Your token</p>
-          <p style="margin:0;font-size:26px;font-weight:800;letter-spacing:3px;color:#123F78">${escapeHtml(token)}</p>
-          <p style="margin:8px 0 0;color:#68747E;font-size:12px">Enter it on your meter exactly as shown.</p>
-        </div>`
-      : "";
-    const tableHtml = rows
-      .map(
-        ([k, v]) =>
-          `<tr><td style="padding:8px 0;color:#68747E;font-size:14px">${escapeHtml(k)}</td><td style="padding:8px 0;text-align:right;font-size:14px;font-weight:600;color:#123F78">${escapeHtml(v)}</td></tr>`
-      )
-      .join("");
-    const html = `<div style="font-family:Arial,sans-serif;max-width:460px;margin:auto;padding:24px;color:#123F78">
-      <p>${escapeHtml(hello)}</p>
-      <p>Your ${escapeHtml(service)} purchase was successful.</p>
-      ${tokenHtml}
-      <table style="width:100%;border-collapse:collapse;border-top:1px solid #E5E7EB">${tableHtml}</table>
-      <p style="color:#68747E;font-size:12px;margin-top:20px">Keep this email for your records. If something doesn't look right, contact SC Data support and quote the reference.</p>
-    </div>`;
-
-    const subject = token ? `Your ${service} token` : `Your ${service} receipt`;
-    const sent = await sendResend(user.email, subject, html, text);
+    const sent = await sendResend(user.email, email.subject, email.html, email.text);
     if (!sent) return;
 
     await db
@@ -103,8 +89,4 @@ async function sendResend(to: string, subject: string, html: string, text: strin
     console.error("[receipt-email] Resend request failed", err);
     return false;
   }
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 }
