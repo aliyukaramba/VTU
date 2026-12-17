@@ -13,9 +13,9 @@ import { describeService, recipientOf } from "@/lib/transactions/describe";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between border-b border-border py-3 text-[14px] last:border-none">
-      <span className="text-ink-muted">{label}</span>
-      <span className="max-w-[60%] text-right font-medium">{value}</span>
+    <div className="flex items-start justify-between gap-4 border-b border-border py-3 text-[14px] last:border-none">
+      <span className="shrink-0 text-ink-muted">{label}</span>
+      <span className="min-w-0 max-w-[65%] break-all text-right font-medium">{value}</span>
     </div>
   );
 }
