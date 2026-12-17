@@ -6,7 +6,7 @@ import { requirePageSession } from "@/lib/auth/require-page-session";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { ReceiptActions } from "@/components/receipt/ReceiptActions";
+import { ReceiptActions, type ReceiptRow } from "@/components/receipt/ReceiptActions";
 import { formatNaira } from "@/lib/wallet/money";
 import { customerFacingReason } from "@/lib/transactions/failure-reason";
 import { describeService, recipientOf } from "@/lib/transactions/describe";
@@ -38,6 +38,19 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
     `Ref: ${txn.clientReference}` +
     (token ? `\nToken: ${token}` : "");
 
+  const rows: ReceiptRow[] = [
+    { label: "Transaction ID", value: txn.id },
+    { label: "Date", value: new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) },
+    { label: "Service", value: serviceName },
+    ...(recipient ? [{ label: "Sent to", value: recipient }] : []),
+    ...(typeof metadata.network === "string" ? [{ label: "Network", value: metadata.network }] : []),
+    ...(typeof metadata.meterNumber === "string" ? [{ label: "Meter number", value: metadata.meterNumber }] : []),
+    ...(typeof metadata.smartcardNumber === "string" ? [{ label: "Smartcard number", value: metadata.smartcardNumber }] : []),
+    ...(typeof metadata.verifiedCustomerName === "string" ? [{ label: "Customer", value: metadata.verifiedCustomerName }] : []),
+    { label: "Reference", value: txn.clientReference },
+    ...(txn.providerReference ? [{ label: "Provider reference", value: txn.providerReference }] : []),
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Receipt" backHref="/activity" />
@@ -59,16 +72,9 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
       )}
 
       <GlassCard>
-        <Row label="Transaction ID" value={txn.id} />
-        <Row label="Date" value={new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })} />
-        <Row label="Service" value={serviceName} />
-        {recipient && <Row label="Sent to" value={recipient} />}
-        {typeof metadata.network === "string" && <Row label="Network" value={metadata.network} />}
-        {typeof metadata.meterNumber === "string" && <Row label="Meter number" value={metadata.meterNumber} />}
-        {typeof metadata.smartcardNumber === "string" && <Row label="Smartcard number" value={metadata.smartcardNumber} />}
-        {typeof metadata.verifiedCustomerName === "string" && <Row label="Customer" value={metadata.verifiedCustomerName} />}
-        <Row label="Reference" value={txn.clientReference} />
-        {txn.providerReference && <Row label="Provider reference" value={txn.providerReference} />}
+        {rows.map((r) => (
+          <Row key={r.label} label={r.label} value={r.value} />
+        ))}
       </GlassCard>
 
       {txn.status === "PENDING_RECONCILIATION" && (
@@ -86,7 +92,16 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
         </GlassCard>
       )}
 
-      <ReceiptActions summary={summary} />
+      <ReceiptActions
+        summary={summary}
+        title="Receipt"
+        amount={formatNaira(txn.amountKobo)}
+        amountCaption={txn.status === "SUCCESS" ? "Amount delivered" : "Amount"}
+        status={txn.status}
+        statusLabel={txn.status === "SUCCESS" ? "Delivered" : txn.status === "FAILED" ? "Failed" : "Pending"}
+        rows={rows}
+        fileName={`receipt-${txn.id}.png`}
+      />
     </div>
   );
 }
