@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { AnnouncementForm } from "@/components/admin/AnnouncementForm";
+import { ScheduledNotificationsForm } from "@/components/admin/ScheduledNotificationsForm";
 
 export default function AdminAnnouncementsPage() {
   return (
@@ -8,6 +9,9 @@ export default function AdminAnnouncementsPage() {
       <PageHeader title="Announcements" backHref="/admin" />
       <GlassCard>
         <AnnouncementForm />
+      </GlassCard>
+      <GlassCard>
+        <ScheduledNotificationsForm />
       </GlassCard>
     </div>
   );

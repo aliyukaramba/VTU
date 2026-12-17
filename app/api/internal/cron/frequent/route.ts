@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { giveaways } from "@/lib/db/schema";
 import { inArray } from "drizzle-orm";
 import { processGiveawayBatch } from "@/lib/giveaway/process";
+import { runDueScheduledNotifications } from "@/lib/notifications/scheduled";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +70,7 @@ export async function GET(req: Request) {
   await step("reconcileGiveawayRecipients", () => reconcilePendingGiveawayRecipients());
   await step("retryWebhooks", () => retryFailedDeliveries());
   await step("providerHealth", () => runProviderHealthChecks());
+  await step("scheduledNotifications", () => runDueScheduledNotifications());
 
   return NextResponse.json({ results, errors: Object.keys(errors).length ? errors : undefined });
 }
