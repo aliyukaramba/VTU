@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { describeService } from "@/lib/transactions/describe";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { supportTickets, supportTicketMessages, transactions, users } from "@/lib/db/schema";
@@ -66,7 +67,7 @@ export default async function AdminTicketDetailPage(props: { params: Promise<{ i
           <RowGroup>
             <LinkRow
               href={`/admin/transactions/${transaction.id}`}
-              title={transaction.service ?? transaction.type}
+              title={describeService(transaction.type, transaction.service)}
               subtitle={formatNaira(transaction.amountKobo)}
               right={<StatusBadge status={transaction.status} />}
             />

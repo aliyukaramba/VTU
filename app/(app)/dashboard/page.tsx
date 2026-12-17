@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { describeService } from "@/lib/transactions/describe";
 import { and, desc, eq } from "drizzle-orm";
 import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, ShieldCheck, ChevronRight, UserPlus, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
@@ -147,7 +148,7 @@ export default async function DashboardPage() {
               >
                 <IconTile icon={style.icon} tone={style.tone} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold">{txn.service ?? txn.type}</p>
+                  <p className="truncate text-[14px] font-semibold">{describeService(txn.type, txn.service)}</p>
                   <p className="text-[12px] text-ink-faint">{new Date(txn.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
