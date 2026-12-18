@@ -96,7 +96,7 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
       ? await creditWalletRefund({
           walletId: refundWalletId,
           amountKobo: nairaRefundKobo,
-          reference: ledgerReferenceForTransaction(txn.id, "admin-refund"),
+          reference: ledgerReferenceForTransaction(txn.id, "refund"),
           description: `Manual admin refund: ${parsed.data.reason}`,
           relatedTransactionId: txn.id,
         })

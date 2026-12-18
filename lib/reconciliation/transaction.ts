@@ -139,7 +139,7 @@ export async function reconcileTransaction(transactionId: string, actor: Reconci
         await creditWalletRefund({
           walletId,
           amountKobo: nairaRefundKobo,
-          reference: ledgerReferenceForTransaction(transactionId, "reconcile-refund"),
+          reference: ledgerReferenceForTransaction(transactionId, "refund"),
           description: "Refund: reconciliation confirmed the provider did not fulfil this purchase",
           relatedTransactionId: transactionId,
         });
