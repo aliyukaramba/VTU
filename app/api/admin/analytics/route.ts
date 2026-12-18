@@ -28,7 +28,10 @@ export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {
     ? and(gte(transactions.createdAt, since), sql`${transactions.createdAt} <= ${until}`)
     : gte(transactions.createdAt, since);
 
-  const [byStatus, byType, moneyRow, fundingRow, refundRow, giveawayRow, apiRow] = await Promise.all([
+  // Devices count successful purchases only. Buyers are distinct users, so one person on two devices counts in both.
+  const successWhere = and(txnWhere, eq(transactions.status, "SUCCESS"));
+
+  const [byStatus, byType, moneyRow, fundingRow, refundRow, giveawayRow, apiRow, channelRows, audienceRow] = await Promise.all([
     db
       .select({ status: transactions.status, count: sql<number>`count(*)::int` })
       .from(transactions)
@@ -64,6 +67,24 @@ export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {
       .select({ count: sql<number>`count(*)::int` })
       .from(apiUsage)
       .where(gte(apiUsage.createdAt, since)),
+    db
+      .select({
+        channel: sql<string>`coalesce(${transactions.channel}, 'UNKNOWN')`,
+        buyers: sql<number>`count(distinct ${transactions.userId})::int`,
+        orders: sql<number>`count(*)::int`,
+      })
+      .from(transactions)
+      .where(successWhere)
+      .groupBy(sql`coalesce(${transactions.channel}, 'UNKNOWN')`),
+    db
+      .select({
+        buyers: sql<number>`count(distinct ${transactions.userId})::int`,
+        appBuyers: sql<number>`count(distinct ${transactions.userId}) filter (where ${transactions.channel} in ('ANDROID_APP','IOS_APP'))::int`,
+        webBuyers: sql<number>`count(distinct ${transactions.userId}) filter (where ${transactions.channel} in ('ANDROID_WEB','IPHONE_WEB','DESKTOP_WEB'))::int`,
+        iphoneBuyers: sql<number>`count(distinct ${transactions.userId}) filter (where ${transactions.channel} in ('IOS_APP','IPHONE_WEB'))::int`,
+      })
+      .from(transactions)
+      .where(successWhere),
   ]);
 
   return NextResponse.json({
@@ -78,5 +99,16 @@ export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {
     refunds: { totalKobo: refundRow[0]?.totalKobo ?? 0, count: refundRow[0]?.count ?? 0 },
     giveaways: { count: giveawayRow[0]?.count ?? 0, recipients: giveawayRow[0]?.recipients ?? 0 },
     apiRequests: apiRow[0]?.count ?? 0,
+    devices: {
+      audience: {
+        buyers: audienceRow[0]?.buyers ?? 0,
+        appBuyers: audienceRow[0]?.appBuyers ?? 0,
+        webBuyers: audienceRow[0]?.webBuyers ?? 0,
+        iphoneBuyers: audienceRow[0]?.iphoneBuyers ?? 0,
+      },
+      byChannel: channelRows
+        .map((r) => ({ channel: r.channel, buyers: r.buyers, orders: r.orders }))
+        .sort((a, b) => b.orders - a.orders),
+    },
   });
 });

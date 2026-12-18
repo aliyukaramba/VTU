@@ -14,6 +14,7 @@ import { resolvePrice } from "@/lib/pricing/service";
 import { validationResponse } from "@/lib/http/validation";
 import { checkPurchasePin } from "@/lib/auth/purchase-pin";
 import { readConsumerIdempotencyKey, runConsumerPurchase } from "@/lib/transactions/consumer-idempotency";
+import { channelFromRequest, tagTransactionChannel } from "@/lib/analytics/channel";
 import { getScSummary, InsufficientScError, ScFrozenError } from "@/lib/referrals/service";
 import { splitPurchase } from "@/lib/referrals/rules";
 import { customerFacingReason } from "@/lib/transactions/failure-reason";
@@ -95,6 +96,8 @@ export async function POST(req: Request) {
         idempotencyKeyOverride,
       })
     );
+
+    await tagTransactionChannel(result.transactionId, channelFromRequest(req));
 
     // Never leak raw provider errors to the customer (spec §56).
     if (result.status === "FAILED") {

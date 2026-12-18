@@ -5,6 +5,7 @@ import { withIdempotencyGuard } from "@/lib/transactions/idempotency-guard";
 import type { PurchaseResult } from "@/lib/transactions/finalize";
 import { getOrCreateWallet } from "@/lib/wallet/service";
 import { dispatchWebhookEvent, type WebhookEvent } from "@/lib/webhooks/dispatch";
+import { tagTransactionChannel } from "@/lib/analytics/channel";
 import { checkLowBalanceAndNotify } from "@/lib/webhooks/low-balance";
 import { ProviderHttpError, ProviderTimeoutError, ProviderValidationError } from "@/lib/providers/errors";
 
@@ -93,6 +94,8 @@ export async function settleApiPurchase(params: {
   const result = await mapPurchaseError(() =>
     withIdempotencyGuard(idempotencyKey, () => params.run(wallet.id))
   );
+
+  await tagTransactionChannel(result.transactionId, "API");
 
   await dispatchWebhookEvent(ctx.businessId, EVENT_BY_STATUS[result.status], {
     transactionId: result.transactionId,
