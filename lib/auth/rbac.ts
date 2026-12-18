@@ -110,7 +110,9 @@ export async function requireAdminSession(permissionKey: string) {
   const { requireSession } = await import("@/lib/auth/session");
   const session = await requireSession();
   await requirePlatformPermission(session.user.id, permissionKey);
-  if (env.REQUIRE_ADMIN_2FA && !(await hasTwoFactorEnabled(session.user.id))) {
+  // Always required in production. REQUIRE_ADMIN_2FA can also turn it on elsewhere (e.g. staging).
+  const require2fa = env.REQUIRE_ADMIN_2FA || env.NODE_ENV === "production";
+  if (require2fa && !(await hasTwoFactorEnabled(session.user.id))) {
     throw new ForbiddenError("Turn on two-factor sign-in in your profile to keep using the admin area.");
   }
   return session;

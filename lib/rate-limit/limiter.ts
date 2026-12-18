@@ -22,6 +22,16 @@ export interface RateLimitResult {
   resetAt: number;
 }
 
+/** How many attempts are already counted in the current window, without counting a new one. */
+export async function peekRateCount(key: string): Promise<number> {
+  const client = getRedis();
+  if (!client) {
+    const entry = memoryStore.get(key);
+    return entry && entry.resetAt >= Date.now() ? entry.count : 0;
+  }
+  return Number((await client.get(`ratelimit:${key}`)) ?? 0);
+}
+
 /**
  * Fixed-window counter. Good enough for login throttling and coarse API
  * limits; swap for a sliding-window/token-bucket Lua script if you need

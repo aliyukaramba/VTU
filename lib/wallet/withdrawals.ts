@@ -8,12 +8,14 @@ import { getSettings } from "@/lib/settings/service";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
 import { formatNaira } from "@/lib/wallet/money";
+import { checkRateLimit, peekRateCount } from "@/lib/rate-limit/limiter";
 
 export type WithdrawalErrorCode =
   | "DISABLED"
   | "PIN_NOT_SET"
   | "PIN_REQUIRED"
   | "PIN_INCORRECT"
+  | "PIN_LOCKED"
   | "AMOUNT_OUT_OF_RANGE"
   | "INVALID_DESTINATION"
   | "TOO_MANY_PENDING"
@@ -28,6 +30,7 @@ export class WithdrawalError extends Error {
 }
 
 const MAX_PENDING_PER_USER = 3;
+const MAX_WRONG_PINS = 5;
 
 export interface RequestWithdrawalInput {
   userId: string;
@@ -67,8 +70,22 @@ export async function requestWithdrawal(input: RequestWithdrawalInput): Promise<
   if (!user?.transactionPinHash) {
     throw new WithdrawalError("PIN_NOT_SET", "Set a transaction PIN in Settings before you can withdraw.");
   }
+  // Wrong PINs are counted per user. After the limit, withdrawals pause for the rest of the day, so a
+  // stolen session can't keep guessing the PIN.
+  const pinFailKey = `withdraw-pin-fail:${input.userId}`;
+  if ((await peekRateCount(pinFailKey)) >= MAX_WRONG_PINS) {
+    throw new WithdrawalError("PIN_LOCKED", "Withdrawals are paused after too many wrong PINs. Try again tomorrow or contact support.");
+  }
   if (!input.pin) throw new WithdrawalError("PIN_REQUIRED", "Enter your transaction PIN to confirm.");
   if (!(await verifyTransactionPin(user.transactionPinHash, input.pin))) {
+    const fails = await checkRateLimit(pinFailKey, MAX_WRONG_PINS, 24 * 60 * 60);
+    if (fails.remaining === 0) {
+      await notifyUser(
+        input.userId,
+        "Withdrawals paused",
+        "Too many wrong transaction PINs. Withdrawals are paused for 24 hours. Contact support if this wasn't you."
+      );
+    }
     throw new WithdrawalError("PIN_INCORRECT", "Incorrect transaction PIN.");
   }
 
