@@ -5,7 +5,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, AppState, View } from "react-native";
 import { queryClient } from "@/query/client";
 import { useAuthStore } from "@/store/auth.store";
 import { ToastProvider } from "@/components/Toast";
@@ -14,6 +14,10 @@ import { HeaderBack } from "@/components/HeaderBack";
 import { registerForPush } from "@/notifications/push";
 import { hasSeenWelcome } from "@/storage/onboarding";
 import { ScLogo } from "@/components/ScLogo";
+import { LockScreen } from "@/components/LockScreen";
+
+/** Lock the app when it has been in the background this long. Short trips (a Face ID prompt, a share sheet) don't lock it. */
+const LOCK_AFTER_MS = 60_000;
 
 export default function RootLayout() {
   return (
@@ -48,6 +52,7 @@ function isPublicRoute(segments: readonly string[]): boolean {
 function AuthGate() {
   const status = useAuthStore((s) => s.status);
   const bootstrap = useAuthStore((s) => s.bootstrap);
+  const lockIfEnabled = useAuthStore((s) => s.lockIfEnabled);
   const segments = useSegments();
   const router = useRouter();
   const { colors, isDark } = useTheme();
@@ -58,6 +63,21 @@ function AuthGate() {
     bootstrap();
     hasSeenWelcome().then(setWelcomeSeen);
   }, [bootstrap]);
+
+  // Lock after a long time in the background (only when the app-lock setting is on).
+  useEffect(() => {
+    let backgroundedAt: number | null = null;
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "background") {
+        backgroundedAt ??= Date.now();
+      } else if (next === "active") {
+        const away = backgroundedAt === null ? 0 : Date.now() - backgroundedAt;
+        backgroundedAt = null;
+        if (away >= LOCK_AFTER_MS) lockIfEnabled();
+      }
+    });
+    return () => sub.remove();
+  }, [lockIfEnabled]);
 
   // Register this device for push once the user is signed in.
   useEffect(() => {
@@ -83,6 +103,15 @@ function AuthGate() {
         <ScLogo width={96} />
         <ActivityIndicator color={colors.primary} />
       </View>
+    );
+  }
+
+  if (status === "locked") {
+    return (
+      <>
+        <StatusBar style={isDark ? "light" : "dark"} />
+        <LockScreen />
+      </>
     );
   }
 
@@ -115,6 +144,7 @@ function AuthGate() {
         <Stack.Screen name="profile/edit" options={{ title: "Edit profile" }} />
         <Stack.Screen name="profile/password" options={{ title: "Change password" }} />
         <Stack.Screen name="profile/pin" options={{ title: "Transaction PIN" }} />
+        <Stack.Screen name="profile/biometrics" options={{ title: "Face ID & fingerprint" }} />
         <Stack.Screen name="profile/verify" options={{ title: "Verify account" }} />
       </Stack>
     </>

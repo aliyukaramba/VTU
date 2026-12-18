@@ -6,6 +6,7 @@ import { PinModal } from "@/components/PinModal";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { useInvalidateAfterMoney, useMe } from "@/query/hooks";
 import { purchaseOutcome } from "@/utils/purchase";
+import { clearSavedPayPin, isPayBiometricOn, readSavedPayPin, savePayPin } from "@/storage/biometric";
 import { useSubmitGuard } from "./useSubmitGuard";
 import type { PurchaseResponse } from "@/types/api";
 
@@ -22,7 +23,8 @@ function newIdempotencyKey(): string {
 /**
  * The one place money-moving purchases happen on the device.
  *  1. Confirmation dialog with the exact summary.
- *  2. If the user has set a transaction PIN, it is asked for on the PIN keypad before paying.
+ *  2. If the user has set a transaction PIN, it is asked for on the PIN keypad before paying, or read
+ *     from the device's biometric-protected store when the user has turned on biometric payments.
  *  3. Single submission (guarded against double taps). Never retried automatically.
  *  4. Success is shown ONLY for server status SUCCESS. Failed and pending get their own messages.
  *  5. A network drop mid-request means we don't know if money moved, so we say so and send the
@@ -41,13 +43,17 @@ export function usePurchase() {
   const [confirming, setConfirming] = useState<Attempt | null>(null);
 
   const execute = useCallback(
-    (attempt: Attempt, transactionPin?: string) =>
+    (attempt: Attempt, transactionPin?: string, fromSavedPin = false) =>
       run(async () => {
         try {
           const res = await attempt.perform(transactionPin, attempt.key);
           setPending(null);
           setPinError(null);
           await invalidate();
+          // A PIN typed on a successful payment is saved for biometric payments, if the user has turned that on.
+          if (transactionPin !== undefined && !fromSavedPin && (await isPayBiometricOn())) {
+            await savePayPin(transactionPin).catch(() => {});
+          }
           const outcome = purchaseOutcome(res);
           if (outcome === "success") toast.show("Purchase successful.", "success");
           else if (outcome === "failed") {
@@ -58,6 +64,13 @@ export function usePurchase() {
           router.replace(`/transactions/${res.transactionId}`);
         } catch (err) {
           const e = toApiError(err);
+          // A saved PIN that the server rejects is deleted, and the keypad opens for the real PIN.
+          if (fromSavedPin && e.status === 401) {
+            await clearSavedPayPin();
+            setPending(attempt);
+            setPinError("Your saved PIN didn't work. Enter your PIN to continue.");
+            return;
+          }
           // A wrong PIN keeps the keypad open so the user can try again. Nothing was charged.
           if (transactionPin !== undefined && e.status === 401) {
             setPinError(e.message);
@@ -87,12 +100,21 @@ export function usePurchase() {
     visible: confirming !== null,
     summary: confirming?.summary ?? "",
     onCancel: () => setConfirming(null),
-    onConfirm: () => {
+    onConfirm: async () => {
       const req = confirming;
       setConfirming(null);
       if (!req) return;
       if (hasPin) {
         setPinError(null);
+        // With biometric payments on, the saved PIN is read behind Face ID or fingerprint. If that is
+        // cancelled or unavailable, the keypad opens as usual.
+        if (await isPayBiometricOn()) {
+          const saved = await readSavedPayPin();
+          if (saved) {
+            execute(req, saved, true);
+            return;
+          }
+        }
         setPending(req);
       } else {
         execute(req);

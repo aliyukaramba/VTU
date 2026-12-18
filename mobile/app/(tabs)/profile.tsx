@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { UserRound, KeyRound, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, type LucideIcon } from "lucide-react-native";
+import { UserRound, KeyRound, Fingerprint, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, type LucideIcon } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
 import { Skeleton } from "@/components/Skeleton";
@@ -74,7 +74,8 @@ export default function ProfileScreen() {
         <Row icon={UserRound} tint="blue" label="Edit profile" onPress={() => router.push("/profile/edit")} />
         <Row icon={ShieldCheck} tint="mint" label="Verify account" onPress={() => router.push("/profile/verify")} />
         <Row icon={Lock} tint="violet" label="Change password" onPress={() => router.push("/profile/password")} />
-        <Row icon={KeyRound} tint="amber" label={account?.hasTransactionPin ? "Change transaction PIN" : "Set transaction PIN"} onPress={() => router.push("/profile/pin")} last />
+        <Row icon={KeyRound} tint="amber" label={account?.hasTransactionPin ? "Change transaction PIN" : "Set transaction PIN"} onPress={() => router.push("/profile/pin")} />
+        <Row icon={Fingerprint} tint="mint" label="Face ID & fingerprint" onPress={() => router.push("/profile/biometrics")} last />
       </Section>
 
       <Section title="Activity" colors={colors}>

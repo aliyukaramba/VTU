@@ -13,6 +13,7 @@ import { useSubmitGuard } from "@/hooks/useSubmitGuard";
 import { useToast } from "@/components/Toast";
 import { useRouter } from "expo-router";
 import { useTheme, fontSize, spacing } from "@/theme";
+import { clearSavedPayPin } from "@/storage/biometric";
 import type { z } from "zod";
 
 type Values = z.input<typeof pinSchema>;
@@ -38,6 +39,8 @@ export default function PinScreen() {
       }
       try {
         await accountApi.setTransactionPin({ currentPin: hasPin ? v.currentPin : undefined, newPin: v.newPin });
+        // A saved copy of the old PIN would now be wrong, so remove it. It is saved again after the next payment.
+        await clearSavedPayPin();
         await invalidate();
         toast.show(hasPin ? "Transaction PIN changed." : "Transaction PIN set.", "success");
         router.back();
