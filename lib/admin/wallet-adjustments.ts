@@ -1,9 +1,26 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, sum } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { businesses, profiles, users, walletAdjustments, wallets } from "@/lib/db/schema";
 
 /** Hard ceiling for a single manual adjustment: ₦500,000. Bigger corrections should be split and reviewed. */
 export const MAX_ADJUSTMENT_KOBO = 50_000_000;
+
+/** Total an admin may adjust across all wallets in any rolling 24 hours: ₦1,000,000. */
+export const MAX_DAILY_ADJUSTMENT_KOBO_PER_ADMIN = 100_000_000;
+
+/** Kobo this admin has already adjusted in the last 24 hours. */
+export async function adjustedInLast24hKobo(adminUserId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: sum(walletAdjustments.amountKobo) })
+    .from(walletAdjustments)
+    .where(
+      and(
+        eq(walletAdjustments.performedByUserId, adminUserId),
+        gte(walletAdjustments.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))
+      )
+    );
+  return Number(row?.total ?? 0);
+}
 
 export interface AdjustmentRow {
   id: string;

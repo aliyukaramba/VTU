@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { refunds, transactions, wallets } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
@@ -79,6 +79,18 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
     .returning();
   if (!refundRow) return NextResponse.json({ error: "Failed to create refund record" }, { status: 500 });
 
+  // Atomic claim: only one request can move from "not refunded" to "refund in progress". A simultaneous
+  // second request fails here, before any money moves.
+  const claimed = await db
+    .update(transactions)
+    .set({ metadata: sql`coalesce(${transactions.metadata}, '{}'::jsonb) || jsonb_build_object('refundClaimedAt', now()::text)` })
+    .where(and(eq(transactions.id, txn.id), sql`(${transactions.metadata}->>'refundClaimedAt') IS NULL`))
+    .returning({ id: transactions.id });
+  if (claimed.length === 0) {
+    await db.update(refunds).set({ status: "REJECTED" }).where(eq(refunds.id, refundRow.id));
+    return NextResponse.json({ error: "A refund for this transaction is already being processed." }, { status: 409 });
+  }
+
   try {
     const ledgerResult = nairaRefundKobo > 0
       ? await creditWalletRefund({
@@ -115,6 +127,11 @@ export const POST = withAdminAuth("ISSUE_REFUNDS", async (req, session) => {
       await db.update(refunds).set({ status: "REJECTED" }).where(eq(refunds.id, refundRow.id));
       return NextResponse.json({ error: "This transaction was already refunded" }, { status: 409 });
     }
+    // Something failed before the refund completed: release the claim so the refund can be retried.
+    await db
+      .update(transactions)
+      .set({ metadata: sql`coalesce(${transactions.metadata}, '{}'::jsonb) - 'refundClaimedAt'` })
+      .where(eq(transactions.id, txn.id));
     throw err;
   }
 });

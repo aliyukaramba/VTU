@@ -8,7 +8,12 @@ import { recordAuditLog } from "@/lib/security/audit";
 import { adminAdjustWallet } from "@/lib/wallet/service";
 import { DuplicateReferenceError, InsufficientFundsError, WalletFrozenError } from "@/lib/wallet/errors";
 import { nairaToKobo, formatNaira } from "@/lib/wallet/money";
-import { listWalletAdjustments, MAX_ADJUSTMENT_KOBO } from "@/lib/admin/wallet-adjustments";
+import {
+  adjustedInLast24hKobo,
+  listWalletAdjustments,
+  MAX_ADJUSTMENT_KOBO,
+  MAX_DAILY_ADJUSTMENT_KOBO_PER_ADMIN,
+} from "@/lib/admin/wallet-adjustments";
 import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +47,17 @@ export const POST = withAdminAuth("ADJUST_WALLETS", async (req, session) => {
   if (amountKobo > MAX_ADJUSTMENT_KOBO) {
     return NextResponse.json(
       { error: `A single adjustment can't exceed ${formatNaira(MAX_ADJUSTMENT_KOBO)}. Split it into smaller ones.` },
+      { status: 422 }
+    );
+  }
+
+  // Daily cap per admin, so one account can't move large sums in many small steps.
+  const usedToday = await adjustedInLast24hKobo(session.user.id);
+  if (usedToday + amountKobo > MAX_DAILY_ADJUSTMENT_KOBO_PER_ADMIN) {
+    return NextResponse.json(
+      {
+        error: `This would take you over the daily adjustment limit of ${formatNaira(MAX_DAILY_ADJUSTMENT_KOBO_PER_ADMIN)} (you have used ${formatNaira(usedToday)} in the last 24 hours). Ask another admin or try again later.`,
+      },
       { status: 422 }
     );
   }

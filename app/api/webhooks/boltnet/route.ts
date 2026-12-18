@@ -8,7 +8,9 @@ import { handleBoltnetWebhook, tokenMatches } from "@/lib/providers/boltnet/webh
  * lib/providers/boltnet/webhook.ts for why the body itself is never trusted.
  */
 export async function POST(req: Request) {
-  const token = new URL(req.url).searchParams.get("token");
+  // Preferred: the X-Boltnet-Token header, which stays out of logs. The ?token= query is legacy and will be
+  // removed once Boltnet is configured to send the header.
+  const token = req.headers.get("x-boltnet-token") ?? new URL(req.url).searchParams.get("token");
   if (!tokenMatches(token, env.BOLTNET_WEBHOOK_SECRET)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

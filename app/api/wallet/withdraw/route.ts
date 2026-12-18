@@ -81,7 +81,8 @@ export async function POST(req: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     if (err instanceof WithdrawalError) {
-      const status = err.code === "PIN_INCORRECT" ? 401 : err.code === "DISABLED" ? 403 : 422;
+      const status =
+        err.code === "PIN_INCORRECT" ? 401 : err.code === "DISABLED" || err.code === "PIN_LOCKED" ? 403 : 422;
       return NextResponse.json({ error: err.message, code: err.code }, { status });
     }
     if (err instanceof InsufficientFundsError) return NextResponse.json({ error: "Your wallet balance is too low for this. Fund your wallet and try again." }, { status: 402 });
