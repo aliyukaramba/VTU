@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import { deleteToken, readToken, writeToken } from "@/storage/secure";
+import { clearSavedPayPin, isAppLockOn } from "@/storage/biometric";
 import type { AuthUser } from "@/types/api";
 
-type AuthStatus = "loading" | "signedOut" | "signedIn";
+/** "locked": a session exists, but Face ID or fingerprint must confirm before the app opens. */
+type AuthStatus = "loading" | "signedOut" | "signedIn" | "locked";
 
 type AuthState = {
   status: AuthStatus;
@@ -16,6 +18,10 @@ type AuthState = {
   replaceToken: (token: string) => Promise<void>;
   /** Forget the session everywhere on this device. */
   signOut: () => Promise<void>;
+  /** Lock a signed-in session when the app-lock setting is on. Does nothing otherwise. */
+  lockIfEnabled: () => Promise<void>;
+  /** Open a locked session after the user passes the biometric check. */
+  unlock: () => void;
 };
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -26,7 +32,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   bootstrap: async () => {
     const token = await readToken();
     if (token) {
-      set({ status: "signedIn", token });
+      const locked = await isAppLockOn();
+      set({ status: locked ? "locked" : "signedIn", token });
     } else {
       set({ status: "signedOut", token: null, user: null });
     }
@@ -42,8 +49,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ token });
   },
 
+  lockIfEnabled: async () => {
+    if (get().status !== "signedIn") return;
+    if (await isAppLockOn()) set({ status: "locked" });
+  },
+
+  unlock: () => {
+    if (get().status === "locked") set({ status: "signedIn" });
+  },
+
   signOut: async () => {
     if (get().status === "signedOut" && !get().token) return;
+    await clearSavedPayPin();
     await deleteToken();
     set({ status: "signedOut", token: null, user: null });
   },
