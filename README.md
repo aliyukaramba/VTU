@@ -91,6 +91,19 @@ First-run order matters:
 | `REQUIRE_ADMIN_2FA` | `true` makes staff set up two-factor sign-in before using the admin |
 | `MAX_CONCURRENT_PROVIDER_REQUESTS` | Concurrency cap for Giveaway batches |
 
+## Setting up Termii
+
+SMS codes (phone verification) are sent through Termii. The code in `lib/verification/delivery.ts` is the only part that talks to Termii, so another provider only needs that one function changed.
+
+1. **Create an account and fund it.** Termii is pay-as-you-go. Top up the wallet before going live, because each verification code is billed as one SMS.
+2. **Get the API key.** Copy the API key from the Termii dashboard into `SMS_PROVIDER_API_KEY` in Vercel. Never commit it.
+3. **Register a sender ID.** Request a sender ID of 3 to 11 letters or digits (for example, your brand name). Termii must approve it before it can send. Put the approved ID in `SMS_SENDER_ID`.
+4. **Pick the channel.** Set `SMS_CHANNEL=dnd` for OTPs. Termii's `generic` route is promotional only, skips numbers on Do-Not-Disturb, and can get a sender ID blocked if used for OTPs. The DND route must be activated by Termii support first, so request it before go-live.
+5. **Set the base URL.** Set `SMS_BASE_URL` to the base URL shown on your Termii dashboard. Accounts can differ. The app appends `/api/sms/send`.
+6. **Send a test code.** Sign up or change an unverified phone number using your own number, and confirm the SMS arrives. Termii's `code: "ok"` response means it was accepted. If it fails, the app shows the provider's response in the server logs.
+
+In development, when no SMS provider is configured, the code is printed to the server console instead of being sent.
+
 ## Products and providers
 
 ### Mobile data: Boltnet
