@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { WifiOff, AlertTriangle } from "lucide-react-native";
 import { useTheme, spacing, fontSize } from "@/theme";
 import { Button } from "./Button";

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Share, StyleSheet, Text, View } from "react-native";
+import { Share, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import * as Clipboard from "expo-clipboard";
 import { Copy, Check, Share2 } from "lucide-react-native";
 import { Screen } from "@/components/Screen";

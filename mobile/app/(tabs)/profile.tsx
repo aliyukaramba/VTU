@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { UserRound, KeyRound, Fingerprint, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, type LucideIcon } from "lucide-react-native";

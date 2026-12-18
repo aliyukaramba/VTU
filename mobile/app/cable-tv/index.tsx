@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Tv, Search, CheckCircle2 } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";

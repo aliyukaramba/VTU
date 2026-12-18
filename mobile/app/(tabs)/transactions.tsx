@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, ActivityIndicator } from "react-native";
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View, ActivityIndicator } from "react-native";
+import { TextInput } from "@/components/TextInput";
+import { Text } from "@/components/Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Search, ReceiptText } from "lucide-react-native";

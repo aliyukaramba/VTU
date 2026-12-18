@@ -1,4 +1,5 @@
-import { Text, View, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
+import { Text } from "@/components/Text";
 import { CheckCircle2 } from "lucide-react-native";
 import { Card } from "./Card";
 import { useTheme, spacing, fontSize } from "@/theme";

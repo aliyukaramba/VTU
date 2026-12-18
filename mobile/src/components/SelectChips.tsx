@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { useTheme, radius, fontSize } from "@/theme";
 
 type Option<T extends string> = { value: T; label: string; brand?: { bg: string; fg: string } };

@@ -1,4 +1,6 @@
-import { Text, TextInput, View, StyleSheet, type TextInputProps } from "react-native";
+import { View, StyleSheet, type TextInputProps } from "react-native";
+import { TextInput } from "@/components/TextInput";
+import { Text } from "@/components/Text";
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { useTheme, radius, fontSize, spacing } from "@/theme";
 

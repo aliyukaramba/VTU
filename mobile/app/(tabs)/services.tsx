@@ -2,7 +2,8 @@ import { useRouter } from "expo-router";
 import { Phone, Wifi, Zap, Tv, Wallet, ReceiptText, Gift, Users } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { ServiceTile } from "@/components/ServiceTile";
-import { Text, View, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
+import { Text } from "@/components/Text";
 import { useTheme, spacing, fontSize } from "@/theme";
 
 export default function ServicesScreen() {
