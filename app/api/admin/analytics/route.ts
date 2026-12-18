@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { apiUsage, giveaways, refunds, transactions } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
@@ -31,7 +31,7 @@ export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {
   // Devices count successful purchases only. Buyers are distinct users, so one person on two devices counts in both.
   const successWhere = and(txnWhere, eq(transactions.status, "SUCCESS"));
 
-  const [byStatus, byType, moneyRow, fundingRow, refundRow, giveawayRow, apiRow, channelRows, audienceRow] = await Promise.all([
+  const [byStatus, byType, moneyRow, fundingRow, refundRow, giveawayRow, apiRow, channelRows, audienceRow, serviceRows] = await Promise.all([
     db
       .select({ status: transactions.status, count: sql<number>`count(*)::int` })
       .from(transactions)
@@ -85,6 +85,22 @@ export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {
       })
       .from(transactions)
       .where(successWhere),
+    // Service and network for the four purchase types. The network is the first part of the service
+    // name: MTN_AIRTIME, MTN_DATA, DSTV_<product> (cable provider), IKEDC_PREPAID (electricity disco).
+    db
+      .select({
+        type: transactions.type,
+        network: sql<string>`coalesce(split_part(${transactions.service}, '_', 1), 'UNKNOWN')`,
+        amountKobo: sql<number>`coalesce(sum(${transactions.amountKobo}), 0)::int`,
+        orders: sql<number>`count(*)::int`,
+        appOrders: sql<number>`count(*) filter (where ${transactions.channel} in ('ANDROID_APP','IOS_APP'))::int`,
+        appBuyers: sql<number>`count(distinct ${transactions.userId}) filter (where ${transactions.channel} in ('ANDROID_APP','IOS_APP'))::int`,
+        webOrders: sql<number>`count(*) filter (where ${transactions.channel} in ('ANDROID_WEB','IPHONE_WEB','DESKTOP_WEB'))::int`,
+        webBuyers: sql<number>`count(distinct ${transactions.userId}) filter (where ${transactions.channel} in ('ANDROID_WEB','IPHONE_WEB','DESKTOP_WEB'))::int`,
+      })
+      .from(transactions)
+      .where(and(successWhere, inArray(transactions.type, ["AIRTIME", "DATA", "CABLE", "ELECTRICITY"])))
+      .groupBy(transactions.type, sql`coalesce(split_part(${transactions.service}, '_', 1), 'UNKNOWN')`),
   ]);
 
   return NextResponse.json({
@@ -106,6 +122,19 @@ export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {
         webBuyers: audienceRow[0]?.webBuyers ?? 0,
         iphoneBuyers: audienceRow[0]?.iphoneBuyers ?? 0,
       },
+      byServiceNetwork: serviceRows
+        .map((r) => ({
+          type: r.type,
+          network: r.network,
+          amountKobo: r.amountKobo,
+          orders: r.orders,
+          appOrders: r.appOrders,
+          appBuyers: r.appBuyers,
+          webOrders: r.webOrders,
+          webBuyers: r.webBuyers,
+          otherOrders: r.orders - r.appOrders - r.webOrders,
+        }))
+        .sort((a, b) => b.orders - a.orders),
       byChannel: channelRows
         .map((r) => ({ channel: r.channel, buyers: r.buyers, orders: r.orders }))
         .sort((a, b) => b.orders - a.orders),
