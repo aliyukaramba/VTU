@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db, type DbTx } from "@/lib/db";
-import { referrals, scLedger, scWallets, users } from "@/lib/db/schema";
+import { referrals, scLedger, scWallets, transactions, users } from "@/lib/db/schema";
 import { getSettings } from "@/lib/settings/service";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
@@ -10,6 +10,7 @@ import {
   normalizeReferralCode,
   rewardFor,
   isWellFormedReferralCode,
+  MIN_REFERRAL_PURCHASE_KOBO,
 } from "./rules";
 
 export type ScEntryType = "REFERRAL_REWARD" | "ADMIN_GRANT" | "ADMIN_REVOKE" | "SPEND" | "REFUND";
@@ -169,6 +170,14 @@ export async function rewardReferrerOnFirstPurchase(refereeUserId: string, trans
     });
     if (!referral) return;
     if (referral.referrerUserId === refereeUserId) return; // defensive; signup already forbids this
+
+    // The reward waits for a real purchase: the first one of at least MIN_REFERRAL_PURCHASE_KOBO. A smaller
+    // purchase leaves the referral PENDING, so the next purchase can still qualify.
+    const purchase = await db.query.transactions.findFirst({
+      where: eq(transactions.id, transactionId),
+      columns: { amountKobo: true },
+    });
+    if (!purchase || purchase.amountKobo < MIN_REFERRAL_PURCHASE_KOBO) return;
 
     const settings = await getSettings();
     const paid = await db.transaction(async (tx: DbTx) => {
