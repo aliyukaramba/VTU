@@ -3,7 +3,8 @@ import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { users, wallets } from "@/lib/db/schema";
+import { serviceProducts, users, wallets } from "@/lib/db/schema";
+import { resolvePrice } from "@/lib/pricing/service";
 import { createGiveaway, GiveawayLimitError } from "@/lib/giveaway/create";
 import { ServiceUnavailableError, getSettings } from "@/lib/settings/service";
 import { InsufficientFundsError } from "@/lib/wallet/errors";
@@ -54,8 +55,22 @@ export async function POST(req: Request) {
   }
 
   try {
+    // The price is decided here, never by the app. A data Giveaway gives each recipient exactly the plan's
+    // price (the plan must be for the chosen network). An airtime Giveaway takes an amount between ₦50 and ₦50,000.
+    let amountPerRecipientKobo = Math.round(parsed.data.amountPerRecipientNaira * 100);
+    if (parsed.data.type === "DATA") {
+      const planId = parsed.data.serviceProductId as string;
+      const product = await db.query.serviceProducts.findFirst({ where: eq(serviceProducts.id, planId) });
+      if (!product || product.serviceType !== "DATA" || product.network !== parsed.data.network) {
+        return NextResponse.json({ error: "That data plan isn't available for this network. Please pick another one." }, { status: 422 });
+      }
+      amountPerRecipientKobo = (await resolvePrice(product.id, "consumer")).priceKobo;
+    } else if (amountPerRecipientKobo < 5_000 || amountPerRecipientKobo > 5_000_000) {
+      return NextResponse.json({ error: "Airtime per recipient must be between ₦50 and ₦50,000." }, { status: 422 });
+    }
+
     const { valid } = parseAndDedupeRecipients(parsed.data.rawRecipientInput);
-    const estimatedTotalKobo = Math.round(parsed.data.amountPerRecipientNaira * 100) * valid.length;
+    const estimatedTotalKobo = amountPerRecipientKobo * valid.length;
     await enforceVelocityLimits(session.user.id, estimatedTotalKobo);
 
     // Above this total, a user who has set a transaction PIN must confirm it (spec §34).
@@ -80,7 +95,7 @@ export async function POST(req: Request) {
       type: parsed.data.type,
       network: parsed.data.network,
       serviceProductId: parsed.data.serviceProductId,
-      amountPerRecipientKobo: Math.round(parsed.data.amountPerRecipientNaira * 100),
+      amountPerRecipientKobo,
       rawRecipientInput: parsed.data.rawRecipientInput,
     });
 

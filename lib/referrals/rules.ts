@@ -6,6 +6,9 @@
 /** 1 SC = ₦1 = 100 kobo. */
 export const KOBO_PER_SC = 100;
 
+/** The referee's first purchase must cost at least this much before the referrer earns SC: ₦350. */
+export const MIN_REFERRAL_PURCHASE_KOBO = 35_000;
+
 /** No 0/O or 1/I, so codes can be read aloud or typed from a screenshot. */
 export const REFERRAL_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const REFERRAL_CODE_LENGTH = 8;
