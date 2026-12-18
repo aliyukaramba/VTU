@@ -27,9 +27,11 @@ export const transactions = pgTable(
     status: transactionStatusEnum("status").notNull().default("PENDING"),
     metadata: jsonb("metadata").$type<Record<string, unknown>>(),
     completedAt: text("completed_at"), // ISO string; nullable, set on terminal state
+    channel: text("channel"), // ANDROID_APP | IOS_APP | IPHONE_WEB | ANDROID_WEB | DESKTOP_WEB | API | OTHER; null if unknown
     ...timestamps,
   },
   (t) => ({
+    channelCreatedIdx: index("transactions_channel_created_idx").on(t.channel, t.createdAt),
     clientReferenceUnique: uniqueIndex("transactions_client_reference_unique").on(
       t.clientReference
     ),

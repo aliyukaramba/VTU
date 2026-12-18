@@ -7,6 +7,7 @@ import { enforceVelocityLimits } from "@/lib/risk/velocity";
 import { validationResponse } from "@/lib/http/validation";
 import { checkPurchasePin } from "@/lib/auth/purchase-pin";
 import { readConsumerIdempotencyKey, runConsumerPurchase } from "@/lib/transactions/consumer-idempotency";
+import { channelFromRequest, tagTransactionChannel } from "@/lib/analytics/channel";
 import {
   authenticate,
   findUserWalletId,
@@ -76,6 +77,7 @@ export async function POST(req: Request) {
         idempotencyKeyOverride,
       })
     );
+    await tagTransactionChannel(result.transactionId, channelFromRequest(req));
     return purchaseResponse(result);
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("Invalid Nigerian phone number")) {

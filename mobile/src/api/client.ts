@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
 import { env } from "@/config/env";
 import { useAuthStore } from "@/store/auth.store";
@@ -13,7 +14,12 @@ import type { RefreshResponse } from "@/types/api";
 export const api = axios.create({
   baseURL: env.apiBaseUrl,
   timeout: env.requestTimeoutMs,
-  headers: { Accept: "application/json", "Content-Type": "application/json" },
+  // X-Client-Platform lets the server split purchases into app and web for analytics.
+  headers: {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    "X-Client-Platform": Platform.OS === "ios" ? "ios-app" : "android-app",
+  },
 });
 
 const AUTH_PATHS = ["/api/mobile/auth/login", "/api/mobile/auth/refresh", "/api/auth/"];

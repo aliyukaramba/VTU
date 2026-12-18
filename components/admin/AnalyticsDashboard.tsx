@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { clsx } from "clsx";
-import { Activity, ArrowDownToLine, Gift, Percent, RotateCcw, Users } from "lucide-react";
+import { Activity, ArrowDownToLine, Apple, Gift, Globe, Percent, RotateCcw, Smartphone, Users } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { SectionTitle, StatTile } from "./ui";
 import { formatNaira } from "@/lib/wallet/money";
@@ -27,7 +27,22 @@ interface Analytics {
   refunds: { totalKobo: number; count: number };
   giveaways: { count: number; recipients: number };
   apiRequests: number;
+  devices: {
+    audience: { buyers: number; appBuyers: number; webBuyers: number; iphoneBuyers: number };
+    byChannel: { channel: string; buyers: number; orders: number }[];
+  };
 }
+
+const CHANNEL_LABELS: Record<string, string> = {
+  ANDROID_APP: "Android app",
+  IOS_APP: "iPhone app",
+  ANDROID_WEB: "Android web",
+  IPHONE_WEB: "iPhone web",
+  DESKTOP_WEB: "Desktop / laptop",
+  API: "API (resellers)",
+  OTHER: "Other browsers",
+  UNKNOWN: "Unknown (before tracking)",
+};
 
 export function AnalyticsDashboard() {
   const [range, setRange] = useState<(typeof RANGES)[number][0]>("7d");
@@ -119,6 +134,38 @@ export function AnalyticsDashboard() {
               tone="sky"
             />
           </div>
+
+          <section>
+            <SectionTitle>Devices: app vs web</SectionTitle>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <StatTile label="Buyers" value={String(data.devices.audience.buyers)} hint="Distinct customers" icon={Users} tone="blue" />
+              <StatTile label="On the apps" value={String(data.devices.audience.appBuyers)} hint="Android or iPhone app" icon={Smartphone} tone="mint" />
+              <StatTile label="On the website" value={String(data.devices.audience.webBuyers)} hint="Any browser" icon={Globe} tone="sky" />
+              <StatTile label="iPhone users" value={String(data.devices.audience.iphoneBuyers)} hint="iPhone app + web" icon={Apple} tone="violet" />
+            </div>
+            <GlassCard className="mt-3 flex flex-col gap-3.5">
+              {data.devices.byChannel.length === 0 && <p className="text-[13px] text-ink-muted">No successful purchases in this period.</p>}
+              {data.devices.byChannel.map((c) => {
+                const maxOrders = Math.max(1, ...data.devices.byChannel.map((x) => x.orders));
+                return (
+                  <div key={c.channel}>
+                    <div className="flex justify-between gap-3 text-[13px]">
+                      <span className="font-medium">{CHANNEL_LABELS[c.channel] ?? c.channel}</span>
+                      <span className="font-display font-semibold">
+                        {c.buyers} buyers · {c.orders} orders
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-surface-strong">
+                      <div className="h-full rounded-pill bg-accent" style={{ width: `${(c.orders / maxOrders) * 100}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+              <p className="text-[12px] text-ink-faint">
+                Device tracking started with this update, so older purchases show as unknown. App builds from before the platform header are recognised from their network signature, which is less exact.
+              </p>
+            </GlassCard>
+          </section>
 
           <section>
             <SectionTitle>By status</SectionTitle>
