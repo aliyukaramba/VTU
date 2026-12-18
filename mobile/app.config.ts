@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type { ExpoConfig, ConfigContext } from "expo/config";
 
 /**
@@ -35,6 +36,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     permissions: [],
     blockedPermissions: ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"],
+    // Firebase config for Android push. Added only once the file is downloaded from the Firebase console
+    // (place it at mobile/google-services.json), so builds don't break before then.
+    ...(existsSync("./google-services.json") ? { googleServicesFile: "./google-services.json" } : {}),
   },
   plugins: [
     "expo-router",
