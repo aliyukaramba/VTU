@@ -64,6 +64,8 @@ export async function POST(req: Request) {
   if (!product || product.serviceType !== "DATA" || !product.network) {
     return NextResponse.json({ error: "That data plan isn't available right now. Please pick another one." }, { status: 404 });
   }
+  // Copied out after the check: TypeScript doesn't keep the narrowing of a property inside the callback below.
+  const network = product.network;
 
   const wallet = await db.query.wallets.findFirst({
     where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, session.user.id)),
@@ -85,7 +87,7 @@ export async function POST(req: Request) {
         walletId: wallet.id,
         serviceProductId: product.id,
         providerPlanId: product.providerPlanId,
-        network: product.network,
+        network,
         rawPhoneNumber: parsed.data.phoneNumber,
         isPortedNumber: parsed.data.isPortedNumber,
         priceTier: "consumer",
