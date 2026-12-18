@@ -30,8 +30,26 @@ interface Analytics {
   devices: {
     audience: { buyers: number; appBuyers: number; webBuyers: number; iphoneBuyers: number };
     byChannel: { channel: string; buyers: number; orders: number }[];
+    byServiceNetwork: {
+      type: string;
+      network: string;
+      amountKobo: number;
+      orders: number;
+      appOrders: number;
+      appBuyers: number;
+      webOrders: number;
+      webBuyers: number;
+      otherOrders: number;
+    }[];
   };
 }
+
+const SERVICE_TABS = [
+  ["AIRTIME", "Airtime"],
+  ["DATA", "Data"],
+  ["CABLE", "Cable TV"],
+  ["ELECTRICITY", "Electricity"],
+] as const;
 
 const CHANNEL_LABELS: Record<string, string> = {
   ANDROID_APP: "Android app",
@@ -48,6 +66,7 @@ export function AnalyticsDashboard() {
   const [range, setRange] = useState<(typeof RANGES)[number][0]>("7d");
   const [data, setData] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [service, setService] = useState<(typeof SERVICE_TABS)[number][0]>("AIRTIME");
 
   useEffect(() => {
     setLoading(true);
@@ -164,6 +183,62 @@ export function AnalyticsDashboard() {
               <p className="text-[12px] text-ink-faint">
                 Device tracking started with this update, so older purchases show as unknown. App builds from before the platform header are recognised from their network signature, which is less exact.
               </p>
+            </GlassCard>
+          </section>
+
+          <section>
+            <SectionTitle>Service and network: app vs web</SectionTitle>
+            <div className="no-scrollbar -mx-5 mb-3 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0">
+              {SERVICE_TABS.map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setService(key)}
+                  aria-pressed={service === key}
+                  className={clsx(
+                    "tap-scale shrink-0 rounded-pill px-4 py-2 text-[13px] font-semibold transition-colors",
+                    service === key ? "bg-accent text-white shadow-card" : "bg-white text-ink-muted"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <GlassCard className="overflow-x-auto p-0">
+              <table className="w-full min-w-[520px] text-left text-[13px]">
+                <thead className="text-[11px] uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Network</th>
+                    <th className="px-4 py-3 text-right font-semibold">App</th>
+                    <th className="px-4 py-3 text-right font-semibold">Web</th>
+                    <th className="px-4 py-3 text-right font-semibold">Other</th>
+                    <th className="px-4 py-3 text-right font-semibold">Revenue</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.devices.byServiceNetwork
+                    .filter((r) => r.type === service)
+                    .map((r) => (
+                      <tr key={r.network} className="border-t border-black/5">
+                        <td className="px-4 py-3 font-medium">{r.network === "UNKNOWN" ? "Unknown" : r.network}</td>
+                        <td className="px-4 py-3 text-right font-display">
+                          {r.appBuyers} buyers · {r.appOrders} orders
+                        </td>
+                        <td className="px-4 py-3 text-right font-display">
+                          {r.webBuyers} buyers · {r.webOrders} orders
+                        </td>
+                        <td className="px-4 py-3 text-right font-display">{r.otherOrders} orders</td>
+                        <td className="px-4 py-3 text-right font-display">{formatNaira(r.amountKobo)}</td>
+                      </tr>
+                    ))}
+                  {data.devices.byServiceNetwork.filter((r) => r.type === service).length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-6 text-center text-ink-muted">
+                        No successful purchases in this period.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </GlassCard>
           </section>
 
