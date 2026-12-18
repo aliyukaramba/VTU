@@ -1,5 +1,5 @@
 import { api, call } from "./client";
-import type { LoginResponse } from "@/types/api";
+import type { LoginResponse, RefreshResponse } from "@/types/api";
 
 export type LoginInput = { email: string; password: string; totp?: string };
 export type RegisterInput = {
@@ -13,6 +13,8 @@ export type RegisterInput = {
 
 export const authApi = {
   login: (input: LoginInput) => call(api.post<LoginResponse>("/api/mobile/auth/login", input)),
+  refreshWith: (token: string) =>
+    call(api.post<RefreshResponse>("/api/mobile/auth/refresh", undefined, { headers: { Authorization: `Bearer ${token}` } })),
   register: (input: RegisterInput) =>
     call(api.post<{ id: string; email: string; status: string }>("/api/auth/signup", input)),
   forgotPassword: (email: string) =>

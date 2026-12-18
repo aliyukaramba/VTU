@@ -10,6 +10,7 @@ import { toApiError } from "@/api/errors";
 import { passwordChangeSchema } from "@/validation/schemas";
 import { useSubmitGuard } from "@/hooks/useSubmitGuard";
 import { useToast } from "@/components/Toast";
+import { disableSignInBio } from "@/storage/biometric";
 import { useRouter } from "expo-router";
 import type { z } from "zod";
 
@@ -28,6 +29,7 @@ export default function ChangePasswordScreen() {
     run(async () => {
       try {
         await accountApi.changePassword({ currentPassword: v.currentPassword, newPassword: v.newPassword });
+        await disableSignInBio();
         toast.show("Password changed. We've let you know by notification.", "success");
         router.back();
       } catch (err) {

@@ -11,6 +11,8 @@ import * as SecureStore from "expo-secure-store";
 const LOCK_FLAG_KEY = "vtu.biometric.appLock";
 const PAY_FLAG_KEY = "vtu.biometric.payments";
 const PAY_PIN_KEY = "vtu.pay.pin";
+const SIGNIN_FLAG_KEY = "vtu.biometric.signIn";
+const SIGNIN_TOKEN_KEY = "vtu.auth.signInToken";
 
 async function readFlag(key: string): Promise<boolean> {
   try {
@@ -60,4 +62,38 @@ export async function readSavedPayPin(): Promise<string | null> {
 
 export async function clearSavedPayPin(): Promise<void> {
   await SecureStore.deleteItemAsync(PAY_PIN_KEY).catch(() => {});
+}
+
+/**
+ * Sign in with Face ID or fingerprint. A copy of the session token is kept behind the biometric check, so
+ * it survives sign-out. It is removed when the user turns this off, changes their password, or the server
+ * refuses it (expired or past the 30-day re-sign-in limit).
+ */
+export const isSignInBioOn = () => readFlag(SIGNIN_FLAG_KEY);
+
+export async function enableSignInBio(token: string): Promise<void> {
+  await SecureStore.deleteItemAsync(SIGNIN_TOKEN_KEY).catch(() => {});
+  await SecureStore.setItemAsync(SIGNIN_TOKEN_KEY, token, {
+    requireAuthentication: true,
+    authenticationPrompt: "Turn on Face ID sign-in",
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+  await writeFlag(SIGNIN_FLAG_KEY, true);
+}
+
+/** Returns the stored token after the biometric check, or null on cancel, failure or when not set. */
+export async function readSignInBioToken(): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(SIGNIN_TOKEN_KEY, {
+      requireAuthentication: true,
+      authenticationPrompt: "Sign in to SC Data",
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function disableSignInBio(): Promise<void> {
+  await SecureStore.deleteItemAsync(SIGNIN_TOKEN_KEY).catch(() => {});
+  await writeFlag(SIGNIN_FLAG_KEY, false);
 }
