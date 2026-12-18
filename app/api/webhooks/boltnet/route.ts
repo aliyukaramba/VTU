@@ -3,14 +3,13 @@ import { env } from "@/lib/env";
 import { handleBoltnetWebhook, tokenMatches } from "@/lib/providers/boltnet/webhook";
 
 /**
- * POST /api/webhooks/boltnet?token=<BOLTNET_WEBHOOK_SECRET>
- * Register this URL with Boltnet (https only). The token is checked before the body is read. See
- * lib/providers/boltnet/webhook.ts for why the body itself is never trusted.
+ * POST /api/webhooks/boltnet
+ * Boltnet sends the secret in the X-Boltnet-Token header (never in the URL, so it stays out of logs).
+ * The token is checked before the body is read. See lib/providers/boltnet/webhook.ts for why the body
+ * itself is never trusted.
  */
 export async function POST(req: Request) {
-  // Preferred: the X-Boltnet-Token header, which stays out of logs. The ?token= query is legacy and will be
-  // removed once Boltnet is configured to send the header.
-  const token = req.headers.get("x-boltnet-token") ?? new URL(req.url).searchParams.get("token");
+  const token = req.headers.get("x-boltnet-token");
   if (!tokenMatches(token, env.BOLTNET_WEBHOOK_SECRET)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
