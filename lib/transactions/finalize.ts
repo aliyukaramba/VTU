@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, type DbTx } from "@/lib/db";
 import { transactions, transactionEvents } from "@/lib/db/schema";
 import { creditWalletRefund } from "@/lib/wallet/service";
+import { DuplicateReferenceError } from "@/lib/wallet/errors";
 import { ledgerReferenceForTransaction } from "./reference";
 import { recordAuditLog } from "@/lib/security/audit";
 import { notifyUser } from "@/lib/notifications/service";
@@ -95,13 +96,18 @@ export async function finalizeFailureWithRefund(
   const nairaRefundKobo = amountKobo - scSpend * KOBO_PER_SC;
 
   if (nairaRefundKobo > 0) {
-    await creditWalletRefund({
-      walletId,
-      amountKobo: nairaRefundKobo,
-      reference: ledgerReferenceForTransaction(transactionId, "refund"),
-      description: "Refund: provider confirmed the purchase failed",
-      relatedTransactionId: transactionId,
-    });
+    try {
+      await creditWalletRefund({
+        walletId,
+        amountKobo: nairaRefundKobo,
+        reference: ledgerReferenceForTransaction(transactionId, "refund"),
+        description: "Refund: provider confirmed the purchase failed",
+        relatedTransactionId: transactionId,
+      });
+    } catch (err) {
+      // Another path (admin or reconciliation) already refunded this purchase: never pay twice.
+      if (!(err instanceof DuplicateReferenceError)) throw err;
+    }
   }
   if (scSpend > 0 && txnForRefund) {
     await refundScForTransaction(transactionId, txnForRefund.userId, scSpend);

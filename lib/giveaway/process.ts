@@ -180,8 +180,19 @@ async function processOneRecipient(
             ? err.message
             : "Unknown provider error";
 
-    const providerRowId = await resolveProviderRowId(provider.name);
-    await settleRecipientPending(recipient, providerRowId, message, {});
+    try {
+      const providerRowId = await resolveProviderRowId(provider.name);
+      await settleRecipientPending(recipient, providerRowId, message, {});
+    } catch (recordErr) {
+      // Writing the reconciliation record failed. Still move the recipient out of PROCESSING, so the
+      // stale-recovery job doesn't have to find it.
+      console.error("[giveaway] could not record pending recipient", { recipientId: recipient.id, recordErr });
+      await db
+        .update(giveawayRecipients)
+        .set({ status: "PENDING_RECONCILIATION" })
+        .where(eq(giveawayRecipients.id, recipient.id))
+        .catch(() => {});
+    }
     return "PENDING_RECONCILIATION";
   }
 }
