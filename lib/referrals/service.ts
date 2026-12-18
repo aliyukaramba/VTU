@@ -179,6 +179,15 @@ export async function rewardReferrerOnFirstPurchase(refereeUserId: string, trans
     });
     if (!purchase || purchase.amountKobo < MIN_REFERRAL_PURCHASE_KOBO) return;
 
+    // Referral rewards are paid only to referees with a verified phone number. This makes farming rewards
+    // with throwaway accounts costly. An unverified referee stays PENDING; the first qualifying purchase
+    // after they verify pays the reward.
+    const referee = await db.query.users.findFirst({
+      where: eq(users.id, refereeUserId),
+      columns: { phoneVerifiedAt: true },
+    });
+    if (!referee?.phoneVerifiedAt) return;
+
     const settings = await getSettings();
     const paid = await db.transaction(async (tx: DbTx) => {
       // Lock the referrer's SC wallet first so two referees paying out at
