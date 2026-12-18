@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { deleteToken, readToken, writeToken } from "@/storage/secure";
-import { clearSavedPayPin, isAppLockOn } from "@/storage/biometric";
+import { authApi } from "@/api/auth.api";
+import { toApiError } from "@/api/errors";
+import { clearSavedPayPin, disableSignInBio, enableSignInBio, isAppLockOn, readSignInBioToken } from "@/storage/biometric";
 import type { AuthUser } from "@/types/api";
 
 /** "locked": a session exists, but Face ID or fingerprint must confirm before the app opens. */
@@ -22,6 +24,10 @@ type AuthState = {
   lockIfEnabled: () => Promise<void>;
   /** Open a locked session after the user passes the biometric check. */
   unlock: () => void;
+  /** Sign in with the biometric copy of the session. Resolves with the reason when it does not work. */
+  signInWithBiometrics: () => Promise<{ ok: true } | { ok: false; reason: "cancelled" | "expired" | "error" }>;
+  /** Keep a biometric copy of the current session, so sign-in with Face ID works after sign-out. */
+  turnOnSignInBio: () => Promise<void>;
 };
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -58,8 +64,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (get().status === "locked") set({ status: "signedIn" });
   },
 
+  signInWithBiometrics: async () => {
+    const stored = await readSignInBioToken();
+    if (!stored) return { ok: false, reason: "cancelled" };
+    try {
+      const res = await authApi.refreshWith(stored);
+      // Store the fresh token in both places, so the next sign-in starts from it.
+      await writeToken(res.token);
+      await enableSignInBio(res.token);
+      set({ status: "signedIn", token: res.token, user: null });
+      return { ok: true };
+    } catch (err) {
+      const e = toApiError(err);
+      if (e.status === 401) {
+        // The server refused the copy (expired, or past the 30-day limit). Forget it, so the password is needed.
+        await disableSignInBio();
+        return { ok: false, reason: "expired" };
+      }
+      return { ok: false, reason: "error" };
+    }
+  },
+
+  turnOnSignInBio: async () => {
+    const token = get().token;
+    if (!token) throw new Error("Sign in first to turn this on.");
+    await enableSignInBio(token);
+  },
+
   signOut: async () => {
     if (get().status === "signedOut" && !get().token) return;
+    // The biometric sign-in copy is kept on purpose, so Face ID can sign the user back in.
     await clearSavedPayPin();
     await deleteToken();
     set({ status: "signedOut", token: null, user: null });

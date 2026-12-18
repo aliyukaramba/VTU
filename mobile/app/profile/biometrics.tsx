@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { useAuthStore } from "@/store/auth.store";
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { Screen } from "@/components/Screen";
 import { useToast } from "@/components/Toast";
 import { biometricsAvailable, confirmWithBiometrics } from "@/security/biometrics";
 import {
+  disableSignInBio,
   isAppLockOn,
   isPayBiometricOn,
+  isSignInBioOn,
   setAppLockOn,
   setPayBiometricOn,
 } from "@/storage/biometric";
@@ -17,23 +20,41 @@ export default function BiometricsScreen() {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [appLock, setAppLock] = useState(false);
   const [payBio, setPayBio] = useState(false);
+  const [signInBio, setSignInBio] = useState(false);
+  const turnOnSignInBio = useAuthStore((s) => s.turnOnSignInBio);
+  const signedIn = useAuthStore((s) => s.status === "signedIn");
 
   useEffect(() => {
     biometricsAvailable().then(setAvailable);
     isAppLockOn().then(setAppLock);
     isPayBiometricOn().then(setPayBio);
+    isSignInBioOn().then(setSignInBio);
   }, []);
 
   // Turning a feature on needs a real biometric check first, so nobody else can switch it on from this phone.
-  const change = async (which: "lock" | "pay", next: boolean) => {
+  const change = async (which: "lock" | "pay" | "signIn", next: boolean) => {
+    if (which === "signIn" && !next) {
+      await disableSignInBio();
+      setSignInBio(false);
+      return;
+    }
     if (next) {
-      const ok = await confirmWithBiometrics(which === "lock" ? "Turn on app lock" : "Turn on biometric payments");
+      if (which === "signIn" && !signedIn) {
+        toast.show("Sign in with your password first, then turn this on.", "info");
+        return;
+      }
+      const ok = await confirmWithBiometrics(
+        which === "lock" ? "Turn on app lock" : which === "pay" ? "Turn on biometric payments" : "Turn on Face ID sign-in"
+      );
       if (!ok) {
         toast.show("Turned off because the check didn't pass.", "info");
         return;
       }
     }
-    if (which === "lock") {
+    if (which === "signIn") {
+      await turnOnSignInBio();
+      setSignInBio(true);
+    } else if (which === "lock") {
       await setAppLockOn(next);
       setAppLock(next);
     } else {
@@ -64,6 +85,14 @@ export default function BiometricsScreen() {
         value={payBio}
         disabled={available !== true}
         onChange={(v) => change("pay", v)}
+      />
+
+      <Row
+        label="Sign in with Face ID or fingerprint"
+        description="Keeps a secure copy of your sign-in on this phone, so you can sign in with Face ID after signing out. Changing your password turns it off. You still need your password every 30 days."
+        value={signInBio}
+        disabled={available !== true}
+        onChange={(v) => change("signIn", v)}
       />
     </Screen>
   );
