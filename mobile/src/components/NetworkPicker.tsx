@@ -1,4 +1,5 @@
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, ImageSourcePropType, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { NETWORKS } from "@/constants/networks";
 import { useTheme } from "@/theme";
 import type { Network } from "@/types/api";

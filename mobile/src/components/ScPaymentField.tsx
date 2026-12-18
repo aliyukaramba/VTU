@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { TextInput } from "@/components/TextInput";
+import { Text } from "@/components/Text";
 import { useReferrals } from "@/query/hooks";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
 

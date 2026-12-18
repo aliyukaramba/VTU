@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { useRouter, type Href } from "expo-router";
 import { Phone, Wifi, Zap, Tv, Gift, Users, type LucideIcon } from "lucide-react-native";
 import { Card } from "@/components/Card";

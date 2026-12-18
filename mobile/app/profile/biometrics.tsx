@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/store/auth.store";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Screen } from "@/components/Screen";
 import { useToast } from "@/components/Toast";
 import { biometricsAvailable, confirmWithBiometrics } from "@/security/biometrics";

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
 import { Bell, Plus, ShieldCheck, ChevronRight, Inbox } from "lucide-react-native";
 import { Screen } from "@/components/Screen";

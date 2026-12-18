@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Wifi, Phone, Zap, Tv, ArrowDownLeft, Undo2, Gift, type LucideIcon } from "lucide-react-native";
 import { useTheme, radius, fontSize, spacing } from "@/theme";
 import { formatKobo } from "@/utils/money";

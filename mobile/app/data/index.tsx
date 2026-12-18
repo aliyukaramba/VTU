@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Wifi, CheckCircle2 } from "lucide-react-native";
 import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { Screen } from "@/components/Screen";

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Link } from "expo-router";
 import { useTheme, fontSize, radius, spacing } from "@/theme";
 import { ScLogo } from "@/components/ScLogo";

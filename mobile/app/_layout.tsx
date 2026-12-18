@@ -14,12 +14,23 @@ import { HeaderBack } from "@/components/HeaderBack";
 import { registerForPush } from "@/notifications/push";
 import { hasSeenWelcome } from "@/storage/onboarding";
 import { ScLogo } from "@/components/ScLogo";
+import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from "@expo-google-fonts/plus-jakarta-sans";
 import { LockScreen } from "@/components/LockScreen";
 
 /** Lock the app when it has been in the background this long. Short trips (a Face ID prompt, a share sheet) don't lock it. */
 const LOCK_AFTER_MS = 60_000;
 
 export default function RootLayout() {
+  // Load the brand font before anything renders, so text never flashes in the system font.
+  const [fontsLoaded] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+  if (!fontsLoaded) return null;
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

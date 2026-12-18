@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 import { X } from "lucide-react-native";
 import { useTheme, spacing, fontSize } from "@/theme";

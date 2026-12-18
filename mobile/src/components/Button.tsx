@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { Text } from "@/components/Text";
 import * as Haptics from "expo-haptics";
 import type { LucideIcon } from "lucide-react-native";
 import { useTheme, radius, fontSize } from "@/theme";

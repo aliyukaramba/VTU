@@ -1,4 +1,5 @@
-import { RefreshControl, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Bell, CheckCheck } from "lucide-react-native";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
