@@ -1,4 +1,4 @@
-import { withAuth } from "next-auth/middleware";
+import { withAuth, type NextRequestWithAuth } from "next-auth/middleware";
 import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
 
 /**
@@ -99,7 +99,8 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
   const request = new NextRequest(req, { headers: requestHeaders });
 
   const response = isProtected(req.nextUrl.pathname)
-    ? await authed(request, event)
+    // withAuth adds the session token to the request itself; the cast reflects that.
+    ? await authed(request as NextRequestWithAuth, event)
     : NextResponse.next({ request: { headers: requestHeaders } });
 
   response?.headers.set("Content-Security-Policy", csp);
