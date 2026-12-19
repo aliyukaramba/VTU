@@ -1,6 +1,7 @@
 import { assertValidKobo } from "@/lib/wallet/money";
 import { getWalletBalance } from "@/lib/wallet/service";
-import { planGiveaway, type Network, type SkippedRecipient } from "@/lib/giveaway/plan";
+import { planGiveaway, type SkippedRecipient } from "@/lib/giveaway/plan";
+import type { Network } from "@/lib/giveaway/network-detect";
 
 export interface GiveawayPreviewInput {
   type: "DATA" | "AIRTIME";
