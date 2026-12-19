@@ -43,6 +43,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     "expo-secure-store",
+    "expo-font",
     ["expo-local-authentication", { faceIDPermission: "Use Face ID to unlock SC Data and confirm payments." }],
     "expo-sharing",
     [
