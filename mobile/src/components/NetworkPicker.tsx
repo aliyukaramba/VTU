@@ -43,6 +43,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between" },
   item: { alignItems: "center", width: "23%" },
   badge: { width: 56, height: 56, borderRadius: 28, borderWidth: 3, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  logo: { width: "100%", height: "100%" },
+  // The radius goes on the image too. iPhone does not clip a square image to its parent's rounded edge.
+  logo: { width: "100%", height: "100%", borderRadius: 28 },
   name: { fontSize: 13, fontWeight: "600", marginTop: 6 },
 });

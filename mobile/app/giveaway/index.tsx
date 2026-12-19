@@ -267,7 +267,9 @@ export default function GiveawayScreen() {
           </Step>
 
           {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-          <Button title="Review giveaway" onPress={review} loading={busy} />
+          <View style={{ marginTop: spacing.md }}>
+            <Button title="Review giveaway" onPress={review} loading={busy} />
+          </View>
         </>
       ) : (
         <>
