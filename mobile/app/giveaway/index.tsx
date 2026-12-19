@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { TextInput } from "@/components/TextInput";
 import { Text } from "@/components/Text";
@@ -8,19 +8,23 @@ import { useQuery } from "@tanstack/react-query";
 import { Screen } from "@/components/Screen";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
-import { NetworkPicker } from "@/components/NetworkPicker";
 import { SelectChips } from "@/components/SelectChips";
 import { PinModal } from "@/components/PinModal";
 import { SkeletonCard } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { giveawayApi, type GiveawayPreview } from "@/api/giveaway.api";
 import { toApiError } from "@/api/errors";
-import { useDataPlans } from "@/query/hooks";
+import { useAllDataPlans } from "@/query/hooks";
 import { formatKobo } from "@/utils/money";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
-import type { Network } from "@/types/api";
 
 type GiveawayType = "DATA" | "AIRTIME";
+type NetworkName = "MTN" | "GLO" | "AIRTEL" | "9MOBILE";
+
+const NETWORK_LABEL: Record<NetworkName, string> = { MTN: "MTN", GLO: "Glo", AIRTEL: "Airtel", "9MOBILE": "9mobile" };
+
+/** One entry per data size. The cheapest price is shown; each network gets its own plan at send time. */
+type DataSize = { capacity: string; fromPriceKobo: number; networks: NetworkName[] };
 
 /** Send a data plan or airtime to a list of numbers at once, like the web Giveaway. */
 export default function GiveawayScreen() {
@@ -29,10 +33,9 @@ export default function GiveawayScreen() {
   const params = useLocalSearchParams<{ groupId?: string }>();
   const groups = useQuery({ queryKey: ["groups"], queryFn: giveawayApi.groups });
 
-  const [network, setNetwork] = useState<Network | null>("MTN");
-  const plans = useDataPlans(network);
+  const plans = useAllDataPlans();
   const [type, setType] = useState<GiveawayType>("DATA");
-  const [planId, setPlanId] = useState<string | null>(null);
+  const [size, setSize] = useState<string | null>(null);
   const [airtimeNaira, setAirtimeNaira] = useState("");
   const [recipientInput, setRecipientInput] = useState("");
   const [groupName, setGroupName] = useState<string | null>(null);
@@ -43,11 +46,22 @@ export default function GiveawayScreen() {
   const [pinBusy, setPinBusy] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
 
-  const plan = plans.data?.find((p) => p.id === planId);
-  // What each recipient receives: a plan's price for data, the typed amount for airtime.
-  const unitNaira = type === "DATA" ? (plan?.priceKobo ?? 0) / 100 : Number(airtimeNaira) || 0;
-  const unitKobo = Math.round(unitNaira * 100);
-  const canReview = type === "DATA" ? !!plan : unitNaira > 0;
+  const sizes = useMemo<DataSize[]>(() => {
+    const bySize = new Map<string, DataSize>();
+    for (const p of plans.data ?? []) {
+      const existing = bySize.get(p.capacity);
+      if (!existing) {
+        bySize.set(p.capacity, { capacity: p.capacity, fromPriceKobo: p.priceKobo, networks: [p.network as NetworkName] });
+      } else {
+        existing.fromPriceKobo = Math.min(existing.fromPriceKobo, p.priceKobo);
+        if (!existing.networks.includes(p.network as NetworkName)) existing.networks.push(p.network as NetworkName);
+      }
+    }
+    return [...bySize.values()];
+  }, [plans.data]);
+
+  const airtimeNairaValue = Number(airtimeNaira) || 0;
+  const canReview = type === "DATA" ? !!size : airtimeNairaValue > 0;
 
   async function loadGroup(id: string) {
     setError(null);
@@ -69,10 +83,10 @@ export default function GiveawayScreen() {
   async function review() {
     setError(null);
     if (!recipientInput.trim()) return setError("Paste at least one recipient number.");
-    if (!canReview) return setError(type === "DATA" ? "Choose a data plan." : "Enter an amount per recipient.");
+    if (!canReview) return setError(type === "DATA" ? "Choose a data size." : "Enter an amount per recipient.");
     setBusy(true);
     try {
-      setPreview(await giveawayApi.preview({ rawRecipientInput: recipientInput, amountPerRecipientNaira: unitNaira }));
+      setPreview(await giveawayApi.preview(requestBody()));
     } catch (err) {
       setError(toApiError(err).message);
     } finally {
@@ -80,30 +94,27 @@ export default function GiveawayScreen() {
     }
   }
 
-  function payload(transactionPin?: string) {
-    return {
-      type,
-      network: network as Network,
-      serviceProductId: type === "DATA" ? plan?.id : undefined,
-      amountPerRecipientNaira: unitNaira,
-      rawRecipientInput: recipientInput,
-      transactionPin,
-    };
+  // The server takes the size (or the airtime amount) only and picks each recipient's plan from their network.
+  function requestBody(transactionPin?: string) {
+    if (type === "DATA") {
+      return { type, dataSize: size as string, rawRecipientInput: recipientInput, transactionPin } as const;
+    }
+    return { type, amountPerRecipientNaira: airtimeNairaValue, rawRecipientInput: recipientInput, transactionPin } as const;
   }
 
   function goToProgress(giveawayId: string) {
     router.replace({
       pathname: "/giveaway/[id]",
-      params: { id: giveawayId, recipients: String(preview?.validCount ?? 0), total: String(preview?.totalAmountKobo ?? 0) },
+      params: { id: giveawayId, recipients: String(preview?.sendableCount ?? 0), total: String(preview?.totalAmountKobo ?? 0) },
     });
   }
 
   async function confirm() {
-    if (!canReview || !network) return;
+    if (!canReview) return;
     setError(null);
     setBusy(true);
     try {
-      const res = await giveawayApi.create(payload());
+      const res = await giveawayApi.create(requestBody());
       goToProgress(res.giveawayId);
     } catch (err) {
       const e = toApiError(err);
@@ -119,11 +130,11 @@ export default function GiveawayScreen() {
   }
 
   async function confirmWithPin(pin: string) {
-    if (!canReview || !network) return;
+    if (!canReview) return;
     setPinBusy(true);
     setPinError(null);
     try {
-      const res = await giveawayApi.create(payload(pin));
+      const res = await giveawayApi.create(requestBody(pin));
       setPinOpen(false);
       goToProgress(res.giveawayId);
     } catch (err) {
@@ -176,18 +187,6 @@ export default function GiveawayScreen() {
             />
           </Step>
 
-          <Step title="Network">
-            <NetworkPicker
-              label="Network"
-              value={network}
-              onChange={(n) => {
-                setNetwork(n);
-                setPlanId(null);
-                setPreview(null);
-              }}
-            />
-          </Step>
-
           {type === "AIRTIME" ? (
             <Step title="Amount per recipient">
               <Card style={styles.amountCard}>
@@ -207,34 +206,41 @@ export default function GiveawayScreen() {
               </Card>
             </Step>
           ) : (
-            <Step title="Data plan">
+            <Step title="Data size">
+              <Text style={[styles.body, { color: colors.textMuted }]}>
+                Each number gets the plan for its own network. Numbers whose network doesn't sell this size are skipped and listed on the next screen.
+              </Text>
               {plans.isLoading ? (
                 <SkeletonCard lines={3} />
               ) : plans.isError ? (
                 <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Couldn't load plans" />
-              ) : (plans.data ?? []).length === 0 ? (
-                <Text style={[styles.body, { color: colors.textMuted }]}>No plans are available for this network yet.</Text>
+              ) : sizes.length === 0 ? (
+                <Text style={[styles.body, { color: colors.textMuted }]}>No data plans are available right now.</Text>
               ) : (
                 <View style={styles.planGrid}>
-                  {(plans.data ?? []).map((p) => {
-                    const selected = p.id === planId;
+                  {sizes.map((d) => {
+                    const selected = d.capacity === size;
                     return (
                       <Pressable
-                        key={p.id}
+                        key={d.capacity}
                         accessibilityRole="radio"
                         accessibilityState={{ selected }}
-                        accessibilityLabel={`${p.capacity}, ${formatKobo(p.priceKobo)} each`}
-                        onPress={() => setPlanId(p.id)}
+                        accessibilityLabel={`${d.capacity}, from ${formatKobo(d.fromPriceKobo)} each`}
+                        onPress={() => {
+                          setSize(d.capacity);
+                          setPreview(null);
+                        }}
                         style={[
                           styles.planCard,
                           { backgroundColor: selected ? colors.accentSoft : colors.surface, borderColor: selected ? colors.primary : colors.border },
                         ]}
                       >
                         <View style={styles.planTop}>
-                          <Text style={[styles.planCapacity, { color: colors.text }]}>{p.capacity}</Text>
+                          <Text style={[styles.planCapacity, { color: colors.text }]}>{d.capacity}</Text>
                           {selected ? <CheckCircle2 size={18} color={colors.primary} /> : null}
                         </View>
-                        <Text style={[styles.planPrice, { color: colors.textMuted }]}>{formatKobo(p.priceKobo)} each</Text>
+                        <Text style={[styles.planPrice, { color: colors.textMuted }]}>from {formatKobo(d.fromPriceKobo)} each</Text>
+                        <Text style={[styles.planPrice, { color: colors.textMuted }]}>{d.networks.map((n) => NETWORK_LABEL[n]).join(", ")}</Text>
                       </Pressable>
                     );
                   })}
@@ -274,14 +280,29 @@ export default function GiveawayScreen() {
       ) : (
         <>
           <Card style={{ gap: spacing.xs }}>
-            <Text style={[styles.title, { color: colors.text }]}>{preview.recipientsFound} recipients found</Text>
-            <Row label="Valid" value={String(preview.validCount)} colors={colors} />
+            <Text style={[styles.title, { color: colors.text }]}>{preview.sendableCount} recipients will receive</Text>
+            {(Object.keys(NETWORK_LABEL) as NetworkName[])
+              .filter((n) => preview.networkCounts[n] > 0)
+              .map((n) => (
+                <Row key={n} label={NETWORK_LABEL[n]} value={String(preview.networkCounts[n])} colors={colors} />
+              ))}
             {preview.duplicateCount > 0 ? <Row label="Duplicates removed" value={String(preview.duplicateCount)} colors={colors} /> : null}
-            {preview.invalidCount > 0 ? <Row label="Invalid numbers" value={String(preview.invalidCount)} colors={colors} danger /> : null}
           </Card>
 
+          {preview.skipped.length > 0 ? (
+            <Card style={{ gap: spacing.xs }}>
+              <Text style={[styles.title, { color: colors.danger }]}>{preview.skipped.length} skipped</Text>
+              {preview.skipped.map((sk, i) => (
+                <View key={`${sk.raw}-${i}`} style={styles.skippedRow}>
+                  <Text style={{ color: colors.text, fontSize: fontSize.body, flex: 1 }}>{sk.raw}</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: fontSize.caption, flex: 1, textAlign: "right" }}>{sk.reason}</Text>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
           <Card style={{ gap: spacing.xs }}>
-            <Row label={`${formatKobo(unitKobo)} × ${preview.validCount}`} value={formatKobo(preview.totalAmountKobo)} colors={colors} strong />
+            <Row label="Total" value={formatKobo(preview.totalAmountKobo)} colors={colors} strong />
             <Row label="Wallet balance" value={formatKobo(preview.walletBalanceKobo)} colors={colors} />
           </Card>
 
@@ -297,7 +318,7 @@ export default function GiveawayScreen() {
                 title="Confirm & send"
                 onPress={confirm}
                 loading={busy}
-                disabled={!preview.sufficientFunds || preview.validCount === 0}
+                disabled={!preview.sufficientFunds || preview.sendableCount === 0}
               />
             </View>
           </View>
@@ -384,4 +405,5 @@ const styles = StyleSheet.create({
   error: { fontSize: fontSize.body, lineHeight: 20 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   actions: { flexDirection: "row", gap: spacing.sm },
+  skippedRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.sm },
 });
