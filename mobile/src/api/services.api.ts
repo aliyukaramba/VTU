@@ -17,8 +17,9 @@ export const servicesApi = {
   airtimePurchase: (input: { network: Network; phoneNumber: string; amountNaira: number; transactionPin?: string; scAmount?: number }, idempotencyKey?: string) =>
     call(api.post<PurchaseResponse>("/api/airtime/purchase", input, keyed(idempotencyKey))),
 
-  dataPlans: (network: Network) =>
-    call(api.get<{ data: DataPlan[] }>("/api/data/plans", { params: { network } })).then((r) => r.data),
+  /** Without a network, returns the plans for every network (used by the Giveaway, which picks each recipient's network). */
+  dataPlans: (network?: Network) =>
+    call(api.get<{ data: DataPlan[] }>("/api/data/plans", { params: network ? { network } : undefined })).then((r) => r.data),
   dataPurchase: (input: { serviceProductId: string; phoneNumber: string; transactionPin?: string; scAmount?: number }, idempotencyKey?: string) =>
     call(api.post<PurchaseResponse>("/api/data/purchase", input, keyed(idempotencyKey))),
 

@@ -9,25 +9,31 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
-import { NetworkLogo } from "@/components/network/network-logo";
 
-const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
-const NETWORK_LABEL: Record<(typeof NETWORKS)[number], string> = { MTN: "MTN", GLO: "Glo", AIRTEL: "Airtel", "9MOBILE": "9mobile" };
+const NETWORK_LABEL: Record<"MTN" | "GLO" | "AIRTEL" | "9MOBILE", string> = { MTN: "MTN", GLO: "Glo", AIRTEL: "Airtel", "9MOBILE": "9mobile" };
 
 interface Preview {
-  recipientsFound: number;
-  validCount: number;
+  sendableCount: number;
+  skipped: { raw: string; reason: string }[];
   duplicateCount: number;
-  invalidCount: number;
+  networkCounts: Record<keyof typeof NETWORK_LABEL, number>;
   totalAmountKobo: number;
   walletBalanceKobo: number;
   sufficientFunds: boolean;
 }
 
-interface Plan {
+interface PlanRow {
   id: string;
+  network: keyof typeof NETWORK_LABEL;
   capacity: string;
   priceKobo: number;
+}
+
+/** One entry per data size. The cheapest price is shown; each network gets its own plan at send time. */
+interface DataSize {
+  capacity: string;
+  fromPriceKobo: number;
+  networks: string[];
 }
 
 function GiveawayCreateForm() {
@@ -36,11 +42,10 @@ function GiveawayCreateForm() {
   const groupId = searchParams.get("groupId");
   const [groupName, setGroupName] = useState<string | null>(null);
   const [type, setType] = useState<"DATA" | "AIRTIME">("DATA");
-  const [network, setNetwork] = useState<(typeof NETWORKS)[number]>("MTN");
   const [recipientInput, setRecipientInput] = useState("");
   const [amountPerRecipient, setAmountPerRecipient] = useState<number | "">("");
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
+  const [sizes, setSizes] = useState<DataSize[]>([]);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,24 +66,46 @@ function GiveawayCreateForm() {
 
   useEffect(() => {
     if (type !== "DATA") return;
-    safeFetch(`/api/data/plans?network=${network}`)
+    safeFetch("/api/data/plans")
       .then((r) => r.json())
-      .then((d) => setPlans(d.data ?? []))
-      .catch(() => setPlans([]));
-  }, [type, network]);
+      .then((d) => {
+        const rows: PlanRow[] = d.data ?? [];
+        const bySize = new Map<string, DataSize>();
+        for (const row of rows) {
+          const existing = bySize.get(row.capacity);
+          if (!existing) {
+            bySize.set(row.capacity, { capacity: row.capacity, fromPriceKobo: row.priceKobo, networks: [row.network] });
+          } else {
+            existing.fromPriceKobo = Math.min(existing.fromPriceKobo, row.priceKobo);
+            if (!existing.networks.includes(row.network)) existing.networks.push(row.network);
+          }
+        }
+        setSizes([...bySize.values()]);
+      })
+      .catch(() => setSizes([]));
+  }, [type]);
 
-  const effectiveAmount = type === "DATA" ? selectedPlan?.priceKobo : amountPerRecipient ? amountPerRecipient * 100 : undefined;
+  // The server takes the size only; it picks each recipient's plan from their network.
+  const canReview = type === "DATA" ? Boolean(selectedSize) : Boolean(amountPerRecipient);
+
+  // Build the request body the same way for preview and create.
+  function requestBody(extra: Record<string, unknown> = {}) {
+    if (type === "DATA") {
+      return { type, dataSize: selectedSize, rawRecipientInput: recipientInput, ...extra };
+    }
+    return { type, amountPerRecipientNaira: Number(amountPerRecipient), rawRecipientInput: recipientInput, ...extra };
+  }
 
   async function handlePreview() {
     if (!recipientInput.trim()) return setError("Paste at least one recipient number");
-    if (!effectiveAmount) return setError(type === "DATA" ? "Choose a data plan" : "Enter an amount per recipient");
+    if (!canReview) return setError(type === "DATA" ? "Choose a data size" : "Enter an amount per recipient");
 
     setError(null);
     setPreview(null);
     const res = await safeFetch("/api/giveaways/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rawRecipientInput: recipientInput, amountPerRecipientNaira: effectiveAmount / 100 }),
+      body: JSON.stringify(requestBody()),
     });
     const data = await res.json();
     if (!res.ok) return setError(friendlyError(res.status, data, "Couldn't build a preview"));
@@ -86,7 +113,7 @@ function GiveawayCreateForm() {
   }
 
   async function handleConfirm() {
-    if (!preview || !effectiveAmount) return;
+    if (!preview || !canReview) return;
     setLoading(true);
     setError(null);
 
@@ -94,14 +121,7 @@ function GiveawayCreateForm() {
       const res = await safeFetch("/api/giveaways", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type,
-          network,
-          serviceProductId: type === "DATA" ? selectedPlan?.id : undefined,
-          amountPerRecipientNaira: effectiveAmount / 100,
-          rawRecipientInput: recipientInput,
-          transactionPin: pin || undefined,
-        }),
+        body: JSON.stringify(requestBody({ transactionPin: pin || undefined })),
       });
       const data = await res.json();
       if (res.status === 428) {
@@ -159,31 +179,6 @@ function GiveawayCreateForm() {
             ))}
           </div>
 
-          <div className="grid grid-cols-4 gap-2">
-            {NETWORKS.map((n) => {
-              const active = network === n;
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setNetwork(n)}
-                  aria-pressed={active}
-                  className="tap-scale flex flex-col items-center gap-2"
-                >
-                  <span
-                    className={clsx(
-                      "flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[3px] transition",
-                      active ? "border-[#16bac6] shadow-[0_0_0_3px_rgba(22,186,198,0.25)]" : "border-transparent"
-                    )}
-                  >
-                    <NetworkLogo network={n} />
-                  </span>
-                  <span className={clsx("text-[12px] font-semibold", active ? "text-accent" : "text-ink-muted")}>{NETWORK_LABEL[n]}</span>
-                </button>
-              );
-            })}
-          </div>
-
           <GlassCard>
             <label className="text-[13px] text-ink-muted">Recipients</label>
             <textarea
@@ -195,19 +190,26 @@ function GiveawayCreateForm() {
             />
           </GlassCard>
 
+          <p className="text-[13px] text-ink-muted">
+            {type === "DATA"
+              ? "Each number gets the plan for its own network. Numbers whose network doesn't sell this size are skipped and listed on the next screen."
+              : "Each number is detected to its network automatically."}
+          </p>
+
           {type === "DATA" ? (
             <div className="grid grid-cols-2 gap-3">
-              {plans.map((plan) => (
+              {sizes.map((size) => (
                 <button
-                  key={plan.id}
-                  onClick={() => setSelectedPlan(plan)}
+                  key={size.capacity}
+                  onClick={() => setSelectedSize(size.capacity)}
                   className={clsx(
                     "tap-scale glass-card flex flex-col items-start px-4 py-3.5 text-left",
-                    selectedPlan?.id === plan.id && "border-accent"
+                    selectedSize === size.capacity && "border-accent"
                   )}
                 >
-                  <span className="font-display text-[16px] font-semibold">{plan.capacity}</span>
-                  <span className="mt-1 text-[13px] text-accent">{formatNaira(plan.priceKobo)} each</span>
+                  <span className="font-display text-[16px] font-semibold">{size.capacity}</span>
+                  <span className="mt-1 text-[13px] text-accent">from {formatNaira(size.fromPriceKobo)} each</span>
+                  <span className="mt-1 text-[11px] text-ink-faint">{size.networks.map((n) => NETWORK_LABEL[n as keyof typeof NETWORK_LABEL]).join(", ")}</span>
                 </button>
               ))}
             </div>
@@ -234,32 +236,42 @@ function GiveawayCreateForm() {
       ) : (
         <>
           <GlassCard>
-            <p className="font-display text-[18px] font-semibold">{preview.recipientsFound} recipients found</p>
+            <p className="font-display text-[18px] font-semibold">{preview.sendableCount} recipients will receive</p>
             <div className="mt-3 flex flex-col gap-2 text-[14px] text-ink-muted">
-              <div className="flex justify-between">
-                <span>Valid</span>
-                <span className="text-ink">{preview.validCount}</span>
-              </div>
+              {(Object.keys(NETWORK_LABEL) as (keyof typeof NETWORK_LABEL)[])
+                .filter((n) => preview.networkCounts[n] > 0)
+                .map((n) => (
+                  <div key={n} className="flex justify-between">
+                    <span>{NETWORK_LABEL[n]}</span>
+                    <span className="text-ink">{preview.networkCounts[n]}</span>
+                  </div>
+                ))}
               {preview.duplicateCount > 0 && (
                 <div className="flex justify-between">
                   <span>Duplicates removed</span>
                   <span className="text-ink">{preview.duplicateCount}</span>
                 </div>
               )}
-              {preview.invalidCount > 0 && (
-                <div className="flex justify-between">
-                  <span>Invalid numbers</span>
-                  <span className="text-danger">{preview.invalidCount}</span>
-                </div>
-              )}
             </div>
           </GlassCard>
 
+          {preview.skipped.length > 0 && (
+            <GlassCard>
+              <p className="text-[14px] font-medium text-danger">{preview.skipped.length} skipped</p>
+              <ul className="mt-2 flex flex-col gap-1.5 text-[13px] text-ink-muted">
+                {preview.skipped.map((s, i) => (
+                  <li key={`${s.raw}-${i}`} className="flex justify-between gap-3">
+                    <span className="text-ink">{s.raw}</span>
+                    <span className="text-right">{s.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </GlassCard>
+          )}
+
           <GlassCard>
             <div className="flex justify-between text-[14px]">
-              <span className="text-ink-muted">
-                {formatNaira(preview.totalAmountKobo / preview.validCount)} × {preview.validCount}
-              </span>
+              <span className="text-ink-muted">Total</span>
               <span className="font-medium">{formatNaira(preview.totalAmountKobo)}</span>
             </div>
             <div className="mt-2 flex justify-between text-[14px]">
@@ -293,7 +305,7 @@ function GiveawayCreateForm() {
             <Button variant="secondary" onClick={() => setPreview(null)}>
               Edit
             </Button>
-            <Button fullWidth onClick={handleConfirm} disabled={loading || !preview.sufficientFunds || preview.validCount === 0}>
+            <Button fullWidth onClick={handleConfirm} disabled={loading || !preview.sufficientFunds || preview.sendableCount === 0}>
               {loading ? "Creating…" : "Confirm & send"}
             </Button>
           </div>
