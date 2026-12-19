@@ -3,27 +3,31 @@ import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { serviceProducts, users, wallets } from "@/lib/db/schema";
-import { resolvePrice } from "@/lib/pricing/service";
+import { users, wallets } from "@/lib/db/schema";
 import { createGiveaway, GiveawayLimitError } from "@/lib/giveaway/create";
+import { planGiveaway, UnavailableSizeError } from "@/lib/giveaway/plan";
 import { ServiceUnavailableError, getSettings } from "@/lib/settings/service";
 import { InsufficientFundsError } from "@/lib/wallet/errors";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
 import { enforceVelocityLimits, VelocityLimitError } from "@/lib/risk/velocity";
-import { parseAndDedupeRecipients } from "@/lib/security/phone";
 import { verifyTransactionPin } from "@/lib/auth/pin";
 import { validationResponse } from "@/lib/http/validation";
 
-const createSchema = z.object({
-  type: z.enum(["DATA", "AIRTIME"]),
-  network: z.enum(["MTN", "GLO", "AIRTEL", "9MOBILE"]),
-  serviceProductId: z.string().optional(),
-  amountPerRecipientNaira: z.number().positive(),
-  rawRecipientInput: z.string().min(1),
-  transactionPin: z.string().optional(),
-});
-
-
+// No network here: each recipient's network is detected from their number, and the price is decided by the server.
+const createSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("DATA"),
+    dataSize: z.string().min(1).max(20),
+    rawRecipientInput: z.string().min(1),
+    transactionPin: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("AIRTIME"),
+    amountPerRecipientNaira: z.number().positive(),
+    rawRecipientInput: z.string().min(1),
+    transactionPin: z.string().optional(),
+  }),
+]);
 
 export async function POST(req: Request) {
   let session;
@@ -43,9 +47,6 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return validationResponse(parsed.error);
   }
-  if (parsed.data.type === "DATA" && !parsed.data.serviceProductId) {
-    return NextResponse.json({ error: "Choose a data plan for this Giveaway." }, { status: 422 });
-  }
 
   const wallet = await db.query.wallets.findFirst({
     where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, session.user.id)),
@@ -55,22 +56,24 @@ export async function POST(req: Request) {
   }
 
   try {
-    // The price is decided here, never by the app. A data Giveaway gives each recipient exactly the plan's
-    // price (the plan must be for the chosen network). An airtime Giveaway takes an amount between ₦50 and ₦50,000.
-    let amountPerRecipientKobo = Math.round(parsed.data.amountPerRecipientNaira * 100);
-    if (parsed.data.type === "DATA") {
-      const planId = parsed.data.serviceProductId as string;
-      const product = await db.query.serviceProducts.findFirst({ where: eq(serviceProducts.id, planId) });
-      if (!product || product.serviceType !== "DATA" || product.network !== parsed.data.network) {
-        return NextResponse.json({ error: "That data plan isn't available for this network. Please pick another one." }, { status: 422 });
+    if (parsed.data.type === "AIRTIME") {
+      const amount = Math.round(parsed.data.amountPerRecipientNaira * 100);
+      if (amount < 5_000 || amount > 5_000_000) {
+        return NextResponse.json({ error: "Airtime per recipient must be between ₦50 and ₦50,000." }, { status: 422 });
       }
-      amountPerRecipientKobo = (await resolvePrice(product.id, "consumer")).priceKobo;
-    } else if (amountPerRecipientKobo < 5_000 || amountPerRecipientKobo > 5_000_000) {
-      return NextResponse.json({ error: "Airtime per recipient must be between ₦50 and ₦50,000." }, { status: 422 });
+    }
+    // The plan decides who gets what: each number's network, the plan and price (server-side only), and skipped numbers.
+    const plan = await planGiveaway({
+      type: parsed.data.type,
+      dataSize: parsed.data.type === "DATA" ? parsed.data.dataSize : undefined,
+      airtimeAmountKobo: parsed.data.type === "AIRTIME" ? Math.round(parsed.data.amountPerRecipientNaira * 100) : undefined,
+      rawRecipientInput: parsed.data.rawRecipientInput,
+    });
+    if (plan.sendable.length === 0) {
+      return NextResponse.json({ error: "None of these numbers can receive this Giveaway. Check the numbers and the data size." }, { status: 422 });
     }
 
-    const { valid } = parseAndDedupeRecipients(parsed.data.rawRecipientInput);
-    const estimatedTotalKobo = amountPerRecipientKobo * valid.length;
+    const estimatedTotalKobo = plan.totalAmountKobo;
     await enforceVelocityLimits(session.user.id, estimatedTotalKobo);
 
     // Above this total, a user who has set a transaction PIN must confirm it (spec §34).
@@ -93,10 +96,7 @@ export async function POST(req: Request) {
       userId: session.user.id,
       walletId: wallet.id,
       type: parsed.data.type,
-      network: parsed.data.network,
-      serviceProductId: parsed.data.serviceProductId,
-      amountPerRecipientKobo,
-      rawRecipientInput: parsed.data.rawRecipientInput,
+      plan,
     });
 
     return NextResponse.json(result, { status: 201 });
@@ -109,6 +109,9 @@ export async function POST(req: Request) {
     }
     if (err instanceof ServiceUnavailableError) {
       return NextResponse.json({ error: `${err.userMessage} You have not been charged.` }, { status: 503 });
+    }
+    if (err instanceof UnavailableSizeError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
     }
     if (err instanceof GiveawayLimitError) {
       return NextResponse.json({ error: err.message }, { status: 422 });
