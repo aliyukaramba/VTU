@@ -9,7 +9,7 @@ import type { ExpoConfig, ConfigContext } from "expo/config";
 const APP_NAME = "SC Data";
 const APP_SLUG = "vtu-mobile";
 const IOS_BUNDLE_ID = "com.example.vtu.mobile";
-const ANDROID_PACKAGE = "com.example.vtu.mobile";
+const ANDROID_PACKAGE = "com.sentinelcore.scdata";
 const SCHEME = "vtu";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
