@@ -42,6 +42,8 @@ function GiveawayCreateForm() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  // One key per review. Confirm and PIN retries reuse it, so the server can't create the Giveaway twice.
+  const [idemKey, setIdemKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [requiresPin, setRequiresPin] = useState(false);
@@ -75,6 +77,7 @@ function GiveawayCreateForm() {
 
     setError(null);
     setPreview(null);
+    setIdemKey(crypto.randomUUID());
     const res = await safeFetch("/api/giveaways/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -86,14 +89,14 @@ function GiveawayCreateForm() {
   }
 
   async function handleConfirm() {
-    if (!preview || !effectiveAmount) return;
+    if (!preview || !effectiveAmount || !idemKey) return;
     setLoading(true);
     setError(null);
 
     try {
       const res = await safeFetch("/api/giveaways", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idemKey },
         body: JSON.stringify({
           type,
           network,

@@ -23,6 +23,14 @@ export interface CreateGiveawayInput {
   serviceProductId?: string; // required for DATA, ignored for AIRTIME
   amountPerRecipientKobo: number;
   rawRecipientInput: string;
+  idempotencyKey?: string; // from the Idempotency-Key header; a repeat returns the first Giveaway
+}
+
+/** The Giveaway already created for this Idempotency-Key, if any. */
+export async function findGiveawayByIdempotencyKey(key: string): Promise<CreateGiveawayResult | null> {
+  const row = await db.query.giveaways.findFirst({ where: eq(giveaways.idempotencyKey, key) });
+  if (!row) return null;
+  return { giveawayId: row.id, recipientCount: row.recipientCount, totalAmountKobo: row.totalAmountKobo };
 }
 
 export interface CreateGiveawayResult {
@@ -67,7 +75,28 @@ export async function createGiveaway(input: CreateGiveawayInput): Promise<Create
     throw new Error("Giveaway total exceeds the safe integer range");
   }
 
-  const giveawayId = await db.transaction(async (tx: DbTx) => {
+  let giveawayId: string;
+  try {
+    giveawayId = await createRows(input, valid, totalAmountKobo);
+  } catch (err) {
+    // A concurrent request with the same key won the race. Its Giveaway is the one to return.
+    const pgErr = err as { code?: string; constraint?: string };
+    if (input.idempotencyKey && pgErr?.code === "23505" && pgErr.constraint?.includes("idempotency")) {
+      const winner = await findGiveawayByIdempotencyKey(input.idempotencyKey);
+      if (winner) return winner;
+    }
+    throw err;
+  }
+
+  return { giveawayId, recipientCount: valid.length, totalAmountKobo };
+}
+
+async function createRows(
+  input: CreateGiveawayInput,
+  valid: ReturnType<typeof parseAndDedupeRecipients>["valid"],
+  totalAmountKobo: number
+): Promise<string> {
+  return db.transaction(async (tx: DbTx) => {
     const [giveawayRow] = await tx
       .insert(giveaways)
       .values({
@@ -79,6 +108,7 @@ export async function createGiveaway(input: CreateGiveawayInput): Promise<Create
         recipientCount: valid.length,
         totalAmountKobo,
         status: "DRAFT",
+        idempotencyKey: input.idempotencyKey,
       })
       .returning();
 
@@ -128,8 +158,6 @@ export async function createGiveaway(input: CreateGiveawayInput): Promise<Create
 
     return giveawayRow.id;
   });
-
-  return { giveawayId, recipientCount: valid.length, totalAmountKobo };
 }
 
 /** Local-format phone helper reused by the processing engine — kept here to avoid a circular import with create.ts. */

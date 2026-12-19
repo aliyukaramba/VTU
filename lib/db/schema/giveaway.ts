@@ -18,12 +18,14 @@ export const giveaways = pgTable(
     refundedAmountKobo: koboColumn("refunded_amount_kobo").notNull().default(0),
     status: giveawayStatusEnum("status").notNull().default("DRAFT"),
     walletLedgerReservationId: text("wallet_ledger_reservation_id"), // ties back to the RESERVATION_HOLD entry
+    idempotencyKey: text("idempotency_key"), // from the create request's Idempotency-Key header
     completedAt: text("completed_at"),
     ...timestamps,
   },
   (t) => ({
     userIdx: index("giveaways_user_idx").on(t.userId, t.createdAt),
     statusIdx: index("giveaways_status_idx").on(t.status),
+    idempotencyUnique: uniqueIndex("giveaways_idempotency_unique").on(t.idempotencyKey),
   })
 );
 

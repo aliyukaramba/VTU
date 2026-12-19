@@ -19,14 +19,21 @@ export const giveawayApi = {
   preview: (input: { rawRecipientInput: string; amountPerRecipientNaira: number }) =>
     call(api.post<GiveawayPreview>("/api/giveaways/preview", input)),
 
-  create: (input: {
-    type: "DATA" | "AIRTIME";
-    network: Network;
-    serviceProductId?: string;
-    amountPerRecipientNaira: number;
-    rawRecipientInput: string;
-    transactionPin?: string;
-  }) => call(api.post<{ giveawayId: string }>("/api/giveaways", input)),
+  /** The Idempotency-Key makes a retried create return the same Giveaway instead of a second one. */
+  create: (
+    input: {
+      type: "DATA" | "AIRTIME";
+      network: Network;
+      serviceProductId?: string;
+      amountPerRecipientNaira: number;
+      rawRecipientInput: string;
+      transactionPin?: string;
+    },
+    idempotencyKey?: string
+  ) =>
+    call(
+      api.post<{ giveawayId: string }>("/api/giveaways", input, idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined)
+    ),
 
   /** Idempotent: each call processes one batch and returns the current status. */
   process: (id: string) => call(api.post<GiveawayBatch>(`/api/giveaways/${id}/process`)),

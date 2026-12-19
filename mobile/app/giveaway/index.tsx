@@ -22,6 +22,12 @@ import type { Network } from "@/types/api";
 
 type GiveawayType = "DATA" | "AIRTIME";
 
+/** One key per review. Confirm and PIN retries reuse it, so the server can't create the Giveaway twice. */
+function newIdempotencyKey(): string {
+  const part = () => Math.random().toString(36).slice(2, 12);
+  return `g-${Date.now().toString(36)}-${part()}${part()}`;
+}
+
 /** Send a data plan or airtime to a list of numbers at once, like the web Giveaway. */
 export default function GiveawayScreen() {
   const { colors } = useTheme();
@@ -37,6 +43,7 @@ export default function GiveawayScreen() {
   const [recipientInput, setRecipientInput] = useState("");
   const [groupName, setGroupName] = useState<string | null>(null);
   const [preview, setPreview] = useState<GiveawayPreview | null>(null);
+  const [idemKey, setIdemKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pinOpen, setPinOpen] = useState(false);
@@ -71,6 +78,7 @@ export default function GiveawayScreen() {
     if (!recipientInput.trim()) return setError("Paste at least one recipient number.");
     if (!canReview) return setError(type === "DATA" ? "Choose a data plan." : "Enter an amount per recipient.");
     setBusy(true);
+    setIdemKey(newIdempotencyKey());
     try {
       setPreview(await giveawayApi.preview({ rawRecipientInput: recipientInput, amountPerRecipientNaira: unitNaira }));
     } catch (err) {
@@ -99,11 +107,11 @@ export default function GiveawayScreen() {
   }
 
   async function confirm() {
-    if (!canReview || !network) return;
+    if (!canReview || !network || !idemKey) return;
     setError(null);
     setBusy(true);
     try {
-      const res = await giveawayApi.create(payload());
+      const res = await giveawayApi.create(payload(), idemKey);
       goToProgress(res.giveawayId);
     } catch (err) {
       const e = toApiError(err);
@@ -119,11 +127,11 @@ export default function GiveawayScreen() {
   }
 
   async function confirmWithPin(pin: string) {
-    if (!canReview || !network) return;
+    if (!canReview || !network || !idemKey) return;
     setPinBusy(true);
     setPinError(null);
     try {
-      const res = await giveawayApi.create(payload(pin));
+      const res = await giveawayApi.create(payload(pin), idemKey);
       setPinOpen(false);
       goToProgress(res.giveawayId);
     } catch (err) {
