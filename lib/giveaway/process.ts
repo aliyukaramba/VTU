@@ -14,22 +14,6 @@ import { assertServiceAvailable, ServiceUnavailableError } from "@/lib/settings/
 
 export type GiveawayRecipientRow = typeof giveawayRecipients.$inferSelect;
 export type GiveawayRow = typeof giveaways.$inferSelect;
-type Network = "MTN" | "GLO" | "AIRTEL" | "9MOBILE";
-
-/**
- * The network a recipient's airtime or data goes to. New Giveaways set it per recipient (detected from the number).
- * Older single-network Giveaways have it only on the giveaway, so fall back to that.
- */
-export function recipientNetwork(giveaway: GiveawayRow, recipient: GiveawayRecipientRow): Network {
-  const network = recipient.network ?? giveaway.network;
-  if (!network) throw new Error(`Giveaway recipient ${recipient.id} has no network`);
-  return network;
-}
-
-/** The plan a recipient's data goes to: their own plan, or the giveaway's for older single-plan Giveaways. */
-function recipientServiceProductId(giveaway: GiveawayRow, recipient: GiveawayRecipientRow): string | null {
-  return recipient.serviceProductId ?? giveaway.serviceProductId ?? null;
-}
 
 export interface ProcessBatchResult {
   giveawayId: string;
@@ -117,27 +101,17 @@ export async function processGiveawayBatch(giveawayId: string): Promise<ProcessB
 
   const batch = await claimBatch(giveawayId, env.MAX_CONCURRENT_PROVIDER_REQUESTS);
 
-  // Each recipient may have its own plan (multi-network Giveaways), so look up the provider plan id per plan in this batch.
-  const providerPlanIds = new Map<string, string>();
+  let providerPlanId: string | undefined;
   if (giveaway.type === "DATA") {
-    const planIds = new Set<string>();
-    for (const recipient of batch) {
-      const planId = recipientServiceProductId(giveaway, recipient);
-      if (!planId) throw new Error(`Giveaway ${giveawayId} is DATA type but a recipient has no plan`);
-      planIds.add(planId);
-    }
-    for (const planId of planIds) {
-      const product = await db.query.serviceProducts.findFirst({ where: eq(serviceProducts.id, planId) });
-      if (!product) throw new Error(`Service product ${planId} not found`);
-      providerPlanIds.set(planId, product.providerPlanId);
-    }
+    if (!giveaway.serviceProductId) throw new Error(`Giveaway ${giveawayId} is DATA type but has no serviceProductId`);
+    const product = await db.query.serviceProducts.findFirst({ where: eq(serviceProducts.id, giveaway.serviceProductId) });
+    if (!product) throw new Error(`Service product ${giveaway.serviceProductId} not found`);
+    providerPlanId = product.providerPlanId;
   }
 
-  const outcomes = await runWithConcurrencyLimit(batch, env.MAX_CONCURRENT_PROVIDER_REQUESTS, (recipient) => {
-    const planId = giveaway.type === "DATA" ? recipientServiceProductId(giveaway, recipient) : null;
-    const providerPlanId = planId ? providerPlanIds.get(planId) : undefined;
-    return processOneRecipient(giveaway, recipient, providerPlanId);
-  });
+  const outcomes = await runWithConcurrencyLimit(batch, env.MAX_CONCURRENT_PROVIDER_REQUESTS, (recipient) =>
+    processOneRecipient(giveaway, recipient, providerPlanId)
+  );
 
   const succeeded = outcomes.filter((o) => o === "SUCCESS").length;
   const failed = outcomes.filter((o) => o === "FAILED").length;
@@ -163,7 +137,6 @@ async function processOneRecipient(
   recipient: GiveawayRecipientRow,
   providerPlanId: string | undefined
 ): Promise<"SUCCESS" | "FAILED" | "PENDING_RECONCILIATION"> {
-  const network = recipientNetwork(giveaway, recipient);
   const localPhone = toLocalFormat(recipient.normalizedPhoneNumber);
   const provider = getProviderForService(giveaway.type === "DATA" ? "DATA" : "AIRTIME");
 
@@ -171,14 +144,14 @@ async function processOneRecipient(
     const result =
       giveaway.type === "DATA"
         ? await provider.purchaseData({
-            network,
+            network: giveaway.network,
             localPhoneNumber: localPhone,
             providerPlanId: providerPlanId as string,
             clientReference: recipient.clientReference,
             idempotencyKey: recipient.idempotencyKey,
           })
         : await provider.purchaseAirtime({
-            network,
+            network: giveaway.network,
             localPhoneNumber: localPhone,
             amountKobo: recipient.amountKobo,
             clientReference: recipient.clientReference,
@@ -241,7 +214,7 @@ export async function settleRecipientSuccess(
         userId: giveaway.userId,
         businessId: giveaway.businessId ?? undefined,
         type: "GIVEAWAY",
-        service: `${recipientNetwork(giveaway, recipient)}_${giveaway.type}`,
+        service: `${giveaway.network}_${giveaway.type}`,
         providerCostKobo: providerCostKobo ?? undefined,
         profitKobo: providerCostKobo != null ? recipient.amountKobo - providerCostKobo : undefined,
         clientReference: recipient.clientReference,

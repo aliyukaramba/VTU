@@ -1,53 +1,58 @@
+import { parseAndDedupeRecipients } from "@/lib/security/phone";
 import { assertValidKobo } from "@/lib/wallet/money";
 import { getWalletBalance } from "@/lib/wallet/service";
-import { planGiveaway, type Network, type SkippedRecipient } from "@/lib/giveaway/plan";
 
 export interface GiveawayPreviewInput {
-  type: "DATA" | "AIRTIME";
-  dataSize?: string; // DATA only, e.g. "1GB"
-  airtimeAmountKobo?: number; // AIRTIME only
   rawRecipientInput: string;
+  amountPerRecipientKobo: number;
   walletId: string;
 }
 
 export interface GiveawayPreview {
-  type: "DATA" | "AIRTIME";
-  dataSize: string | null;
-  recipients: { raw: string; normalized: string; network: Network; amountKobo: number }[];
-  sendableCount: number;
-  skipped: SkippedRecipient[];
+  recipientsFound: number;
+  validCount: number;
+  invalidCount: number;
   duplicateCount: number;
-  networkCounts: Record<Network, number>;
+  validRecipients: { raw: string; normalized: string }[];
+  invalidFragments: string[];
+  amountPerRecipientKobo: number;
   totalAmountKobo: number;
   walletBalanceKobo: number;
   sufficientFunds: boolean;
 }
 
 /**
- * Pure preview step: no database writes, no fund reservation. It uses the same planGiveaway the create step uses,
- * so the review screen and the saved Giveaway always agree. Call createGiveaway only after the person approves it.
+ * Pure preview step (spec §14, steps 1–11): no database writes, no
+ * fund reservation. This is what powers the "12 recipients found, 10
+ * valid, 2 duplicates removed" screen the person reviews and confirms
+ * before anything is created. Call confirmGiveaway (create.ts) only
+ * after they approve this.
  */
 export async function buildGiveawayPreview(input: GiveawayPreviewInput): Promise<GiveawayPreview> {
-  const plan = await planGiveaway({
-    type: input.type,
-    dataSize: input.dataSize,
-    airtimeAmountKobo: input.airtimeAmountKobo,
-    rawRecipientInput: input.rawRecipientInput,
-  });
+  if (input.amountPerRecipientKobo <= 0) {
+    throw new Error("Amount per recipient must be greater than zero");
+  }
 
-  assertValidKobo(plan.totalAmountKobo);
+  const { valid, invalid, duplicateCount } = parseAndDedupeRecipients(input.rawRecipientInput);
+
+  const totalAmountKobo = input.amountPerRecipientKobo * valid.length;
+  if (!Number.isSafeInteger(totalAmountKobo)) {
+    throw new Error("Giveaway total exceeds the safe integer range — reduce recipient count or amount");
+  }
+  assertValidKobo(totalAmountKobo);
+
   const wallet = await getWalletBalance(input.walletId);
 
   return {
-    type: input.type,
-    dataSize: input.dataSize ?? null,
-    recipients: plan.sendable.map((r) => ({ raw: r.raw, normalized: r.normalized, network: r.network, amountKobo: r.amountKobo })),
-    sendableCount: plan.sendable.length,
-    skipped: plan.skipped,
-    duplicateCount: plan.duplicateCount,
-    networkCounts: plan.networkCounts,
-    totalAmountKobo: plan.totalAmountKobo,
+    recipientsFound: valid.length + invalid.length + duplicateCount,
+    validCount: valid.length,
+    invalidCount: invalid.length,
+    duplicateCount,
+    validRecipients: valid.map((v) => ({ raw: v.raw, normalized: v.normalized as string })),
+    invalidFragments: invalid.map((v) => v.raw),
+    amountPerRecipientKobo: input.amountPerRecipientKobo,
+    totalAmountKobo,
     walletBalanceKobo: wallet.spendableKobo,
-    sufficientFunds: wallet.spendableKobo >= plan.totalAmountKobo,
+    sufficientFunds: wallet.spendableKobo >= totalAmountKobo,
   };
 }
