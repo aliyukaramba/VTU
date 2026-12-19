@@ -36,14 +36,6 @@ export function useTransaction(id: string) {
   return useQuery({ queryKey: queryKeys.transaction(id), queryFn: () => transactionsApi.get(id), enabled: !!id });
 }
 
-/** Plans for every network, for the Giveaway (it picks each recipient's network from their number). */
-export function useAllDataPlans() {
-  return useQuery({
-    queryKey: queryKeys.dataPlansAll,
-    queryFn: () => servicesApi.dataPlans(),
-  });
-}
-
 export function useDataPlans(network: Network | null) {
   return useQuery({
     queryKey: queryKeys.dataPlans(network ?? ""),

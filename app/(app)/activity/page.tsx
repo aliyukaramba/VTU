@@ -110,7 +110,7 @@ export default async function ActivityPage() {
           <Link href={`/giveaway/${g.id}`} className="tap-scale glass-card flex items-center justify-between px-4 py-3.5">
             <div>
               <p className="text-[14px] font-medium">
-                Giveaway · {g.network ? g.network : "Multi-network"} {g.type === "DATA" ? "data" : "airtime"}
+                Giveaway · {g.network} {g.type === "DATA" ? "data" : "airtime"}
               </p>
               <p className="text-[12px] text-ink-faint">
                 {g.recipientCount} {g.recipientCount === 1 ? "recipient" : "recipients"} ·{" "}
