@@ -8,7 +8,7 @@ import type { ExpoConfig, ConfigContext } from "expo/config";
  */
 const APP_NAME = "SC Data";
 const APP_SLUG = "vtu-mobile";
-const IOS_BUNDLE_ID = "com.example.vtu.mobile";
+const IOS_BUNDLE_ID = "com.sentinelcore.scdata";
 const ANDROID_PACKAGE = "com.sentinelcore.scdata";
 const SCHEME = "vtu";
 
