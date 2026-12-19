@@ -7,7 +7,6 @@ export const queryKeys = {
   transactionsAll: ["transactions"] as const,
   transaction: (id: string) => ["transaction", id] as const,
   dataPlans: (network: string) => ["data-plans", network] as const,
-  dataPlansAll: ["data-plans", "all"] as const,
   cablePackages: (provider: string) => ["cable-packages", provider] as const,
   notifications: ["notifications"] as const,
   unreadCount: ["notifications", "unread"] as const,
