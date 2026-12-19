@@ -9,8 +9,8 @@ export const giveaways = pgTable(
     userId: text("user_id").notNull(),
     businessId: text("business_id"),
     type: serviceTypeEnum("type").notNull(), // DATA | AIRTIME
-    network: networkEnum("network").notNull(),
-    serviceProductId: text("service_product_id"), // plan chosen, null for fixed-amount airtime
+    network: networkEnum("network"), // null for multi-network giveaways; each recipient has its own
+    serviceProductId: text("service_product_id"), // legacy single-plan giveaways; null otherwise
     recipientCount: integer("recipient_count").notNull().default(0),
     totalAmountKobo: koboColumn("total_amount_kobo").notNull().default(0),
     reservedAmountKobo: koboColumn("reserved_amount_kobo").notNull().default(0),
@@ -37,6 +37,8 @@ export const giveawayRecipients = pgTable(
     phoneNumber: text("phone_number").notNull(), // as entered
     normalizedPhoneNumber: text("normalized_phone_number").notNull(), // E.164, dedup key
     recipientName: text("recipient_name"),
+    network: networkEnum("network"), // detected from the phone number
+    serviceProductId: text("service_product_id"), // the plan for this recipient's network
     amountKobo: koboColumn("amount_kobo").notNull(),
     status: giveawayRecipientStatusEnum("status").notNull().default("PENDING"),
     provider: text("provider"),
