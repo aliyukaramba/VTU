@@ -7,10 +7,19 @@ import { wallets } from "@/lib/db/schema";
 import { buildGiveawayPreview } from "@/lib/giveaway/preview";
 import { validationResponse } from "@/lib/http/validation";
 
-const previewSchema = z.object({
-  rawRecipientInput: z.string().min(1),
-  amountPerRecipientNaira: z.number().positive(),
-});
+// No network here: each recipient's network is detected from their number.
+const previewSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("DATA"),
+    dataSize: z.string().min(1).max(20),
+    rawRecipientInput: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal("AIRTIME"),
+    amountPerRecipientNaira: z.number().positive(),
+    rawRecipientInput: z.string().min(1),
+  }),
+]);
 
 export async function POST(req: Request) {
   let session;
@@ -26,6 +35,14 @@ export async function POST(req: Request) {
     return validationResponse(parsed.error);
   }
 
+  let airtimeAmountKobo: number | undefined;
+  if (parsed.data.type === "AIRTIME") {
+    airtimeAmountKobo = Math.round(parsed.data.amountPerRecipientNaira * 100);
+    if (airtimeAmountKobo < 5_000 || airtimeAmountKobo > 5_000_000) {
+      return NextResponse.json({ error: "Airtime per recipient must be between ₦50 and ₦50,000." }, { status: 422 });
+    }
+  }
+
   const wallet = await db.query.wallets.findFirst({
     where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, session.user.id)),
   });
@@ -35,8 +52,10 @@ export async function POST(req: Request) {
 
   try {
     const preview = await buildGiveawayPreview({
+      type: parsed.data.type,
+      dataSize: parsed.data.type === "DATA" ? parsed.data.dataSize : undefined,
+      airtimeAmountKobo,
       rawRecipientInput: parsed.data.rawRecipientInput,
-      amountPerRecipientKobo: Math.round(parsed.data.amountPerRecipientNaira * 100),
       walletId: wallet.id,
     });
     return NextResponse.json(preview);
