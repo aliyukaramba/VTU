@@ -5,7 +5,8 @@ import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { serviceProducts, users, wallets } from "@/lib/db/schema";
 import { resolvePrice } from "@/lib/pricing/service";
-import { createGiveaway, GiveawayLimitError } from "@/lib/giveaway/create";
+import { createGiveaway, findGiveawayByIdempotencyKey, GiveawayLimitError } from "@/lib/giveaway/create";
+import { readConsumerIdempotencyKey } from "@/lib/transactions/consumer-idempotency";
 import { ServiceUnavailableError, getSettings } from "@/lib/settings/service";
 import { InsufficientFundsError } from "@/lib/wallet/errors";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
@@ -31,6 +32,17 @@ export async function POST(req: Request) {
     session = await requireSession();
   } catch {
     return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
+  }
+
+  // A retry with the same key returns the Giveaway already created, before any other check can refuse it
+  // (the PIN prompt, the rate limit or the velocity limit would otherwise block a retry of a Giveaway that exists).
+  const idem = readConsumerIdempotencyKey(req, session.user.id);
+  if (!idem.ok) {
+    return NextResponse.json({ error: "Invalid Idempotency-Key header." }, { status: 400 });
+  }
+  if (idem.key) {
+    const existing = await findGiveawayByIdempotencyKey(idem.key);
+    if (existing) return NextResponse.json(existing, { status: 201 });
   }
 
   const rate = await checkRateLimit(`giveaway-create:${session.user.id}`, 5, 60);
@@ -97,6 +109,7 @@ export async function POST(req: Request) {
       serviceProductId: parsed.data.serviceProductId,
       amountPerRecipientKobo,
       rawRecipientInput: parsed.data.rawRecipientInput,
+      idempotencyKey: idem.key ?? undefined,
     });
 
     return NextResponse.json(result, { status: 201 });
