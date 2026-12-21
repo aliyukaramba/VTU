@@ -19,7 +19,7 @@ import { useTheme, spacing, fontSize } from "@/theme";
 import { TWO_FACTOR_REQUIRED, TWO_FACTOR_INVALID } from "@/constants/auth-codes";
 import { isSignInBioOn } from "@/storage/biometric";
 
-type Values = { email: string; password: string; totp?: string };
+type Values = { identifier: string; password: string; totp?: string };
 
 export default function LoginScreen() {
   const { colors } = useTheme();
@@ -33,7 +33,7 @@ export default function LoginScreen() {
 
   const { control, handleSubmit } = useForm<Values>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "", totp: "" },
+    defaultValues: { identifier: "", password: "", totp: "" },
   });
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export default function LoginScreen() {
       setFormError(null);
       try {
         const res = await authApi.login({
-          email: values.email,
+          identifier: values.identifier,
           password: values.password,
           totp: needsTwoFactor && values.totp ? values.totp : undefined,
         });
@@ -93,7 +93,7 @@ export default function LoginScreen() {
           </>
         ) : null}
 
-        <FormField control={control} name="email" label="Email address" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" />
+        <FormField control={control} name="identifier" label="Email or phone number" autoCapitalize="none" autoComplete="username" textContentType="username" placeholder="you@example.com or 08012345678" />
         <FormField control={control} name="password" label="Password" secureTextEntry autoComplete="password" textContentType="password" placeholder="Your password" />
         {needsTwoFactor ? (
           <FormField control={control} name="totp" label="Authenticator code" keyboardType="number-pad" maxLength={6} placeholder="123456" />

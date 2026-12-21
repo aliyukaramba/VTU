@@ -1,7 +1,7 @@
 import { api, call } from "./client";
 import type { LoginResponse, RefreshResponse } from "@/types/api";
 
-export type LoginInput = { email: string; password: string; totp?: string };
+export type LoginInput = { identifier: string; password: string; totp?: string };
 export type RegisterInput = {
   email: string;
   password: string;

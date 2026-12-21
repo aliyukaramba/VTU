@@ -9,7 +9,7 @@ import { Field, FormNotice } from "@/components/ui/Field";
 import { friendlySignInError, TWO_FACTOR_REQUIRED } from "@/lib/errors/friendly";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,8 +18,8 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim() || !password) {
-      setError("Enter your email and password to sign in.");
+    if (!identifier.trim() || !password) {
+      setError("Enter your email or phone number and password to sign in.");
       return;
     }
     if (needsCode && !code.trim()) {
@@ -31,7 +31,7 @@ export default function LoginPage() {
 
     let result: Awaited<ReturnType<typeof signIn>>;
     try {
-      result = await signIn("credentials", { email: email.trim(), password, totp: code.trim(), redirect: false });
+      result = await signIn("credentials", { identifier: identifier.trim(), password, totp: code.trim(), redirect: false });
     } catch {
       setError("We couldn't reach the server. Check your internet connection and try again.");
       setLoading(false);
@@ -63,7 +63,7 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-4">
         <GlassCard className="flex flex-col gap-4">
-          <Field label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          <Field label="Email or phone number" type="text" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="you@example.com or 08012345678" />
           <Field
             label="Password"
             type="password"

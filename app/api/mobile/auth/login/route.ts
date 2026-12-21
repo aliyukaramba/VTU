@@ -7,11 +7,15 @@ import { validationResponse } from "@/lib/http/validation";
 
 export const dynamic = "force-dynamic";
 
-const schema = z.object({
-  email: z.string().trim().email("Enter a valid email address.").max(255),
-  password: z.string().min(1, "Enter your password.").max(128),
-  totp: z.string().trim().max(16).optional(),
-});
+// "identifier" is an email or phone number. "email" is still accepted for app builds that predate phone login.
+const schema = z
+  .object({
+    identifier: z.string().trim().min(3).max(255).optional(),
+    email: z.string().trim().max(255).optional(),
+    password: z.string().min(1, "Enter your password.").max(128),
+    totp: z.string().trim().max(16).optional(),
+  })
+  .refine((d) => Boolean(d.identifier ?? d.email), { message: "Enter your email or phone number.", path: ["identifier"] });
 
 const TWO_FACTOR_MESSAGES: Record<string, string> = {
   TWO_FACTOR_REQUIRED: "Enter the 6-digit code from your authenticator app to continue.",
@@ -31,7 +35,7 @@ export async function POST(req: Request) {
   let user: AuthorizedUser | null;
   try {
     user = await authorizeCredentials(
-      { email: parsed.data.email, password: parsed.data.password, totp: parsed.data.totp },
+      { identifier: parsed.data.identifier ?? parsed.data.email, password: parsed.data.password, totp: parsed.data.totp },
       { headers: { "x-forwarded-for": clientIp(req) } }
     );
   } catch (err) {
@@ -46,7 +50,7 @@ export async function POST(req: Request) {
   }
 
   if (!user) {
-    return NextResponse.json({ error: "That email or password isn't right." }, { status: 401 });
+    return NextResponse.json({ error: "That email or phone number and password isn't right." }, { status: 401 });
   }
 
   const authAt = Math.floor(Date.now() / 1000);
