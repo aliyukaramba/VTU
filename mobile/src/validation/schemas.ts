@@ -23,7 +23,8 @@ const meter = z.string().trim().regex(/^\d{6,13}$/, "Enter a valid meter number.
 const smartcard = z.string().trim().regex(/^\d{8,12}$/, "Enter a valid smartcard or IUC number.");
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Enter a valid email address."),
+  // An email or a phone number. The server decides which one it is.
+  identifier: z.string().trim().min(3, "Enter your email or phone number."),
   password: z.string().min(1, "Enter your password."),
   totp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code.").optional().or(z.literal("")),
 });

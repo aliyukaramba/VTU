@@ -9,23 +9,41 @@ import { recordAuditLog } from "@/lib/security/audit";
 import { checkLoginRateLimit } from "@/lib/rate-limit/login";
 import { verifySecondFactor } from "@/lib/security/two-factor";
 import { TWO_FACTOR_INVALID, TWO_FACTOR_REQUIRED } from "@/lib/errors/friendly";
+import { normalizeNigerianPhone } from "@/lib/security/phone";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/** Credential check shared by NextAuth (web) and the mobile login route. */
-export const authorizeCredentials = async (credentials: any, req: any): Promise<any> => {
-    const email = credentials?.email?.trim().toLowerCase();
-    const password = credentials?.password;
-    if (!email || !password) return null;
+/**
+ * Looks an account up by email (anything with "@") or by phone number (normalized to the stored form).
+ * Returns null when the identifier is neither, so it fails the same way as a wrong password.
+ */
+function identifierLookup(identifier: string): { key: string; where: ReturnType<typeof eq> } | null {
+  if (identifier.includes("@")) {
+    const email = identifier.toLowerCase();
+    return { key: email, where: eq(users.email, email) };
+  }
+  const phone = normalizeNigerianPhone(identifier);
+  if (!phone) return null;
+  return { key: phone, where: eq(users.phoneNumber, phone) };
+}
 
-    // Brute-force protection keyed on email + IP, independent of
+/** Credential check shared by NextAuth (web) and the mobile login route. Accepts an email or a phone number. */
+export const authorizeCredentials = async (credentials: any, req: any): Promise<any> => {
+    // "identifier" is the email or phone; "email" is still accepted for app builds that predate phone login.
+    const rawIdentifier = String(credentials?.identifier ?? credentials?.email ?? "").trim();
+    const password = credentials?.password;
+    if (!rawIdentifier || !password) return null;
+
+    const lookup = identifierLookup(rawIdentifier);
+
+    // Brute-force protection keyed on the identifier + IP, independent of
     // any WAF/edge rate limiting — see lib/rate-limit/login.ts.
     const ip = req.headers?.["x-forwarded-for"]?.toString().split(",")[0] ?? "unknown";
-    const allowed = await checkLoginRateLimit(email, ip);
+    const allowed = await checkLoginRateLimit(lookup?.key ?? rawIdentifier.toLowerCase(), ip);
     if (!allowed) {
       throw new Error("Too many login attempts. Try again in a few minutes.");
     }
 
-    const user = await db.query.users.findFirst({ where: eq(users.email, email) });
+    const user = lookup ? await db.query.users.findFirst({ where: lookup.where }) : undefined;
 
     // Constant-shape response whether the user exists or not, so
     // login timing/behavior doesn't leak account existence.
@@ -37,7 +55,7 @@ export const authorizeCredentials = async (credentials: any, req: any): Promise<
         actor: "SYSTEM",
         action: "LOGIN_FAILED",
         entity: "user",
-        entityId: user?.id ?? email,
+        entityId: user?.id ?? lookup?.key ?? "unknown",
         ipAddress: ip,
       });
       return null;
@@ -82,9 +100,9 @@ export const authOptions: NextAuthOptions = {
   },
   providers: [
     CredentialsProvider({
-      name: "Email and password",
+      name: "Email or phone and password",
       credentials: {
-        email: { label: "Email", type: "email" },
+        identifier: { label: "Email or phone number", type: "text" },
         password: { label: "Password", type: "password" },
       },
       authorize: authorizeCredentials,
