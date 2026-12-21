@@ -63,7 +63,7 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-4">
         <GlassCard className="flex flex-col gap-4">
-          <Field label="Email or phone number" type="text" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="you@example.com or 08012345678" />
+          <Field label="Email or phone number" type="text" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Email or phone" />
           <Field
             label="Password"
             type="password"
