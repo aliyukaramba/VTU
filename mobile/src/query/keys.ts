@@ -11,5 +11,6 @@ export const queryKeys = {
   notifications: ["notifications"] as const,
   unreadCount: ["notifications", "unread"] as const,
   promotions: ["promotions"] as const,
+  socialLinks: ["socialLinks"] as const,
   referrals: ["referrals"] as const,
 };

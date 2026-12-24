@@ -2,12 +2,11 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
-import { Bell, Plus, ShieldCheck, ChevronRight, Inbox } from "lucide-react-native";
+import { Bell, Plus, Inbox } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
-import { Card } from "@/components/Card";
 import { QuickLinks } from "@/components/QuickLinks";
-import { PromoSlider } from "@/components/PromoSlider";
+import { HomeSlider } from "@/components/HomeSlider";
 import { TransactionRow } from "@/components/TransactionRow";
 import { Skeleton, SkeletonCard } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -67,17 +66,6 @@ function SignedInHome() {
         </Pressable>
       </View>
 
-      {account && !account.emailVerified ? (
-        <Card onPress={() => router.push("/profile/verify")} style={{ marginTop: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLabel="Verify your email">
-          <ShieldCheck size={18} color={colors.warning} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Verify your email</Text>
-            <Text style={[styles.cardSub, { color: colors.textMuted }]}>Keeps your account secure.</Text>
-          </View>
-          <ChevronRight size={16} color={colors.textMuted} />
-        </Card>
-      ) : null}
-
       <View style={{ height: spacing.md }} />
       {me.isLoading ? (
         <Skeleton height={150} style={{ borderRadius: radius.lg }} />
@@ -107,7 +95,7 @@ function SignedInHome() {
       <Text style={[styles.section, { color: colors.text }]}>Quick services</Text>
       <QuickLinks />
 
-      <PromoSlider />
+      <HomeSlider showVerify={!!account && !account.emailVerified} />
 
       <View style={styles.sectionRow}>
         <Text style={[styles.section, { color: colors.text }]}>Recent activity</Text>
@@ -185,8 +173,6 @@ const styles = StyleSheet.create({
   badgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#FFFFFF", fontWeight: "800" },
-  cardTitle: { fontSize: fontSize.body, fontWeight: "700" },
-  cardSub: { fontSize: fontSize.caption, marginTop: 2 },
   balanceLabel: { color: "rgba(255,255,255,0.7)", fontSize: fontSize.caption, fontWeight: "600", letterSpacing: 1, textTransform: "uppercase" },
   balance: { color: "#FFFFFF", fontSize: 32, fontWeight: "500", letterSpacing: -0.5, marginTop: spacing.xs, fontVariant: ["tabular-nums"] },
   reserved: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: spacing.xxs },
