@@ -4,9 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import { ShieldCheck, X } from "lucide-react-native";
 import { Text } from "@/components/Text";
-import { usePromotions, useSocialLinks } from "@/query/hooks";
+import { usePromotions } from "@/query/hooks";
 import type { Promotion } from "@/api/promotions.api";
-import type { SocialLinks } from "@/api/social.api";
 import { useTheme, spacing, radius, fontSize } from "@/theme";
 
 const AUTO_ADVANCE_MS = 5000;
@@ -31,15 +30,12 @@ function paletteFor(id: string) {
   return PROMO_PALETTES[sum % PROMO_PALETTES.length];
 }
 
-const SOCIAL_LABELS: Record<keyof SocialLinks, string> = { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", x: "X" };
-
 type Slide =
   | { key: "verify"; kind: "verify" }
-  | { key: "socials"; kind: "socials"; links: [keyof SocialLinks, string][] }
   | { key: string; kind: "promo"; promo: Promotion };
 
 /**
- * Home-screen carousel. Holds the verify-email prompt, the follow-us card and the admin promo cards.
+ * Home-screen carousel. Holds the verify-email prompt and the admin promo cards.
  * The verify and follow-us cards have an X that hides them until the app restarts; promo cards have none,
  * since admins decide when they run. Advances automatically and wraps back to the first card.
  */
@@ -48,13 +44,10 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const promos = usePromotions();
-  const social = useSocialLinks();
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
 
-  const socialEntries = (Object.entries(social.data ?? {}) as [keyof SocialLinks, string][]).filter(([, url]) => !!url);
   const slides: Slide[] = [];
   if (showVerify) slides.push({ key: "verify", kind: "verify" });
-  if (socialEntries.length > 0) slides.push({ key: "socials", kind: "socials", links: socialEntries });
   for (const promo of promos.data ?? []) slides.push({ key: `promo-${promo.id}`, kind: "promo", promo });
   const items = slides.filter((s) => !dismissed.has(s.key));
 
@@ -128,33 +121,6 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
                   <CtaPill label="Verify now →" onPress={() => router.push("/profile/verify")} />
                 </View>
                 <Dismiss label="Hide verify your email" onPress={() => dismiss(item.key)} />
-              </View>
-            );
-          }
-          if (item.kind === "socials") {
-            return (
-              <View style={shell}>
-                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                <View style={styles.content}>
-                  <View>
-                    <Text style={styles.title} numberOfLines={1}>Follow our socials</Text>
-                    <Text style={styles.body} numberOfLines={2}>Get updates, offers and support.</Text>
-                  </View>
-                  <View style={styles.pills}>
-                    {item.links.map(([key, url]) => (
-                      <Pressable
-                        key={key}
-                        accessibilityRole="link"
-                        accessibilityLabel={`Follow us on ${SOCIAL_LABELS[key]}`}
-                        onPress={() => Linking.openURL(url).catch(() => {})}
-                        style={styles.pill}
-                      >
-                        <Text style={styles.pillText}>{SOCIAL_LABELS[key]}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
-                <Dismiss label="Hide follow our socials" onPress={() => dismiss(item.key)} />
               </View>
             );
           }
@@ -238,9 +204,6 @@ const styles = StyleSheet.create({
   body: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: 2 },
   cta: { alignSelf: "flex-start", backgroundColor: WHITE, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   ctaText: { fontSize: fontSize.caption, fontWeight: "700" },
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  pill: { backgroundColor: WHITE, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
-  pillText: { color: "#123F78", fontSize: fontSize.caption, fontWeight: "700" },
   tagRow: { minHeight: 22, flexDirection: "row" },
   newTag: { backgroundColor: "#FBBF24", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
   newTagText: { color: "#1F2937", fontSize: 11, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" },
