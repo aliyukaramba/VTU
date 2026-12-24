@@ -18,10 +18,12 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/query/keys";
 import type { z } from "zod";
+import { useTheme, spacing } from "@/theme";
 
 type Values = z.input<typeof profileSchema>;
 
 export default function EditProfileScreen() {
+  const { colors } = useTheme();
   const me = useMe();
   const toast = useToast();
   const router = useRouter();
@@ -72,7 +74,7 @@ export default function EditProfileScreen() {
       <FormField control={control} name="line1" label="Address" autoCapitalize="words" hint="Optional" />
       <FormField control={control} name="city" label="City" autoCapitalize="words" hint="Optional" />
       <FormField control={control} name="state" label="State" autoCapitalize="words" hint="Optional" />
-      {errors.root ? <Text style={{ color: "#D92D20", marginBottom: 12 }}>{errors.root.message}</Text> : null}
+      {errors.root ? <Text style={{ color: colors.danger, marginBottom: spacing.md }}>{errors.root.message}</Text> : null}
       <Button title="Save changes" icon={Save} onPress={onSave} loading={submitting} />
     </Screen>
   );

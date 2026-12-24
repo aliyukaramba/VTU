@@ -31,7 +31,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderWidth: 1,
     borderRadius: radius.md,
-    paddingVertical: spacing.sm + 2,
+    minHeight: 52,
+    paddingVertical: spacing.sm,
   },
   text: { fontSize: fontSize.body, fontWeight: "600" },
 });
