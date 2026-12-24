@@ -27,7 +27,7 @@ export default function ServicesScreen() {
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
         <ServiceTile label="Refer & earn" description="Invite friends, earn SC" icon={Gift} tint="mint" onPress={() => router.push("/referrals")} />
-        <ServiceTile label="Giveaway" description="Send data to many people" icon={Users} tint="rose" onPress={() => router.push("/giveaway")} />
+        <ServiceTile label="Send to many" description="Send data to many people" icon={Users} tint="rose" onPress={() => router.push("/giveaway")} />
       </View>
     </Screen>
   );
