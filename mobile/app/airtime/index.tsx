@@ -88,7 +88,7 @@ export default function AirtimeScreen() {
       <FormField control={control} name="amountNaira" label="Amount (₦)" keyboardType="number-pad" placeholder="Enter amount" hint="Between ₦50 and ₦50,000. Airtime is charged at face value." />
 
       {amount > 0 ? (
-        <View style={{ marginTop: spacing.xs }}>
+        <View style={{ marginTop: spacing.sm }}>
           <ScPaymentField priceNaira={amount} onChange={setScUse} />
         </View>
       ) : null}
@@ -111,7 +111,7 @@ export default function AirtimeScreen() {
         </Text>
       ) : null}
 
-      <View style={{ height: spacing.lg }} />
+      <View style={{ height: spacing.md }} />
       <Button title="Review and pay" icon={Phone} onPress={onPay} loading={purchase.submitting} disabled={lowBalance} />
       {purchase.pinModal}
     </Screen>
@@ -130,7 +130,7 @@ function Row({ label, value, colors, strong }: { label: string; value: string; c
 const styles = StyleSheet.create({
   label: { fontSize: fontSize.caption, fontWeight: "700", letterSpacing: 0.3, textTransform: "uppercase", marginBottom: spacing.xs },
   error: { fontSize: fontSize.caption, marginTop: spacing.xs },
-  quick: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: spacing.md },
+  quick: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.xs, marginBottom: spacing.md },
   quickChip: { width: "31%", minHeight: 48, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", alignItems: "center" },
   summaryTitle: { fontSize: fontSize.subtitle, fontWeight: "800", marginBottom: spacing.xs },
   balance: { fontSize: fontSize.caption, marginTop: spacing.sm },

@@ -143,7 +143,7 @@ export default function ElectricityScreen() {
         </Text>
       ) : null}
 
-      <View style={{ height: spacing.lg }} />
+      <View style={{ height: spacing.md }} />
       <Button
         title="Review and pay"
         icon={Zap}
@@ -161,5 +161,5 @@ const styles = StyleSheet.create({
   label: { fontSize: fontSize.caption, fontWeight: "700", letterSpacing: 0.3, textTransform: "uppercase", marginBottom: spacing.xs },
   error: { fontSize: fontSize.caption, marginTop: spacing.xs },
   note: { fontSize: fontSize.caption, marginTop: spacing.sm },
-  balance: { fontSize: fontSize.caption, marginTop: spacing.sm },
+  balance: { fontSize: fontSize.caption, marginTop: spacing.xs },
 });

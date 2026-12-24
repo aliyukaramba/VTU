@@ -35,7 +35,7 @@ export function QuickLinks() {
 
 const styles = StyleSheet.create({
   card: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing.md, paddingVertical: spacing.md },
-  item: { width: "33.33%", alignItems: "center", gap: 6 },
+  item: { width: "33.33%", alignItems: "center", gap: spacing.xs },
   icon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 13, fontWeight: "600", textAlign: "center" },
 });

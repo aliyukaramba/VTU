@@ -1,7 +1,7 @@
 import { Image, ImageSourcePropType, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { NETWORKS } from "@/constants/networks";
-import { useTheme } from "@/theme";
+import { useTheme, fontSize, spacing } from "@/theme";
 import type { Network } from "@/types/api";
 
 // Official network logos, copied from the web app's public/brand/networks.
@@ -45,5 +45,5 @@ const styles = StyleSheet.create({
   badge: { width: 56, height: 56, borderRadius: 28, borderWidth: 3, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   // The radius goes on the image too. iPhone does not clip a square image to its parent's rounded edge.
   logo: { width: "100%", height: "100%", borderRadius: 28 },
-  name: { fontSize: 13, fontWeight: "600", marginTop: 6 },
+  name: { fontSize: fontSize.caption, fontWeight: "600", marginTop: spacing.xs },
 });

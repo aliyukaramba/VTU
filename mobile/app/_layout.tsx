@@ -9,7 +9,7 @@ import { ActivityIndicator, AppState, View } from "react-native";
 import { queryClient } from "@/query/client";
 import { useAuthStore } from "@/store/auth.store";
 import { ToastProvider } from "@/components/Toast";
-import { useTheme } from "@/theme";
+import { useTheme, spacing, fontSize } from "@/theme";
 import { HeaderBack } from "@/components/HeaderBack";
 import { registerForPush } from "@/notifications/push";
 import { hasSeenWelcome } from "@/storage/onboarding";
@@ -110,7 +110,7 @@ function AuthGate() {
 
   if (status === "loading" || welcomeSeen === null) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background, gap: 24 }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background, gap: spacing.xl }}>
         <ScLogo width={96} />
         <ActivityIndicator color={colors.primary} />
       </View>
@@ -133,7 +133,7 @@ function AuthGate() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.primary,
-          headerTitleStyle: { color: colors.text, fontWeight: "700", fontSize: 17 },
+          headerTitleStyle: { color: colors.text, fontWeight: "700", fontSize: fontSize.subtitle },
           headerTitleAlign: "center",
           headerShadowVisible: false,
           headerLeft: ({ canGoBack }) => (canGoBack ? <HeaderBack /> : null),

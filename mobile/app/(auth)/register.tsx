@@ -107,7 +107,7 @@ function Section({ icon: Icon, title, optional, children }: { icon: LucideIcon; 
 }
 
 const styles = StyleSheet.create({
-  section: { borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
+  section: { borderRadius: radius.lg, padding: spacing.md, paddingBottom: spacing.sm, marginBottom: spacing.md },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
   sectionIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   sectionTitle: { fontSize: fontSize.body, fontWeight: "700", flex: 1 },

@@ -13,7 +13,7 @@ export function SkeletonCard({ lines = 3 }: { lines?: number }) {
   return (
     <View style={styles.card}>
       {Array.from({ length: lines }).map((_, i) => (
-        <Skeleton key={i} width={i === lines - 1 ? "60%" : "100%"} height={14} style={{ marginBottom: 10 }} />
+        <Skeleton key={i} width={i === lines - 1 ? "60%" : "100%"} height={14} style={{ marginBottom: spacing.sm }} />
       ))}
     </View>
   );

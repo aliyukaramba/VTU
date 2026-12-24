@@ -9,7 +9,7 @@ import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { supportApi, type SupportTicket } from "@/api/support.api";
 import { toApiError } from "@/api/errors";
-import { useTheme, spacing, fontSize } from "@/theme";
+import { useTheme, spacing, fontSize, radius } from "@/theme";
 
 export default function SupportScreen() {
   const { colors } = useTheme();
@@ -114,14 +114,14 @@ export default function SupportScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: 4, marginBottom: spacing.md },
+  header: { gap: spacing.xxs, marginBottom: spacing.md },
   title: { fontSize: fontSize.title, fontWeight: "700" },
   sub: { fontSize: fontSize.body },
-  label: { fontSize: fontSize.caption, marginBottom: 6 },
-  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingHorizontal: spacing.md, paddingVertical: 12, fontSize: fontSize.body },
+  label: { fontSize: fontSize.caption, marginBottom: spacing.xs },
+  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: fontSize.body },
   multiline: { minHeight: 110, textAlignVertical: "top" },
   error: { marginTop: spacing.md },
-  section: { fontSize: fontSize.subtitle, fontWeight: "700", marginTop: spacing.lg, marginBottom: spacing.sm },
+  section: { fontSize: fontSize.subtitle, fontWeight: "700", marginTop: spacing.xl, marginBottom: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   ticketSubject: { fontSize: fontSize.body, fontWeight: "600" },
 });

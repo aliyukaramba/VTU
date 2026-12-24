@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   tag: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xxs, backgroundColor: "rgba(255,255,255,0.18)", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
   tagText: { color: WHITE, fontSize: 11, fontWeight: "700", letterSpacing: 0.4, textTransform: "uppercase" },
   title: { color: WHITE, fontSize: 20, fontWeight: "800" },
-  body: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: 2 },
+  body: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: spacing.xxs },
   cta: { alignSelf: "flex-start", backgroundColor: WHITE, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   ctaText: { fontSize: fontSize.caption, fontWeight: "700" },
   tagRow: { minHeight: 22, flexDirection: "row" },

@@ -34,8 +34,8 @@ export function SelectChips<T extends string>({ options, value, onChange, label 
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0 },
-  row: { gap: 8, paddingVertical: 2, alignItems: "center" },
-  chip: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 6 },
+  row: { gap: spacing.xs, paddingVertical: spacing.xxs, alignItems: "center" },
+  chip: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: spacing.xs },
   dot: { width: 10, height: 10, borderRadius: 5 },
   text: { fontSize: 15, fontWeight: "600" },
 });
