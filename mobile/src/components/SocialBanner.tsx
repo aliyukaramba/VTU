@@ -42,7 +42,8 @@ export function SocialBanner() {
             style={[
               styles.card,
               {
-                backgroundColor: `${item.color}14`,
+                // Opaque base so the card underneath doesn't show through; the tint sits on top of it.
+                backgroundColor: colors.surface,
                 borderColor: `${item.color}40`,
                 // The first platform sits on top; each one below tucks under it and peeks out.
                 zIndex: items.length - i,
@@ -51,6 +52,7 @@ export function SocialBanner() {
               },
             ]}
           >
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, backgroundColor: `${item.color}14` }]} />
             <View style={[styles.icon, { backgroundColor: `${item.color}26` }]}>
               <Megaphone size={20} color={item.color} />
             </View>
