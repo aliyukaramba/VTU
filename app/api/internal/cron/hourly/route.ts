@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { syncAllPlans } from "@/lib/providers/sync";
 import { pruneHealthLogs } from "@/lib/providers/health";
+import { purgeDueAccounts } from "@/lib/account/deletion";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,13 @@ export async function GET(req: Request) {
   } catch (err) {
     errors.syncPlans = err instanceof Error ? err.message : "Unknown error";
     console.error("[cron:hourly] syncPlans failed", err);
+  }
+
+  try {
+    results.purgeAccounts = await purgeDueAccounts();
+  } catch (err) {
+    errors.purgeAccounts = err instanceof Error ? err.message : "Unknown error";
+    console.error("[cron:hourly] purgeAccounts failed", err);
   }
 
   try {

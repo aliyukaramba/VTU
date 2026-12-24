@@ -157,6 +157,7 @@ function AuthGate() {
         <Stack.Screen name="profile/pin" options={{ title: "Transaction PIN" }} />
         <Stack.Screen name="profile/biometrics" options={{ title: "Face ID & fingerprint" }} />
         <Stack.Screen name="profile/verify" options={{ title: "Verify account" }} />
+        <Stack.Screen name="profile/delete" options={{ title: "Delete account" }} />
       </Stack>
     </>
   );

@@ -31,6 +31,7 @@ export const GET = userRoute(async (_req, session) => {
         emailVerified: user.emailVerifiedAt !== null,
         twoFactorEnabled: user.twoFactorEnabled,
         hasTransactionPin: user.transactionPinHash !== null,
+        deletionScheduledAt: user.deletionScheduledAt ? user.deletionScheduledAt.toISOString() : null,
       },
       profile: profile
         ? {

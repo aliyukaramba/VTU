@@ -26,6 +26,7 @@ export const users = pgTable(
     twoFactorSecret: text("two_factor_secret"), // encrypted at rest, not plaintext TOTP secret
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     lastLoginIp: text("last_login_ip"),
+    deletionScheduledAt: timestamp("deletion_scheduled_at", { withTimezone: true }), // set when the user asks to delete; purged after the grace period
     referralCode: text("referral_code"), // this user's shareable referral code; generated lazily, nullable until first use
     ...timestamps,
   },
