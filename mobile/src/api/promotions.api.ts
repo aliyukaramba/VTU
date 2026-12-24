@@ -4,7 +4,8 @@ export type Promotion = {
   id: string;
   title: string;
   body: string;
-  imageUrl: string;
+  /** Null when the card has no picture. The slider shows the title and text on a coloured panel instead. */
+  imageUrl: string | null;
   actionType: "SCREEN" | "URL";
   /** An app route like "/data" when actionType is SCREEN, or an https link when it is URL. */
   actionTarget: string;

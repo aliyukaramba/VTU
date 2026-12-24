@@ -71,7 +71,11 @@ export function PromoSlider() {
             onPress={() => open(item)}
             style={[styles.card, { width: step - GAP, backgroundColor: colors.surface, borderColor: colors.border }]}
           >
-            <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />
+            {item.imageUrl ? (
+              <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />
+            ) : (
+              <View style={[styles.image, styles.noImage, { backgroundColor: colors.primary }]} />
+            )}
             <View style={styles.text}>
               <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
                 {item.title}
@@ -100,6 +104,7 @@ const styles = StyleSheet.create({
   wrap: { marginTop: spacing.md },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   image: { width: "100%", height: 130, backgroundColor: "#00000010" },
+  noImage: { opacity: 0.9 },
   text: { padding: spacing.md, gap: 2 },
   title: { fontSize: fontSize.body, fontWeight: "700" },
   body: { fontSize: fontSize.caption },
