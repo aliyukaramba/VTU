@@ -1,51 +1,76 @@
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { X } from "lucide-react-native";
+import { ArrowUpRight, Megaphone, X } from "lucide-react-native";
 import { Text } from "@/components/Text";
 import { useSocialLinks } from "@/query/hooks";
 import type { SocialLinks } from "@/api/social.api";
-import { useTheme, spacing, radius } from "@/theme";
+import { useTheme, spacing, radius, fontSize } from "@/theme";
 
-const WHITE = "#FFFFFF";
-const LABELS: Record<keyof SocialLinks, string> = { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", x: "X" };
+/** Brand colour for each platform. The banner takes the colour of the link it promotes. */
+const PLATFORMS: { key: keyof SocialLinks; label: string; color: string }[] = [
+  { key: "instagram", label: "Instagram", color: "#E1306C" },
+  { key: "whatsapp", label: "WhatsApp", color: "#25D366" },
+  { key: "facebook", label: "Facebook", color: "#1877F2" },
+  { key: "x", label: "X", color: "#111111" },
+];
 
-/** Small "follow us" banner above the wallet card. Hidden when no links are set, and after the X is tapped until the app restarts. */
+/**
+ * Small "follow us" banner above the wallet card. It promotes the first platform the admin has set,
+ * in the order above. Hidden when no link is set, and after the X is tapped until the app restarts.
+ */
 export function SocialBanner() {
   const { colors } = useTheme();
   const social = useSocialLinks();
   const [hidden, setHidden] = useState(false);
-  const links = (Object.entries(social.data ?? {}) as [keyof SocialLinks, string][]).filter(([, url]) => !!url);
-  if (hidden || links.length === 0) return null;
+
+  const primary = PLATFORMS.find((p) => !!social.data?.[p.key]);
+  if (hidden || !primary) return null;
+  const url = social.data?.[primary.key] ?? "";
 
   return (
-    <LinearGradient colors={[colors.gradientStart, colors.gradientEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-      <Text style={styles.title}>Follow our socials</Text>
-      <View style={styles.pills}>
-        {links.map(([key, url]) => (
-          <Pressable
-            key={key}
-            accessibilityRole="link"
-            accessibilityLabel={`Follow us on ${LABELS[key]}`}
-            onPress={() => Linking.openURL(url).catch(() => {})}
-            style={styles.pill}
-          >
-            <Text style={styles.pillText}>{LABELS[key]}</Text>
-          </Pressable>
-        ))}
+    <View style={[styles.card, { backgroundColor: `${primary.color}14`, borderColor: `${primary.color}40` }]}>
+      <View style={[styles.icon, { backgroundColor: `${primary.color}26` }]}>
+        <Megaphone size={20} color={primary.color} />
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Hide follow our socials" hitSlop={8} onPress={() => setHidden(true)} style={styles.dismiss}>
-        <X size={13} color={WHITE} />
+      <Text style={[styles.text, { color: colors.text }]}>
+        Follow SC Data on {primary.label} for updates, offers and giveaways.
+      </Text>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`Follow us on ${primary.label}`}
+        onPress={() => Linking.openURL(url).catch(() => {})}
+        style={[styles.follow, { backgroundColor: primary.color }]}
+      >
+        <Text style={styles.followText}>Follow</Text>
+        <ArrowUpRight size={14} color="#FFFFFF" />
       </Pressable>
-    </LinearGradient>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Hide follow our socials"
+        hitSlop={8}
+        onPress={() => setHidden(true)}
+        style={[styles.dismiss, { backgroundColor: colors.surfaceStrong }]}
+      >
+        <X size={14} color={colors.textMuted} />
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.md, paddingVertical: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.xl, gap: spacing.xs },
-  title: { color: WHITE, fontSize: 13, fontWeight: "700" },
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  pill: { backgroundColor: WHITE, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
-  pillText: { color: "#123F78", fontSize: 11, fontWeight: "700" },
-  dismiss: { position: "absolute", top: spacing.xs, right: spacing.xs, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" },
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.sm,
+  },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  text: { flex: 1, fontSize: fontSize.caption, fontWeight: "600", lineHeight: 18 },
+  follow: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
+  followText: { color: "#FFFFFF", fontSize: fontSize.caption, fontWeight: "700" },
+  dismiss: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
 });
