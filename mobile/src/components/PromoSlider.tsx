@@ -71,11 +71,6 @@ export function PromoSlider() {
             onPress={() => open(item)}
             style={[styles.card, { width: step - GAP, backgroundColor: colors.surface, borderColor: colors.border }]}
           >
-            {item.imageUrl ? (
-              <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />
-            ) : (
-              <View style={[styles.image, styles.noImage, { backgroundColor: colors.primary }]} />
-            )}
             <View style={styles.text}>
               <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
                 {item.title}
@@ -86,6 +81,11 @@ export function PromoSlider() {
                 </Text>
               ) : null}
             </View>
+            {item.imageUrl ? (
+              <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />
+            ) : (
+              <View style={[styles.image, styles.noImage, { backgroundColor: colors.primary }]} />
+            )}
           </Pressable>
         )}
       />
@@ -102,10 +102,10 @@ export function PromoSlider() {
 
 const styles = StyleSheet.create({
   wrap: { marginTop: spacing.md },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
-  image: { width: "100%", height: 130, backgroundColor: "#00000010" },
+  card: { flexDirection: "row", alignItems: "center", borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: spacing.sm, gap: spacing.sm },
+  image: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: "#00000010" },
   noImage: { opacity: 0.9 },
-  text: { padding: spacing.md, gap: 2 },
+  text: { flex: 1, gap: 2 },
   title: { fontSize: fontSize.body, fontWeight: "700" },
   body: { fontSize: fontSize.caption },
   dots: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.sm },
