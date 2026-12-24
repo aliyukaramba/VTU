@@ -77,7 +77,7 @@ export default function TransactionsScreen() {
       </View>
 
       {query.isLoading ? (
-        <View style={{ paddingHorizontal: spacing.md }}>
+        <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.md }}>
           <SkeletonCard lines={4} />
         </View>
       ) : query.isError ? (
@@ -119,5 +119,6 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: fontSize.body, paddingVertical: 10 },
   filters: { gap: 8, paddingVertical: 2 },
   chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center" },
-  list: { padding: spacing.md, paddingBottom: spacing.xxl },
+  // Clears the floating tab bar (about 72pt plus the bottom safe area), as Screen does.
+  list: { padding: spacing.md, paddingBottom: 120 },
 });

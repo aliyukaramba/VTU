@@ -274,7 +274,7 @@ export default function GiveawayScreen() {
             </Card>
           </Step>
 
-          {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+          {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger, marginTop: spacing.md }]}>{error}</Text> : null}
           <View style={{ marginTop: spacing.md }}>
             <Button title="Review giveaway" onPress={review} loading={busy} />
           </View>
@@ -288,15 +288,15 @@ export default function GiveawayScreen() {
             {preview.invalidCount > 0 ? <Row label="Invalid numbers" value={String(preview.invalidCount)} colors={colors} danger /> : null}
           </Card>
 
-          <Card style={{ gap: spacing.xs }}>
+          <Card style={{ gap: spacing.xs, marginTop: spacing.md }}>
             <Row label={`${formatKobo(unitKobo)} × ${preview.validCount}`} value={formatKobo(preview.totalAmountKobo)} colors={colors} strong />
             <Row label="Wallet balance" value={formatKobo(preview.walletBalanceKobo)} colors={colors} />
           </Card>
 
-          {!preview.sufficientFunds ? <Text style={[styles.error, { color: colors.danger }]}>Insufficient wallet balance to cover this giveaway.</Text> : null}
-          {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+          {!preview.sufficientFunds ? <Text style={[styles.error, { color: colors.danger, marginTop: spacing.md }]}>Insufficient wallet balance to cover this giveaway.</Text> : null}
+          {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger, marginTop: spacing.md }]}>{error}</Text> : null}
 
-          <View style={styles.actions}>
+          <View style={[styles.actions, { marginTop: spacing.md }]}>
             <View style={{ flex: 1 }}>
               <Button title="Edit" variant="secondary" onPress={() => setPreview(null)} />
             </View>

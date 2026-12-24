@@ -76,7 +76,7 @@ export default function VerifyScreen() {
 
       {!account?.emailVerified ? (
         <>
-          <Button title={codeSent ? "Resend code" : "Send code"} variant="secondary" onPress={onSend} loading={sendGuard.submitting} />
+          <Button title={codeSent ? "Resend code" : "Send code"} variant="secondary" onPress={onSend} loading={sendGuard.submitting} style={{ marginTop: spacing.md }} />
           {codeSent ? (
             <View style={{ marginTop: spacing.lg }}>
               <FormField control={control} name="code" label="Verification code" keyboardType="number-pad" error={errors.code?.message} />

@@ -57,7 +57,7 @@ function Item({ row }: { row: NotificationRow }) {
       <View style={[styles.dot, { backgroundColor: unread ? colors.accent : "transparent" }]} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.title, { color: colors.text }]}>{row.title}</Text>
-        <Text style={[styles.body, { color: colors.textMuted }]}>{row.body}</Text>
+        <Text style={[styles.body, { color: colors.textMuted, marginTop: spacing.xxs }]}>{row.body}</Text>
         <Text style={[styles.time, { color: colors.textMuted }]}>{formatDateTime(row.createdAt)}</Text>
       </View>
     </Pressable>

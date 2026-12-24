@@ -94,6 +94,7 @@ export default function SupportScreen() {
       <Text style={[styles.section, { color: colors.text }]}>Your tickets</Text>
       {tickets === null && !error ? <Text style={{ color: colors.textMuted }}>Loading…</Text> : null}
       {tickets?.length === 0 ? <Text style={{ color: colors.textMuted }}>You haven't opened any tickets yet.</Text> : null}
+      <View style={{ gap: spacing.sm }}>
       {tickets?.map((t) => (
         <Card key={t.id} onPress={() => router.push(`/support/${t.id}`)} accessibilityLabel={`Open ticket ${t.subject}`}>
           <View style={styles.row}>
@@ -107,6 +108,7 @@ export default function SupportScreen() {
           </View>
         </Card>
       ))}
+      </View>
     </Screen>
   );
 }

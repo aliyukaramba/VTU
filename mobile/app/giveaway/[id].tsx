@@ -80,7 +80,7 @@ export default function GiveawayProgressScreen() {
         {error ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.danger }]}>{error}</Text> : null}
       </Card>
 
-      {done ? <Button title="Back to services" variant="secondary" onPress={() => router.replace("/(tabs)/services")} /> : null}
+      {done ? <Button title="Back to services" variant="secondary" onPress={() => router.replace("/(tabs)/services")} style={{ marginTop: spacing.md }} /> : null}
     </Screen>
   );
 }
