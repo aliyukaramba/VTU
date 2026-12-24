@@ -8,6 +8,10 @@ import { useTheme, spacing, radius, fontSize } from "@/theme";
 
 type Platform = { key: keyof SocialLinks; label: string; color: string };
 
+const CARD_HEIGHT = 72;
+/** How much of each card underneath shows below the card on top of it. */
+const PEEK = 12;
+
 /** Brand colour for each platform. Each banner takes the colour of the link it promotes. */
 const PLATFORMS: Platform[] = [
   { key: "instagram", label: "Instagram", color: "#E1306C" },
@@ -17,7 +21,7 @@ const PLATFORMS: Platform[] = [
 ];
 
 /**
- * "Follow us" banners above the wallet card: one per platform the admin has set, stacked vertically.
+ * "Follow us" banners above the wallet card: one per platform the admin has set, stacked like a deck.
  * Each banner has its own X, which hides it until the app restarts. Hidden entirely when no link is set.
  */
 export function SocialBanner() {
@@ -30,10 +34,23 @@ export function SocialBanner() {
 
   return (
     <View style={styles.stack}>
-      {items.map((item) => {
+      {items.map((item, i) => {
         const url = social.data?.[item.key] ?? "";
         return (
-          <View key={item.key} style={[styles.card, { backgroundColor: `${item.color}14`, borderColor: `${item.color}40` }]}>
+          <View
+            key={item.key}
+            style={[
+              styles.card,
+              {
+                backgroundColor: `${item.color}14`,
+                borderColor: `${item.color}40`,
+                // The first platform sits on top; each one below tucks under it and peeks out.
+                zIndex: items.length - i,
+                elevation: items.length - i,
+                marginTop: i === 0 ? 0 : -(CARD_HEIGHT - PEEK),
+              },
+            ]}
+          >
             <View style={[styles.icon, { backgroundColor: `${item.color}26` }]}>
               <Megaphone size={20} color={item.color} />
             </View>
@@ -66,14 +83,14 @@ export function SocialBanner() {
 }
 
 const styles = StyleSheet.create({
-  stack: { marginTop: spacing.md, gap: spacing.sm },
+  stack: { marginTop: spacing.md },
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingVertical: spacing.sm,
+    height: CARD_HEIGHT,
     paddingHorizontal: spacing.sm,
   },
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
