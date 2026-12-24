@@ -17,11 +17,12 @@ import Constants from "expo-constants";
 
 type Tab = "account" | "security" | "activity" | "about";
 
-const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
-  { key: "account", label: "Account", icon: UserRound },
-  { key: "security", label: "Security", icon: ShieldCheck },
-  { key: "activity", label: "Activity", icon: Bell },
-  { key: "about", label: "About", icon: Info },
+/** label sits under the tab icon; title heads the group of rows. */
+const TABS: { key: Tab; label: string; title: string; icon: LucideIcon }[] = [
+  { key: "account", label: "Account", title: "Personal details", icon: UserRound },
+  { key: "security", label: "Security", title: "Sign-in & security", icon: ShieldCheck },
+  { key: "activity", label: "Support", title: "Notifications & support", icon: LifeBuoy },
+  { key: "about", label: "About", title: "App info", icon: Info },
 ];
 
 export default function ProfileScreen() {
@@ -111,12 +112,14 @@ export default function ProfileScreen() {
                   style={styles.tab}
                 >
                   <Icon size={22} color={active ? colors.primary : colors.textMuted} />
+                  <Text style={[styles.tabLabel, { color: active ? colors.primary : colors.textMuted }]}>{t.label}</Text>
                   <View style={[styles.tabLine, { backgroundColor: active ? colors.primary : "transparent" }]} />
                 </Pressable>
               );
             })}
           </View>
 
+          <Text style={[styles.section, { color: colors.textMuted }]}>{TABS.find((t) => t.key === tab)?.title}</Text>
           <View style={[styles.group, { backgroundColor: colors.surface }]}>
             {rows.map((r, i) => (
               <Row key={r.label} {...r} last={i === rows.length - 1} />
@@ -219,9 +222,12 @@ const styles = StyleSheet.create({
 
   tabs: { flexDirection: "row", marginTop: spacing.lg },
   tab: { flex: 1, alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
+  tabLabel: { fontSize: fontSize.caption, fontWeight: "700" },
   tabLine: { width: 56, height: 3, borderRadius: 2 },
 
-  group: { borderRadius: radius.lg, overflow: "hidden", marginTop: spacing.md },
+  section: { fontSize: fontSize.caption, fontWeight: "700", letterSpacing: 0.5, textTransform: "uppercase", marginTop: spacing.lg, marginLeft: spacing.xxs },
+
+  group: { borderRadius: radius.lg, overflow: "hidden", marginTop: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 56 },
   iconWrap: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   rowLabel: { flex: 1, fontSize: fontSize.body, fontWeight: "600" },
