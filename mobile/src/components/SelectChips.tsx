@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
-import { useTheme, radius, fontSize } from "@/theme";
+import { useTheme, radius, fontSize, spacing } from "@/theme";
 
 type Option<T extends string> = { value: T; label: string; brand?: { bg: string; fg: string } };
 type Props<T extends string> = { options: Option<T>[]; value: T | null; onChange: (v: T) => void; label: string };
@@ -35,7 +35,7 @@ export function SelectChips<T extends string>({ options, value, onChange, label 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0 },
   row: { gap: 8, paddingVertical: 2, alignItems: "center" },
-  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 6 },
+  chip: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   text: { fontSize: 15, fontWeight: "600" },
 });

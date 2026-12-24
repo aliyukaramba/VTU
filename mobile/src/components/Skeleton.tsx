@@ -1,5 +1,5 @@
 import { StyleSheet, View, type ViewStyle } from "react-native";
-import { useTheme, radius } from "@/theme";
+import { useTheme, radius, spacing } from "@/theme";
 
 type Props = { width?: number | `${number}%`; height?: number; style?: ViewStyle };
 
@@ -21,5 +21,5 @@ export function SkeletonCard({ lines = 3 }: { lines?: number }) {
 
 const styles = StyleSheet.create({
   base: { borderRadius: radius.sm },
-  card: { padding: 16, gap: 4 },
+  card: { gap: spacing.xxs },
 });
