@@ -46,6 +46,8 @@ export default function DataPurchasePage() {
   const [group, setGroup] = useState<GroupKey | null>(null);
   const [pin, setPin] = useState("");
   const [pinRequired, setPinRequired] = useState(false);
+  // Step 1 collects the network and phone number. Step 2 shows the plans once Next is pressed.
+  const [step, setStep] = useState<"details" | "plans">("details");
   // One key per distinct purchase: a retry after a dropped connection reuses it, so it can't buy twice.
   const attempt = useRef<{ sig: string; key: string } | null>(null);
 
@@ -104,107 +106,143 @@ export default function DataPurchasePage() {
     }
   }
 
+  const canContinue = phone.replace(/\D/g, "").length >= 10;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Buy data" backHref="/dashboard" />
 
-      <div className="grid grid-cols-4 gap-2">
-        {NETWORKS.map((n) => {
-          const active = network === n;
-          return (
-            <button key={n} type="button" onClick={() => setNetwork(n)} aria-pressed={active} className="tap-scale flex flex-col items-center gap-2">
-              <span
+      {step === "details" ? (
+        <>
+          <div className="grid grid-cols-4 gap-2">
+            {NETWORKS.map((n) => {
+              const active = network === n;
+              return (
+                <button key={n} type="button" onClick={() => setNetwork(n)} aria-pressed={active} className="tap-scale flex flex-col items-center gap-2">
+                  <span
+                    className={clsx(
+                      "flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[3px] transition",
+                      active ? "border-[#16bac6] shadow-[0_0_0_3px_rgba(22,186,198,0.25)]" : "border-transparent"
+                    )}
+                  >
+                    <NetworkLogo network={n} />
+                  </span>
+                  <span className={clsx("text-[12px] font-semibold", active ? "text-accent" : "text-ink-muted")}>{NETWORK_LABEL[n]}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <GlassCard>
+            <label htmlFor="recipient-phone" className="text-[13px] text-ink-muted">Recipient phone number</label>
+            <input
+              id="recipient-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0801 234 5678"
+              className="mt-2 w-full bg-transparent text-[18px] text-ink outline-none placeholder:text-ink-faint"
+            />
+          </GlassCard>
+
+          <Button
+            fullWidth
+            disabled={!canContinue}
+            onClick={() => {
+              setError(null);
+              setStep("plans");
+            }}
+          >
+            Next
+          </Button>
+        </>
+      ) : (
+        <>
+          <GlassCard className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] text-ink-muted">Recipient</p>
+              <p className="truncate text-[16px] font-medium">
+                {phone} · {NETWORK_LABEL[network]}
+              </p>
+            </div>
+            <button type="button" onClick={() => setStep("details")} className="shrink-0 text-[13px] font-semibold text-accent">
+              Edit
+            </button>
+          </GlassCard>
+
+          {kinds.length > 1 && (
+            <PlanTabs
+              label="Plan type"
+              variant="segment"
+              value={activeKind}
+              onChange={setKind}
+              options={kinds.map((k) => ({ value: k, label: PLAN_KIND_LABEL[k], count: plans.filter((p) => planKind(p.name) === k).length }))}
+            />
+          )}
+
+          {groups.length > 0 && (
+            <PlanTabs
+              label="Plan duration"
+              value={activeGroup ?? "daily"}
+              onChange={setGroup}
+              options={groups.map((g) => ({ value: g, label: PLAN_GROUP_LABEL[g], count: kindPlans.filter((p) => groupOf(p.validity) === g).length }))}
+            />
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            {shown.map((plan) => (
+              <button
+                key={plan.id}
+                onClick={() => setSelectedPlan(plan)}
+                aria-pressed={selectedPlan?.id === plan.id}
                 className={clsx(
-                  "flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-[3px] transition",
-                  active ? "border-[#16bac6] shadow-[0_0_0_3px_rgba(22,186,198,0.25)]" : "border-transparent"
+                  "tap-scale glass-card flex flex-col items-start gap-1 px-4 py-3.5 text-left",
+                  selectedPlan?.id === plan.id && "outline outline-2 outline-offset-2 outline-[#16bac6]"
                 )}
               >
-                <NetworkLogo network={n} />
-              </span>
-              <span className={clsx("text-[12px] font-semibold", active ? "text-accent" : "text-ink-muted")}>{NETWORK_LABEL[n]}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {kinds.length > 1 && (
-        <PlanTabs
-          label="Plan type"
-          variant="segment"
-          value={activeKind}
-          onChange={setKind}
-          options={kinds.map((k) => ({ value: k, label: PLAN_KIND_LABEL[k], count: plans.filter((p) => planKind(p.name) === k).length }))}
-        />
-      )}
-
-      {groups.length > 0 && (
-        <PlanTabs
-          label="Plan duration"
-          value={activeGroup ?? "daily"}
-          onChange={setGroup}
-          options={groups.map((g) => ({ value: g, label: PLAN_GROUP_LABEL[g], count: kindPlans.filter((p) => groupOf(p.validity) === g).length }))}
-        />
-      )}
-
-      <div className="grid grid-cols-2 gap-3">
-        {shown.map((plan) => (
-          <button
-            key={plan.id}
-            onClick={() => setSelectedPlan(plan)}
-            className={clsx(
-              "tap-scale glass-card flex flex-col items-start gap-1 px-4 py-3.5 text-left",
-              selectedPlan?.id === plan.id && "outline outline-2 outline-offset-2 outline-[#16bac6]"
+                <span className="font-display text-[16px] font-semibold">{plan.capacity}</span>
+                <span className="text-[12px] text-ink-faint">{plan.validity}</span>
+                <span className="mt-1 text-[14px] font-medium text-accent">{formatNaira(plan.priceKobo)}</span>
+              </button>
+            ))}
+            {plans.length === 0 && (
+              <p className="col-span-2 py-6 text-center text-[13px] text-ink-muted">No plans available for {NETWORK_LABEL[network]} right now.</p>
             )}
-          >
-            <span className="font-display text-[16px] font-semibold">{plan.capacity}</span>
-            <span className="text-[12px] text-ink-faint">{plan.validity}</span>
-            <span className="mt-1 text-[14px] font-medium text-accent">{formatNaira(plan.priceKobo)}</span>
-          </button>
-        ))}
-        {plans.length === 0 && (
-          <p className="col-span-2 py-6 text-center text-[13px] text-ink-muted">No plans available for {network} right now.</p>
-        )}
-      </div>
+          </div>
 
-      <GlassCard>
-        <label className="text-[13px] text-ink-muted">Recipient phone number</label>
-        <input
-          type="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="0801 234 5678"
-          className="mt-2 w-full bg-transparent text-[18px] text-ink outline-none placeholder:text-ink-faint"
-        />
-      </GlassCard>
+          {selectedPlan && <ScPaymentField priceKobo={selectedPlan.priceKobo} onChange={setScAmount} />}
 
-      {selectedPlan && <ScPaymentField priceKobo={selectedPlan.priceKobo} onChange={setScAmount} />}
+          {pinRequired && (
+            <GlassCard>
+              <label htmlFor="transaction-pin" className="text-[13px] text-ink-muted">Transaction PIN</label>
+              <input
+                id="transaction-pin"
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                placeholder="••••"
+                className="mt-2 w-full bg-transparent text-[18px] text-ink outline-none placeholder:text-ink-faint"
+              />
+            </GlassCard>
+          )}
 
-      {pinRequired && (
-        <GlassCard>
-          <label className="text-[13px] text-ink-muted">Transaction PIN</label>
-          <input
-            type="password"
-            inputMode="numeric"
-            maxLength={6}
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
-            placeholder="••••"
-            className="mt-2 w-full bg-transparent text-[18px] text-ink outline-none placeholder:text-ink-faint"
-          />
-        </GlassCard>
+          {error && <p className="text-[13px] text-danger">{error}</p>}
+
+          <Button fullWidth onClick={handlePurchase} disabled={loading || !selectedPlan}>
+            {loading
+              ? "Processing…"
+              : selectedPlan
+                ? scAmount * 100 >= selectedPlan.priceKobo
+                  ? "Pay with SC"
+                  : `Pay ${formatNaira(selectedPlan.priceKobo - scAmount * 100)}`
+                : "Choose a plan"}
+          </Button>
+        </>
       )}
-
-      {error && <p className="text-[13px] text-danger">{error}</p>}
-
-      <Button fullWidth onClick={handlePurchase} disabled={loading}>
-        {loading
-          ? "Processing…"
-          : selectedPlan
-            ? scAmount * 100 >= selectedPlan.priceKobo
-              ? "Pay with SC"
-              : `Pay ${formatNaira(selectedPlan.priceKobo - scAmount * 100)}`
-            : "Continue"}
-      </Button>
     </div>
   );
 }
