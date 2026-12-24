@@ -19,9 +19,15 @@ export const promotionBase = z.object({
   actionTarget: z.string().trim().min(1, "Choose where the card goes.").max(500),
   sortOrder: z.number().int().min(0).max(999).default(0),
   enabled: z.boolean().default(true),
+  // ISO times, or empty/null for no limit. The admin form converts its local time to ISO first.
+  startsAt: z.union([z.string().datetime(), z.literal(""), z.null()]).transform((v) => (v ? new Date(v) : null)),
+  endsAt: z.union([z.string().datetime(), z.literal(""), z.null()]).transform((v) => (v ? new Date(v) : null)),
 });
 
 export const promotionInput = promotionBase.superRefine((v, ctx) => {
+  if (v.startsAt && v.endsAt && v.endsAt <= v.startsAt) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "The end time must be after the start time.", path: ["endsAt"] });
+  }
   if (v.actionType === "SCREEN" && !(PROMO_SCREENS as readonly string[]).includes(v.actionTarget)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Choose one of the app screens.", path: ["actionTarget"] });
   }

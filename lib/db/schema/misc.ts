@@ -176,5 +176,23 @@ export const promotions = pgTable("promotions", {
   actionTarget: text("action_target").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
   enabled: boolean("enabled").notNull().default(true),
+  // Optional run window. Null means no limit on that side.
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
   ...timestamps,
 });
+
+/** One row per time the app showed a promo card ("VIEW") or the user tapped it ("CLICK"). */
+export const promotionEvents = pgTable(
+  "promotion_events",
+  {
+    id: idColumn(),
+    promotionId: text("promotion_id").notNull(),
+    userId: text("user_id").notNull(),
+    type: text("type").notNull(), // "VIEW" | "CLICK"
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    promoTypeIdx: index("promotion_events_promo_type_idx").on(t.promotionId, t.type),
+  })
+);

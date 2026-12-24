@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { promotions } from "@/lib/db/schema";
 import { requireSession } from "@/lib/auth/session";
@@ -14,8 +14,13 @@ export async function GET() {
     return NextResponse.json({ error: "Your session has expired. Please sign in again." }, { status: 401 });
   }
 
+  const now = new Date();
   const rows = await db.query.promotions.findMany({
-    where: eq(promotions.enabled, true),
+    where: and(
+      eq(promotions.enabled, true),
+      or(isNull(promotions.startsAt), lte(promotions.startsAt, now)),
+      or(isNull(promotions.endsAt), gt(promotions.endsAt, now))
+    ),
     orderBy: [asc(promotions.sortOrder), asc(promotions.createdAt)],
   });
 
