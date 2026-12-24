@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import * as Clipboard from "expo-clipboard";
-import { Copy, Check, Share2 } from "lucide-react-native";
+import { BadgeCheck, Check, Coins, Copy, Share2, UserPlus } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -55,8 +55,15 @@ export default function ReferralsScreen() {
   return (
     <Screen>
       <GradientHeader>
-        <Text style={styles.heroLabel}>SC balance</Text>
-        <Text style={styles.heroValue}>{d.sc.balanceSc} SC</Text>
+        <View style={styles.heroTop}>
+          <View style={styles.flex}>
+            <Text style={styles.heroLabel}>SC balance</Text>
+            <Text style={styles.heroValue}>{d.sc.balanceSc} SC</Text>
+          </View>
+          <View style={styles.heroIcon}>
+            <Coins size={22} color="#FFFFFF" />
+          </View>
+        </View>
         <Text style={styles.heroNote}>1 SC = ₦1. Spend it on airtime and data.</Text>
         {d.sc.isFrozen ? (
           <View style={styles.frozenPill}>
@@ -80,7 +87,10 @@ export default function ReferralsScreen() {
 
       <Text style={[styles.section, { color: colors.textMuted }]}>Your code</Text>
       <Card style={styles.codeCard}>
-        <Text selectable style={[styles.code, { color: colors.text }]}>{d.code}</Text>
+        <Text style={[styles.codeLabel, { color: colors.textMuted }]}>Share this code with friends</Text>
+        <View style={[styles.codeBox, { borderColor: colors.border, backgroundColor: colors.background }]}>
+          <Text selectable style={[styles.code, { color: colors.text }]}>{d.code}</Text>
+        </View>
         <View style={styles.actions}>
           <Button
             title={copied ? "Copied" : "Copy code"}
@@ -94,13 +104,11 @@ export default function ReferralsScreen() {
       </Card>
 
       <Text style={[styles.section, { color: colors.textMuted }]}>Your referrals</Text>
-      <Card style={[styles.statsCard, { borderColor: colors.border }]}>
-        <Stat label="Signed up" value={d.stats.referredCount} colors={colors} />
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <Stat label="Rewarded" value={d.stats.rewardedCount} colors={colors} />
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <Stat label="SC earned" value={d.stats.totalEarnedSc} colors={colors} />
-      </Card>
+      <View style={styles.statsRow}>
+        <Stat label="Signed up" value={d.stats.referredCount} icon={UserPlus} tint={colors.accent} tintSoft={colors.accentSoft} colors={colors} />
+        <Stat label="Rewarded" value={d.stats.rewardedCount} icon={BadgeCheck} tint={colors.success} tintSoft={colors.successSoft} colors={colors} />
+        <Stat label="SC earned" value={d.stats.totalEarnedSc} icon={Coins} tint={colors.warning} tintSoft={colors.warningSoft} colors={colors} />
+      </View>
     </Screen>
   );
 }
@@ -109,11 +117,14 @@ type Colors = ReturnType<typeof useTheme>["colors"];
 
 function Step({ n, title, body, colors, last }: { n: number; title: string; body: string; colors: Colors; last?: boolean }) {
   return (
-    <View style={[styles.step, !last && styles.stepGap]}>
-      <View style={[styles.stepNum, { backgroundColor: colors.accentSoft }]}>
-        <Text style={[styles.stepNumText, { color: colors.accent }]}>{n}</Text>
+    <View style={styles.step}>
+      <View style={styles.stepRail}>
+        <View style={[styles.stepNum, { backgroundColor: colors.primary }]}>
+          <Text style={[styles.stepNumText, { color: colors.primaryText }]}>{n}</Text>
+        </View>
+        {last ? null : <View style={[styles.stepLine, { backgroundColor: colors.border }]} />}
       </View>
-      <View style={styles.stepText}>
+      <View style={[styles.stepText, !last && styles.stepTextGap]}>
         <Text style={[styles.stepTitle, { color: colors.text }]}>{title}</Text>
         <Text style={[styles.stepBody, { color: colors.textMuted }]}>{body}</Text>
       </View>
@@ -121,19 +132,46 @@ function Step({ n, title, body, colors, last }: { n: number; title: string; body
   );
 }
 
-function Stat({ label, value, colors }: { label: string; value: number; colors: Colors }) {
+function Stat({
+  label,
+  value,
+  icon: Icon,
+  tint,
+  tintSoft,
+  colors,
+}: {
+  label: string;
+  value: number;
+  icon: typeof Coins;
+  tint: string;
+  tintSoft: string;
+  colors: Colors;
+}) {
   return (
-    <View style={styles.stat}>
+    <Card style={styles.statCard}>
+      <View style={[styles.statIcon, { backgroundColor: tintSoft }]}>
+        <Icon size={16} color={tint} />
+      </View>
       <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
       <Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  heroTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroLabel: { color: "rgba(255,255,255,0.8)", fontSize: fontSize.caption, fontWeight: "600" },
   heroValue: { color: "#FFFFFF", fontSize: fontSize.display, fontWeight: "700", letterSpacing: -0.5, marginTop: spacing.xxs },
-  heroNote: { color: "rgba(255,255,255,0.8)", fontSize: fontSize.caption, marginTop: spacing.xxs },
+  heroIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.18)",
+  },
+  heroNote: { color: "rgba(255,255,255,0.8)", fontSize: fontSize.caption, marginTop: spacing.sm },
   frozenPill: {
     alignSelf: "flex-start",
     marginTop: spacing.md,
@@ -153,23 +191,33 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
 
-  stepsCard: { gap: 0, padding: spacing.md },
-  step: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
-  stepGap: { marginBottom: spacing.lg },
+  stepsCard: { padding: spacing.lg },
+  step: { flexDirection: "row", gap: spacing.md },
+  stepRail: { alignItems: "center", width: 28 },
   stepNum: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   stepNumText: { fontSize: fontSize.caption, fontWeight: "800" },
-  stepText: { flex: 1, gap: spacing.xxs },
+  stepLine: { width: 2, flex: 1, marginVertical: spacing.xxs, borderRadius: 1 },
+  stepText: { flex: 1, gap: spacing.xxs, paddingTop: spacing.xxs },
+  stepTextGap: { paddingBottom: spacing.lg },
   stepTitle: { fontSize: fontSize.body, fontWeight: "600" },
   stepBody: { fontSize: fontSize.caption, lineHeight: 18 },
 
-  codeCard: { gap: spacing.md, padding: spacing.md, alignItems: "center" },
+  codeCard: { padding: spacing.lg, gap: spacing.md },
+  codeLabel: { fontSize: fontSize.caption, textAlign: "center" },
+  codeBox: {
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderRadius: radius.md,
+    paddingVertical: spacing.lg,
+    alignItems: "center",
+  },
   actions: { flexDirection: "row", gap: spacing.sm, alignSelf: "stretch" },
   actionButton: { flex: 1 },
   code: { fontSize: 30, fontWeight: "700", letterSpacing: 4 },
 
-  statsCard: { flexDirection: "row", alignItems: "center", padding: spacing.md, borderWidth: StyleSheet.hairlineWidth },
-  stat: { flex: 1, alignItems: "center", gap: spacing.xxs },
-  statValue: { fontSize: fontSize.title, fontWeight: "700" },
+  statsRow: { flexDirection: "row", gap: spacing.sm },
+  statCard: { flex: 1, alignItems: "flex-start", gap: spacing.xs, padding: spacing.md },
+  statIcon: { width: 32, height: 32, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  statValue: { fontSize: fontSize.title, fontWeight: "700", marginTop: spacing.xxs },
   statLabel: { fontSize: fontSize.caption },
-  divider: { width: StyleSheet.hairlineWidth, alignSelf: "stretch" },
 });
