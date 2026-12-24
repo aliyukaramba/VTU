@@ -10,7 +10,7 @@ const AUTO_ADVANCE_MS = 5000;
 const GUTTER = spacing.md;
 const GAP = spacing.sm;
 
-/** Swipeable promo cards for the home screen. Hidden when there are none. Auto-advances, pauses nothing, and stops at the last card. */
+/** Swipeable promo cards for the home screen. Hidden when there are none. Advances automatically and wraps back to the first card. */
 export function PromoSlider() {
   const { colors } = useTheme();
   const router = useRouter();
