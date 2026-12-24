@@ -9,6 +9,8 @@ export type Promotion = {
   actionType: "SCREEN" | "URL";
   /** An app route like "/data" when actionType is SCREEN, or an https link when it is URL. */
   actionTarget: string;
+  /** ISO date. Promotions created in the last week get a NEW tag. */
+  createdAt: string;
 };
 
 export const promotionsApi = {
