@@ -21,6 +21,8 @@ export const POST = withAdminAuth("SEND_ANNOUNCEMENTS", async (req, session) => 
   }
 
   const [row] = await db.insert(promotions).values(parsed.data).returning();
+  if (!row) return NextResponse.json({ error: "We couldn't save this promotion. Please try again." }, { status: 500 });
+
   await recordAuditLog({
     actor: `ADMIN:${session.user.id}`,
     action: "PROMOTION_CREATED",
