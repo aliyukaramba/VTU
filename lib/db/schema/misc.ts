@@ -165,3 +165,16 @@ export const scheduledNotifications = pgTable("scheduled_notifications", {
   createdByUserId: text("created_by_user_id"),
   ...timestamps,
 });
+
+/** Promo cards for the mobile home slider. Managed by admins (SEND_ANNOUNCEMENTS). */
+export const promotions = pgTable("promotions", {
+  id: idColumn(),
+  title: text("title").notNull(),
+  body: text("body").notNull().default(""),
+  imageUrl: text("image_url").notNull(), // https only
+  actionType: text("action_type").notNull(), // "SCREEN" (an app screen) or "URL" (an https link)
+  actionTarget: text("action_target").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  enabled: boolean("enabled").notNull().default(true),
+  ...timestamps,
+});
