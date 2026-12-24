@@ -16,7 +16,7 @@ export function serviceLabel(type: string, service: string | null): string {
     DATA: "Data",
     ELECTRICITY: "Electricity",
     CABLE: "Cable TV",
-    GIVEAWAY: "Giveaway",
+    GIVEAWAY: "Send to many",
     WALLET_FUNDING: "Wallet funding",
     REFUND: "Refund",
   };

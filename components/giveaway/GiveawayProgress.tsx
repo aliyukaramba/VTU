@@ -58,7 +58,7 @@ export function GiveawayProgress({ giveawayId, initialStatus, recipientCount, to
     return (
       <GlassCard className="text-center">
         <p className="font-display text-[20px] font-semibold">
-          {status === "COMPLETED" ? "Giveaway completed 🎉" : status === "FAILED" ? "Giveaway failed" : "Giveaway completed"}
+          {status === "COMPLETED" ? "Send completed 🎉" : status === "FAILED" ? "Send failed" : "Send completed"}
         </p>
         <p className="mt-1 text-[13px] text-ink-muted">
           {recipientCount} recipients · {formatNaira(totalAmountKobo)} total

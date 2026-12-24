@@ -23,7 +23,7 @@ export default async function GiveawayDetailPage(props: { params: Promise<{ id: 
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Giveaway" backHref="/dashboard" />
+      <PageHeader title="Send to many" backHref="/dashboard" />
 
       <GiveawayProgress
         giveawayId={giveaway.id}

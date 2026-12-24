@@ -13,9 +13,9 @@ import { useTheme, spacing, fontSize } from "@/theme";
 const FINAL = new Set(["COMPLETED", "PARTIALLY_COMPLETED", "FAILED"]);
 
 const TITLES: Record<string, string> = {
-  COMPLETED: "Giveaway completed",
-  PARTIALLY_COMPLETED: "Giveaway partly completed",
-  FAILED: "Giveaway failed",
+  COMPLETED: "Send completed",
+  PARTIALLY_COMPLETED: "Send partly completed",
+  FAILED: "Send failed",
 };
 
 /** Works through the giveaway one batch at a time until the server reports a final status. */

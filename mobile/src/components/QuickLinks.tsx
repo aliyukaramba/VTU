@@ -11,7 +11,7 @@ const LINKS: { label: string; icon: LucideIcon; href: Href; tint: Tint }[] = [
   { label: "Data", icon: Wifi, href: "/data", tint: "blue" },
   { label: "Electricity", icon: Zap, href: "/electricity", tint: "amber" },
   { label: "Cable TV", icon: Tv, href: "/cable-tv", tint: "violet" },
-  { label: "Giveaway", icon: Users, href: "/giveaway", tint: "rose" },
+  { label: "Send to many", icon: Users, href: "/giveaway", tint: "rose" },
   { label: "Refer & earn", icon: Gift, href: "/referrals", tint: "mint" },
 ];
 

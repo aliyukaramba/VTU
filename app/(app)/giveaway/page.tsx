@@ -113,7 +113,7 @@ function GiveawayCreateForm() {
         return;
       }
       if (!res.ok) {
-        setError(friendlyError(res.status, data, "Couldn't create this Giveaway"));
+        setError(friendlyError(res.status, data, "Couldn't create this send"));
         setLoading(false);
         return;
       }
@@ -126,7 +126,7 @@ function GiveawayCreateForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Giveaway" backHref="/dashboard" />
+      <PageHeader title="Send to many" backHref="/dashboard" />
 
       {!preview ? (
         <>
@@ -272,7 +272,7 @@ function GiveawayCreateForm() {
           </GlassCard>
 
           {!preview.sufficientFunds && (
-            <p className="text-[13px] text-danger">Insufficient wallet balance to cover this Giveaway.</p>
+            <p className="text-[13px] text-danger">Insufficient wallet balance to cover this send.</p>
           )}
 
           {requiresPin && (
