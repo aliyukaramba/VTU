@@ -36,6 +36,7 @@ export type MeResponse = {
     address: { line1?: string; city?: string; state?: string } | null;
   } | null;
   wallet: { balanceKobo: number; reservedKobo: number; currency: string; isFrozen: boolean } | null;
+  stats: { transactionCount: number };
 };
 
 export type TransactionSummary = {
