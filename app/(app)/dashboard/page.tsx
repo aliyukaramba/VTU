@@ -100,7 +100,7 @@ export default async function DashboardPage() {
           </p>
           {(wallet?.reservedKobo ?? 0) > 0 && (
             <p className="relative mt-1 text-[13px] text-white/75">
-              {formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active Giveaway
+              {formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active send to many
             </p>
           )}
           <Link
