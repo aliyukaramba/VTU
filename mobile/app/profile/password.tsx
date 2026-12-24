@@ -13,10 +13,12 @@ import { useToast } from "@/components/Toast";
 import { disableSignInBio } from "@/storage/biometric";
 import { useRouter } from "expo-router";
 import type { z } from "zod";
+import { useTheme, spacing } from "@/theme";
 
 type Values = z.input<typeof passwordChangeSchema>;
 
 export default function ChangePasswordScreen() {
+  const { colors } = useTheme();
   const toast = useToast();
   const router = useRouter();
   const { submitting, run } = useSubmitGuard();
@@ -43,7 +45,7 @@ export default function ChangePasswordScreen() {
       <FormField control={control} name="currentPassword" label="Current password" secureTextEntry textContentType="password" />
       <FormField control={control} name="newPassword" label="New password" secureTextEntry textContentType="newPassword" hint="At least 10 characters, with a letter and a number." />
       <FormField control={control} name="confirmPassword" label="Confirm new password" secureTextEntry textContentType="newPassword" />
-      {errors.root ? <Text>{errors.root.message}</Text> : null}
+      {errors.root ? <Text style={{ color: colors.danger, marginBottom: spacing.md }}>{errors.root.message}</Text> : null}
       <Button title="Change password" icon={KeyRound} onPress={onSave} loading={submitting} />
     </Screen>
   );
