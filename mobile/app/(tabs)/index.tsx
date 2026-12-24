@@ -7,6 +7,7 @@ import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
 import { Card } from "@/components/Card";
 import { QuickLinks } from "@/components/QuickLinks";
+import { PromoSlider } from "@/components/PromoSlider";
 import { TransactionRow } from "@/components/TransactionRow";
 import { Skeleton, SkeletonCard } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -65,6 +66,8 @@ function SignedInHome() {
           ) : null}
         </Pressable>
       </View>
+
+      <PromoSlider />
 
       {account && !account.emailVerified ? (
         <Card onPress={() => router.push("/profile/verify")} style={{ marginTop: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLabel="Verify your email">
