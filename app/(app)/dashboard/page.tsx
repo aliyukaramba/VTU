@@ -17,7 +17,7 @@ const QUICK_ACTIONS: { href: string; label: string; icon: typeof Wifi; tone: Til
   { href: "/airtime", label: "Airtime", icon: Phone, tone: "sky" },
   { href: "/electricity", label: "Electricity", icon: Zap, tone: "amber" },
   { href: "/cable", label: "Cable TV", icon: Tv, tone: "violet" },
-  { href: "/giveaway", label: "Giveaway", icon: Gift, tone: "rose" },
+  { href: "/giveaway", label: "Send to many", icon: Gift, tone: "rose" },
   { href: "/groups", label: "Groups", icon: Users, tone: "violet" },
   { href: "/favorites", label: "Favorites", icon: Star, tone: "amber" },
   { href: "/referrals", label: "Refer & earn", icon: UserPlus, tone: "mint" },

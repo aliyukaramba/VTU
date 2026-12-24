@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         <li>Transaction records: the services you buy, amounts, dates, status, and the phone numbers you buy for.</li>
         <li>Wallet records: your funding, spending and balance history.</li>
         <li>Device and usage data: the app or browser you use, login times and IP address, and push notification tokens.</li>
-        <li>Referral and giveaway activity, if you use those features.</li>
+        <li>Referral and send to many activity, if you use those features.</li>
       </ul>
 
       <h2 className="font-display mt-8 text-[20px] font-semibold">Why we use it</h2>
@@ -61,6 +61,20 @@ export default function PrivacyPage() {
         account in the app under Profile, Account. To make any other request, email{" "}
         <a className="text-accent" href="mailto:support@sentinelcore.com">support@sentinelcore.com</a>. You may also
         complain to the Nigeria Data Protection Commission.
+      </p>
+
+      <h2 className="font-display mt-8 text-[20px] font-semibold">Delete your account</h2>
+      <p className="mt-2 text-[16px] leading-relaxed text-ink-muted">
+        In the app, go to Profile, Account, Delete account, and confirm with your password. Your account stays active for
+        30 days, and you can sign in during that time to cancel. After 30 days, your personal details are removed and
+        your login is closed.
+      </p>
+      <p className="mt-3 text-[16px] leading-relaxed text-ink-muted">
+        Without the app, email{" "}
+        <a className="text-accent" href="mailto:support@sentinelcore.com?subject=Delete%20my%20account">support@sentinelcore.com</a>{" "}
+        from the email address on your account, with the subject &ldquo;Delete my account&rdquo;. We will confirm the request
+        and delete the account within 30 days. Transaction amounts, dates and references are kept without your personal
+        details, as described above.
       </p>
 
       <h2 className="font-display mt-8 text-[20px] font-semibold">Keeping your data safe</h2>

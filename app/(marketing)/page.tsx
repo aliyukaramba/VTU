@@ -8,12 +8,12 @@ import { IconTile } from "@/components/ui/IconTile";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
-  title: "Data, airtime & bills — and Giveaway for everyone at once",
+  title: "Data, airtime & bills — and send to many at once",
   description:
-    "Buy mobile data, airtime, electricity and cable TV in seconds, or send airtime and data to a whole list of people in one go with Giveaway.",
+    "Buy mobile data, airtime, electricity and cable TV in seconds, or send airtime and data to a whole list of people in one go with Send to many.",
   openGraph: {
-    title: "Data, airtime & bills — and Giveaway for everyone at once",
-    description: "Buy data, airtime, electricity and cable, or send to a whole list at once with Giveaway.",
+    title: "Data, airtime & bills — and send to many at once",
+    description: "Buy data, airtime, electricity and cable, or send to a whole list at once with Send to many.",
     type: "website",
     url: env.NEXT_PUBLIC_APP_URL,
   },
@@ -28,7 +28,7 @@ export default async function LandingPage() {
     "@context": "https://schema.org",
     "@type": "Organization",
     url: env.NEXT_PUBLIC_APP_URL,
-    description: "Nigerian data, airtime, electricity and cable payments with bulk Giveaway.",
+    description: "Nigerian data, airtime, electricity and cable payments with bulk send to many.",
   };
 
   return (
@@ -56,7 +56,7 @@ export default async function LandingPage() {
       <section className="grid gap-4 md:grid-cols-3">
         <GlassCard>
           <IconTile icon={Gift} tone="rose" />
-          <h2 className="font-display mt-3 text-[18px] font-semibold">Giveaway</h2>
+          <h2 className="font-display mt-3 text-[18px] font-semibold">Send to many</h2>
           <p className="mt-1 text-[14px] text-ink-muted">
             Duplicates removed, numbers checked, failed sends refunded automatically.
           </p>

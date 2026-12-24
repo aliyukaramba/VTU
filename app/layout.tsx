@@ -10,7 +10,7 @@ const sans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Data, airtime & bills, sorted",
-  description: "Buy data, airtime, electricity and cable — and send airtime or data to everyone at once with Giveaway.",
+  description: "Buy data, airtime, electricity and cable — and send airtime or data to everyone at once with Send to many.",
   applicationName: "SC Data",
   appleWebApp: { capable: true, title: "SC Data", statusBarStyle: "default" },
   // Explicit PNG icons. Browsers show these in the tab; an SVG favicon can shrink to nothing or be unsupported (Safari).

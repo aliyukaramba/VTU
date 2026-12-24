@@ -69,7 +69,7 @@ export function SocialBanner() {
               <Megaphone size={20} color={item.color} />
             </View>
             <Text style={[styles.text, { color: colors.text }]}>
-              Follow SC Data on {item.label} for updates, offers and giveaways.
+              Follow SC Data on {item.label} for updates and offers.
             </Text>
             <Pressable
               accessibilityRole="link"

@@ -33,7 +33,7 @@ const MAIN = [
   { href: "/airtime", label: "Buy airtime", icon: Phone },
   { href: "/electricity", label: "Electricity", icon: Zap },
   { href: "/cable", label: "Cable TV", icon: Tv },
-  { href: "/giveaway", label: "Giveaway", icon: Gift },
+  { href: "/giveaway", label: "Send to many", icon: Gift },
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/activity", label: "Activity", icon: Clock },
 ] as const;

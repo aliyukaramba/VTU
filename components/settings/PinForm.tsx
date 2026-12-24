@@ -38,8 +38,8 @@ export function PinForm({ hasPinSet }: { hasPinSet: boolean }) {
     <GlassCard className="flex flex-col gap-4">
       <p className="text-[13px] text-ink-muted">
         {hasPinSet
-          ? "Your transaction PIN is required to confirm large Giveaways."
-          : "Set a PIN to protect large Giveaways and other sensitive actions."}
+          ? "Your transaction PIN is required to confirm large sends."
+          : "Set a PIN to protect large sends and other sensitive actions."}
       </p>
 
       {hasPinSet && (

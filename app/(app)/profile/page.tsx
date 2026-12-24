@@ -114,7 +114,7 @@ export default async function ProfilePage(props: { searchParams: Promise<{ verif
             <IconTile icon={KeyRound} tone="violet" size="sm" />
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-semibold">Transaction PIN</p>
-              <p className="text-[12px] text-ink-faint">{user.transactionPinHash ? "Set. Tap to change it." : "Not set yet. Add one to protect big Giveaways."}</p>
+              <p className="text-[12px] text-ink-faint">{user.transactionPinHash ? "Set. Tap to change it." : "Not set yet. Add one to protect big sends."}</p>
             </div>
             <ChevronRight size={16} className="text-ink-faint" />
           </Link>

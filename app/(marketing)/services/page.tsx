@@ -3,7 +3,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 
 export const metadata: Metadata = {
   title: "Services",
-  description: "Mobile data, airtime, electricity, cable TV and bulk Giveaway.",
+  description: "Mobile data, airtime, electricity, cable TV and bulk send to many.",
 };
 
 const SERVICES = [
@@ -11,7 +11,7 @@ const SERVICES = [
   { name: "Airtime", body: "Top up any Nigerian number in seconds." },
   { name: "Electricity", body: "Prepaid and postpaid meter payments across distribution companies." },
   { name: "Cable TV", body: "DStv, GOtv and Startimes subscriptions." },
-  { name: "Giveaway", body: "Send airtime or data to a whole list of recipients in one transaction." },
+  { name: "Send to many", body: "Send airtime or data to a whole list of recipients in one transaction." },
   { name: "Developer API", body: "Resell any of the above from your own product with an API key." },
 ];
 
