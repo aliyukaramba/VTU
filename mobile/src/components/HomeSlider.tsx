@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Image, Linking, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import { ShieldCheck, X } from "lucide-react-native";
 import { Text } from "@/components/Text";
@@ -9,8 +10,11 @@ import type { SocialLinks } from "@/api/social.api";
 import { useTheme, spacing, radius, fontSize } from "@/theme";
 
 const AUTO_ADVANCE_MS = 5000;
+/** Matches the screen's own 16pt side padding, so the cards line up with the sections below. */
 const GUTTER = spacing.md;
 const GAP = spacing.sm;
+const CARD_HEIGHT = 150;
+const WHITE = "#FFFFFF";
 
 const SOCIAL_LABELS: Record<keyof SocialLinks, string> = { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", x: "X" };
 
@@ -21,8 +25,8 @@ type Slide =
 
 /**
  * Home-screen carousel. Holds the verify-email prompt, the follow-us card and the admin promo cards.
- * The verify and follow-us cards have an X; tapping it hides that card until the app restarts.
- * Promo cards have no X, since admins decide when they run. Advances automatically and wraps.
+ * The verify and follow-us cards have an X that hides them until the app restarts; promo cards have none,
+ * since admins decide when they run. Advances automatically and wraps back to the first card.
  */
 export function HomeSlider({ showVerify }: { showVerify: boolean }) {
   const { colors } = useTheme();
@@ -42,7 +46,9 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
   const listRef = useRef<FlatList<Slide>>(null);
-  const step = width - GUTTER * 2 + GAP;
+  // The list spans the full screen width, so one page is the card width plus the gap.
+  const cardWidth = width - GUTTER * 2;
+  const step = cardWidth + GAP;
 
   useEffect(() => {
     if (items.length < 2) return;
@@ -73,7 +79,8 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
     setIndex(next);
   };
 
-  const cardStyle = [styles.card, { width: step - GAP, backgroundColor: colors.surface, borderColor: colors.border }];
+  const shell = [styles.card, { width: cardWidth }];
+  const gradient = [colors.gradientStart, colors.gradientEnd] as const;
 
   return (
     <View style={styles.wrap}>
@@ -92,34 +99,45 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
         renderItem={({ item }) => {
           if (item.kind === "verify") {
             return (
-              <Pressable accessibilityRole="button" accessibilityLabel="Verify your email" onPress={() => router.push("/profile/verify")} style={cardStyle}>
-                <View style={[styles.iconTile, { backgroundColor: colors.background }]}>
-                  <ShieldCheck size={22} color={colors.warning} />
-                </View>
-                <View style={styles.text}>
-                  <Text style={[styles.title, { color: colors.text }]}>Verify your email</Text>
-                  <Text style={[styles.body, { color: colors.textMuted }]}>Keeps your account secure.</Text>
+              <View style={shell}>
+                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                <View style={styles.content}>
+                  <View style={styles.tag}>
+                    <ShieldCheck size={14} color={WHITE} />
+                    <Text style={styles.tagText}>Action needed</Text>
+                  </View>
+                  <View>
+                    <Text style={styles.title} numberOfLines={1}>Verify your email</Text>
+                    <Text style={styles.body} numberOfLines={2}>Keeps your account secure.</Text>
+                  </View>
+                  <CtaPill label="Verify now →" onPress={() => router.push("/profile/verify")} />
                 </View>
                 <Dismiss label="Hide verify your email" onPress={() => dismiss(item.key)} />
-              </Pressable>
+              </View>
             );
           }
           if (item.kind === "socials") {
             return (
-              <View style={[cardStyle, styles.socialCard]}>
-                <Text style={[styles.title, { color: colors.text }]}>Follow our socials</Text>
-                <View style={styles.pills}>
-                  {item.links.map(([key, url]) => (
-                    <Pressable
-                      key={key}
-                      accessibilityRole="link"
-                      accessibilityLabel={`Follow us on ${SOCIAL_LABELS[key]}`}
-                      onPress={() => Linking.openURL(url).catch(() => {})}
-                      style={[styles.pill, { backgroundColor: colors.primary }]}
-                    >
-                      <Text style={[styles.pillText, { color: colors.primaryText }]}>{SOCIAL_LABELS[key]}</Text>
-                    </Pressable>
-                  ))}
+              <View style={shell}>
+                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                <View style={styles.content}>
+                  <View>
+                    <Text style={styles.title} numberOfLines={1}>Follow our socials</Text>
+                    <Text style={styles.body} numberOfLines={2}>Get updates, offers and support.</Text>
+                  </View>
+                  <View style={styles.pills}>
+                    {item.links.map(([key, url]) => (
+                      <Pressable
+                        key={key}
+                        accessibilityRole="link"
+                        accessibilityLabel={`Follow us on ${SOCIAL_LABELS[key]}`}
+                        onPress={() => Linking.openURL(url).catch(() => {})}
+                        style={styles.pill}
+                      >
+                        <Text style={styles.pillText}>{SOCIAL_LABELS[key]}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
                 <Dismiss label="Hide follow our socials" onPress={() => dismiss(item.key)} />
               </View>
@@ -131,23 +149,25 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
               accessibilityRole="button"
               accessibilityLabel={p.body ? `${p.title}. ${p.body}` : p.title}
               onPress={() => openPromo(p)}
-              style={cardStyle}
+              style={shell}
             >
-              <View style={styles.text}>
-                <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
-                  {p.title}
-                </Text>
-                {p.body ? (
-                  <Text style={[styles.body, { color: colors.textMuted }]} numberOfLines={2}>
-                    {p.body}
-                  </Text>
-                ) : null}
-              </View>
               {p.imageUrl ? (
-                <Image source={{ uri: p.imageUrl }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />
+                <>
+                  <Image source={{ uri: p.imageUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
+                  <LinearGradient colors={["rgba(0,0,0,0.15)", "rgba(0,0,0,0.75)"]} style={StyleSheet.absoluteFill} />
+                </>
               ) : (
-                <View style={[styles.image, { backgroundColor: colors.primary }]} />
+                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
               )}
+              <View style={styles.content}>
+                <View>
+                  <Text style={styles.title} numberOfLines={1}>{p.title}</Text>
+                  {p.body ? (
+                    <Text style={styles.body} numberOfLines={2}>{p.body}</Text>
+                  ) : null}
+                </View>
+                <CtaPill label="Open →" onPress={() => openPromo(p)} />
+              </View>
             </Pressable>
           );
         }}
@@ -163,36 +183,37 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
   );
 }
 
-function Dismiss({ label, onPress }: { label: string; onPress: () => void }) {
+function CtaPill({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={10} style={styles.dismiss}>
-      <X size={16} color={colors.textMuted} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label.replace(" →", "")} onPress={onPress} style={styles.cta}>
+      <Text style={[styles.ctaText, { color: colors.primary }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Dismiss({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={styles.dismiss}>
+      <X size={16} color={WHITE} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: spacing.md },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.sm,
-    paddingRight: spacing.xl,
-    gap: spacing.sm,
-  },
-  socialCard: { flexDirection: "column", alignItems: "flex-start", gap: spacing.sm },
-  iconTile: { width: 48, height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  image: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: "#00000010" },
-  text: { flex: 1, gap: 2 },
-  title: { fontSize: fontSize.body, fontWeight: "700" },
-  body: { fontSize: fontSize.caption },
+  wrap: { marginTop: spacing.md, marginHorizontal: -spacing.md },
+  card: { height: CARD_HEIGHT, borderRadius: radius.lg, overflow: "hidden" },
+  content: { flex: 1, padding: spacing.lg, paddingRight: spacing.xxl, justifyContent: "space-between" },
+  tag: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xxs, backgroundColor: "rgba(255,255,255,0.18)", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
+  tagText: { color: WHITE, fontSize: 11, fontWeight: "700", letterSpacing: 0.4, textTransform: "uppercase" },
+  title: { color: WHITE, fontSize: 20, fontWeight: "800" },
+  body: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: 2 },
+  cta: { alignSelf: "flex-start", backgroundColor: WHITE, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
+  ctaText: { fontSize: fontSize.caption, fontWeight: "700" },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  pill: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
-  pillText: { fontSize: fontSize.caption, fontWeight: "600" },
-  dismiss: { position: "absolute", top: spacing.xs, right: spacing.xs, padding: 2 },
+  pill: { backgroundColor: WHITE, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
+  pillText: { color: "#123F78", fontSize: fontSize.caption, fontWeight: "700" },
+  dismiss: { position: "absolute", top: spacing.sm, right: spacing.sm, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" },
   dots: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.sm },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });
