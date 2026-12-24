@@ -67,8 +67,6 @@ function SignedInHome() {
         </Pressable>
       </View>
 
-      <PromoSlider />
-
       {account && !account.emailVerified ? (
         <Card onPress={() => router.push("/profile/verify")} style={{ marginTop: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm }} accessibilityLabel="Verify your email">
           <ShieldCheck size={18} color={colors.warning} />
@@ -108,6 +106,8 @@ function SignedInHome() {
 
       <Text style={[styles.section, { color: colors.text }]}>Quick services</Text>
       <QuickLinks />
+
+      <PromoSlider />
 
       <View style={styles.sectionRow}>
         <Text style={[styles.section, { color: colors.text }]}>Recent activity</Text>
