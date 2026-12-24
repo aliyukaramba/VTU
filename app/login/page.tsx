@@ -15,6 +15,28 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [needsCode, setNeedsCode] = useState(false);
+  // The identifier the 2FA check last ran for, so a changed identifier is checked again before sign-in.
+  const [checkedFor, setCheckedFor] = useState<string | null>(null);
+
+  // Asks the server whether this account has two-factor on, so the code field can show before the password is sent.
+  async function checkTwoFactor(id: string): Promise<boolean> {
+    try {
+      const res = await fetch("/api/auth/two-factor-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: id }),
+      });
+      if (!res.ok) return needsCode; // Sign-in still asks for the code if the account needs it.
+      const data = await res.json();
+      const required = Boolean(data.twoFactorRequired);
+      setNeedsCode(required);
+      setCheckedFor(id);
+      if (!required) setCode("");
+      return required;
+    } catch {
+      return needsCode;
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,12 +44,15 @@ export default function LoginPage() {
       setError("Enter your email or phone number and password to sign in.");
       return;
     }
-    if (needsCode && !code.trim()) {
+    const id = identifier.trim();
+    setLoading(true);
+    setError(null);
+    const requiresCode = checkedFor === id ? needsCode : await checkTwoFactor(id);
+    if (requiresCode && !code.trim()) {
+      setLoading(false);
       setError("Enter the 6-digit code from your authenticator app.");
       return;
     }
-    setLoading(true);
-    setError(null);
 
     let result: Awaited<ReturnType<typeof signIn>>;
     try {
@@ -63,7 +88,17 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-4">
         <GlassCard className="flex flex-col gap-4">
-          <Field label="Email or phone number" type="text" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Email or phone" />
+          <Field
+            label="Email or phone number"
+            type="text"
+            autoComplete="username"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            onBlur={() => {
+              if (identifier.trim()) checkTwoFactor(identifier.trim());
+            }}
+            placeholder="Email or phone"
+          />
           <Field
             label="Password"
             type="password"
