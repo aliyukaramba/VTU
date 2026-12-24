@@ -20,6 +20,6 @@ export async function GET() {
   });
 
   return NextResponse.json({
-    data: rows.map((r) => ({ id: r.id, title: r.title, body: r.body, imageUrl: r.imageUrl, actionType: r.actionType, actionTarget: r.actionTarget })),
+    data: rows.map((r) => ({ id: r.id, title: r.title, body: r.body, imageUrl: r.imageUrl, actionType: r.actionType, actionTarget: r.actionTarget, createdAt: r.createdAt.toISOString() })),
   });
 }

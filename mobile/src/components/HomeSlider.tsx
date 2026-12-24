@@ -14,7 +14,22 @@ const AUTO_ADVANCE_MS = 5000;
 const GUTTER = spacing.md;
 const GAP = spacing.sm;
 const CARD_HEIGHT = 150;
+const NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const WHITE = "#FFFFFF";
+
+/** Gradients for promo cards without a picture. Each promo keeps the same one, picked from its id. */
+const PROMO_PALETTES = [
+  ["#123F78", "#16BAC6"],
+  ["#0F766E", "#34D399"],
+  ["#7C2D12", "#F59E0B"],
+  ["#4C1D95", "#EC4899"],
+] as const;
+
+function paletteFor(id: string) {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  return PROMO_PALETTES[sum % PROMO_PALETTES.length];
+}
 
 const SOCIAL_LABELS: Record<keyof SocialLinks, string> = { whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", x: "X" };
 
@@ -144,22 +159,34 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
             );
           }
           const p = item.promo;
+          const isNew = Date.now() - Date.parse(p.createdAt) < NEW_WINDOW_MS;
           return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={p.body ? `${p.title}. ${p.body}` : p.title}
-              onPress={() => openPromo(p)}
-              style={shell}
-            >
+            <View style={shell}>
               {p.imageUrl ? (
                 <>
                   <Image source={{ uri: p.imageUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-                  <LinearGradient colors={["rgba(0,0,0,0.15)", "rgba(0,0,0,0.75)"]} style={StyleSheet.absoluteFill} />
+                  <LinearGradient colors={["rgba(0,0,0,0.05)", "rgba(0,0,0,0.8)"]} style={StyleSheet.absoluteFill} />
                 </>
               ) : (
-                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                <>
+                  <LinearGradient colors={paletteFor(p.id)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                  <View pointerEvents="none" style={[styles.decor, styles.decorTop]} />
+                  <View pointerEvents="none" style={[styles.decor, styles.decorBottom]} />
+                </>
               )}
-              <View style={styles.content}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={p.body ? `${p.title}. ${p.body}` : p.title}
+                onPress={() => openPromo(p)}
+                style={[StyleSheet.absoluteFill, styles.content]}
+              >
+                <View style={styles.tagRow}>
+                  {isNew ? (
+                    <View style={styles.newTag}>
+                      <Text style={styles.newTagText}>New</Text>
+                    </View>
+                  ) : null}
+                </View>
                 <View>
                   <Text style={styles.title} numberOfLines={1}>{p.title}</Text>
                   {p.body ? (
@@ -167,8 +194,9 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
                   ) : null}
                 </View>
                 <CtaPill label="Open →" onPress={() => openPromo(p)} />
-              </View>
-            </Pressable>
+              </Pressable>
+              <Dismiss label={`Hide ${p.title}`} onPress={() => dismiss(item.key)} />
+            </View>
           );
         }}
       />
@@ -213,6 +241,12 @@ const styles = StyleSheet.create({
   pills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   pill: { backgroundColor: WHITE, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   pillText: { color: "#123F78", fontSize: fontSize.caption, fontWeight: "700" },
+  tagRow: { minHeight: 22, flexDirection: "row" },
+  newTag: { backgroundColor: "#FBBF24", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
+  newTagText: { color: "#1F2937", fontSize: 11, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" },
+  decor: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(255,255,255,0.08)" },
+  decorTop: { width: 170, height: 170, top: -80, right: -60 },
+  decorBottom: { width: 110, height: 110, bottom: -50, left: -30 },
   dismiss: { position: "absolute", top: spacing.sm, right: spacing.sm, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" },
   dots: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.sm },
   dot: { width: 6, height: 6, borderRadius: 3 },
