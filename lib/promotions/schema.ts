@@ -13,7 +13,8 @@ const httpsUrl = z
 export const promotionBase = z.object({
   title: z.string().trim().min(1, "Add a title.").max(60, "Keep the title under 60 characters."),
   body: z.string().trim().max(140, "Keep the text under 140 characters.").default(""),
-  imageUrl: httpsUrl,
+  // Optional: an empty field stores null, and the card shows its title and text on a coloured panel.
+  imageUrl: z.union([httpsUrl, z.literal("")]).transform((v) => (v ? v : null)),
   actionType: z.enum(["SCREEN", "URL"], { errorMap: () => ({ message: "Choose what the card opens." }) }),
   actionTarget: z.string().trim().min(1, "Choose where the card goes.").max(500),
   sortOrder: z.number().int().min(0).max(999).default(0),

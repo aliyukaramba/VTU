@@ -10,7 +10,7 @@ type Promo = {
   id: string;
   title: string;
   body: string;
-  imageUrl: string;
+  imageUrl: string | null;
   actionType: "SCREEN" | "URL";
   actionTarget: string;
   sortOrder: number;
@@ -45,7 +45,7 @@ export function PromotionsManager() {
     const draftFields: Draft = {
       title: p.title,
       body: p.body,
-      imageUrl: p.imageUrl,
+      imageUrl: p.imageUrl ?? "",
       actionType: p.actionType,
       actionTarget: p.actionTarget,
       sortOrder: p.sortOrder,
@@ -103,7 +103,7 @@ export function PromotionsManager() {
         <p className="text-[15px] font-semibold">{editingId ? "Edit promotion" : "New promotion"}</p>
         <input className={input} placeholder="Title (up to 60 characters)" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         <input className={input} placeholder="Short text (optional, up to 140 characters)" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
-        <input className={input} placeholder="Image link (https://…)" value={draft.imageUrl} onChange={(e) => setDraft({ ...draft, imageUrl: e.target.value })} />
+        <input className={input} placeholder="Image link (optional, https://…)" value={draft.imageUrl} onChange={(e) => setDraft({ ...draft, imageUrl: e.target.value })} />
         <div className="grid grid-cols-2 gap-3">
           <select
             className={input}
