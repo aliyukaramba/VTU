@@ -12,6 +12,12 @@ export type ServiceAvailability = "ACTIVE" | "PAUSED" | "MAINTENANCE";
 
 const availability = z.enum(["ACTIVE", "PAUSED", "MAINTENANCE"]);
 const kobo = (max: number) => z.number().int().min(0).max(max);
+// Empty means "don't show this link". Anything else must be https.
+const socialLink = z
+  .string()
+  .trim()
+  .max(500, "Keep the link under 500 characters.")
+  .refine((v) => v === "" || v.startsWith("https://"), "Use an https:// link or leave it empty.");
 
 /**
  * Every field has a default and a hard upper bound, so a fat-fingered
@@ -53,6 +59,13 @@ export const settingsSchema = z.object({
     rewardSc: z.number().int().min(0).max(100_000),
     maxRewardsPerReferrer: z.number().int().min(0).max(100_000),
   }),
+  // "Follow us" links shown on the mobile home slider. A blank link hides that button.
+  social: z.object({
+    whatsapp: socialLink,
+    instagram: socialLink,
+    facebook: socialLink,
+    x: socialLink,
+  }),
 });
 
 export type PlatformSettings = z.infer<typeof settingsSchema>;
@@ -73,6 +86,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     lowBalanceThresholdKobo: 5_000_00,
   },
   referrals: { enabled: false, rewardSc: 50, maxRewardsPerReferrer: 50 },
+  social: { whatsapp: "", instagram: "", facebook: "", x: "" },
 };
 
 const SETTINGS_KEY = "platform";
@@ -85,6 +99,7 @@ function merge(stored: Record<string, unknown> | undefined): PlatformSettings {
     services: { ...DEFAULT_SETTINGS.services, ...(s.services ?? {}) },
     limits: { ...DEFAULT_SETTINGS.limits, ...(s.limits ?? {}) },
     referrals: { ...DEFAULT_SETTINGS.referrals, ...(s.referrals ?? {}) },
+    social: { ...DEFAULT_SETTINGS.social, ...(s.social ?? {}) },
   };
   const parsed = settingsSchema.safeParse(candidate);
   // A corrupt stored value must never brick purchases: fall back to defaults and say so loudly.
@@ -111,6 +126,7 @@ export async function updateSettings(patch: SettingsPatch, adminUserId: string):
     services: { ...before.services, ...(patch.services ?? {}) },
     limits: { ...before.limits, ...(patch.limits ?? {}) },
     referrals: { ...before.referrals, ...(patch.referrals ?? {}) },
+    social: { ...before.social, ...(patch.social ?? {}) },
   });
 
   if (next.limits.minFundingKobo > next.limits.maxFundingKobo) {

@@ -4,13 +4,20 @@ import { useState } from "react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { Construction } from "lucide-react";
-import { ErrorText, SectionTitle, SelectField, Toggle } from "./ui";
+import { ErrorText, SectionTitle, SelectField, TextField, Toggle } from "./ui";
 import { IconTile } from "@/components/ui/IconTile";
 import type { PlatformSettings, ServiceAvailability } from "@/lib/settings/service";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 const SERVICES = ["DATA", "AIRTIME", "ELECTRICITY", "CABLE", "GIVEAWAY"] as const;
 const STATES: ServiceAvailability[] = ["ACTIVE", "PAUSED", "MAINTENANCE"];
+
+const SOCIAL_FIELDS = [
+  ["whatsapp", "WhatsApp channel or group link"],
+  ["instagram", "Instagram profile link"],
+  ["facebook", "Facebook page link"],
+  ["x", "X (Twitter) profile link"],
+] as const;
 
 // [key, label, isMoney]
 const LIMIT_FIELDS = [
@@ -119,6 +126,26 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
                 className="w-28 shrink-0 rounded-tile border border-border-strong bg-surface-strong/60 px-3 py-2 text-right text-[14px] font-semibold outline-none focus:border-[#16bac6] focus:ring-2 focus:ring-[#16bac6]/30"
               />
             </label>
+          ))}
+        </GlassCard>
+      </section>
+
+      <section>
+        <SectionTitle>Follow us links</SectionTitle>
+        <GlassCard className="flex flex-col gap-4">
+          <p className="text-[12px] text-ink-muted">
+            Shown on the mobile home screen. Leave a link empty to hide its button. Links must start with https://.
+          </p>
+          {SOCIAL_FIELDS.map(([key, label]) => (
+            <TextField
+              key={key}
+              label={label}
+              type="url"
+              placeholder="https://"
+              value={s.social[key]}
+              maxLength={500}
+              onChange={(e) => setS({ ...s, social: { ...s.social, [key]: e.target.value } })}
+            />
           ))}
         </GlassCard>
       </section>
