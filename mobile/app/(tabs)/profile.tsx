@@ -92,7 +92,7 @@ export default function ProfileScreen() {
           </View>
 
           <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Stat label="Transactions" value={me.data ? String(me.data.stats.transactionCount) : "—"} colors={colors} />
+            <Stat label="Transactions" value={me.data?.stats ? String(me.data.stats.transactionCount) : "—"} colors={colors} />
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
             <Stat label="Wallet" value={wallet ? formatKobo(wallet.balanceKobo) : "—"} colors={colors} />
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
