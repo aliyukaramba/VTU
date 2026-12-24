@@ -3,12 +3,15 @@ import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter, type Href } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { QrCode, Settings, UserRound, KeyRound, Fingerprint, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, type LucideIcon } from "lucide-react-native";
+import { QrCode, Settings, UserRound, KeyRound, Fingerprint, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, Trash2, RotateCcw, type LucideIcon } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Skeleton } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { TINT_COLORS, tintBackground, type Tint } from "@/components/ServiceTile";
 import { useMe, useReferrals } from "@/query/hooks";
+import { queryKeys } from "@/query/keys";
+import { accountApi } from "@/api/account.api";
+import { toApiError } from "@/api/errors";
 import { unregisterPush } from "@/notifications/push";
 import { useAuthStore } from "@/store/auth.store";
 import { initials } from "@/utils/format";
@@ -55,7 +58,18 @@ export default function ProfileScreen() {
   const verified = !!account?.emailVerified;
   const fullName = profile ? `${profile.firstName} ${profile.lastName}` : "Your account";
 
-  const rows = buildRows(tab, account, router);
+  const scheduledAt = account?.deletionScheduledAt ?? null;
+  const onCancelDeletion = async () => {
+    try {
+      await accountApi.cancelDeletion();
+      await qc.invalidateQueries({ queryKey: queryKeys.me });
+      Alert.alert("Deletion cancelled", "Your account will stay active.");
+    } catch (err) {
+      Alert.alert("Couldn't cancel", toApiError(err).message);
+    }
+  };
+
+  const rows = buildRows(tab, account, scheduledAt, onCancelDeletion, router);
 
   return (
     <Screen refreshing={me.isRefetching} onRefresh={() => me.refetch()} topInset>
@@ -141,6 +155,8 @@ type RowProps = { icon: LucideIcon; tint: Tint; label: string; detail?: string; 
 function buildRows(
   tab: Tab,
   account: { hasTransactionPin: boolean; twoFactorEnabled: boolean } | undefined,
+  scheduledAt: string | null,
+  onCancelDeletion: () => void,
   router: ReturnType<typeof useRouter>
 ): RowProps[] {
   const go = (href: string) => () => router.push(href as Href);
@@ -149,6 +165,15 @@ function buildRows(
       return [
         { icon: UserRound, tint: "blue", label: "Edit profile", onPress: go("/profile/edit") },
         { icon: ShieldCheck, tint: "mint", label: "Verify account", onPress: go("/profile/verify") },
+        scheduledAt
+          ? {
+              icon: RotateCcw,
+              tint: "amber",
+              label: "Cancel account deletion",
+              detail: `Deletes ${new Date(scheduledAt).toLocaleDateString("en-NG", { dateStyle: "medium" })}`,
+              onPress: onCancelDeletion,
+            }
+          : { icon: Trash2, tint: "rose", label: "Delete account", onPress: go("/profile/delete") },
       ];
     case "security":
       return [

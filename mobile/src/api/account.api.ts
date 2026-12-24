@@ -12,4 +12,7 @@ export const accountApi = {
     call(api.post<{ ok: boolean }>("/api/profile/verification/send", { channel })),
   confirmVerificationCode: (channel: "EMAIL" | "PHONE", code: string) =>
     call(api.post<{ ok: boolean }>("/api/profile/verification/confirm", { channel, code })),
+  requestDeletion: (input: { password: string; acknowledgedForfeit: boolean }) =>
+    call(api.post<{ ok: boolean; scheduledAt: string }>("/api/account/delete", input)),
+  cancelDeletion: () => call(api.post<{ ok: boolean }>("/api/account/delete/cancel")),
 };

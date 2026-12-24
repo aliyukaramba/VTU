@@ -28,6 +28,7 @@ export type MeResponse = {
     emailVerified: boolean;
     twoFactorEnabled: boolean;
     hasTransactionPin: boolean;
+    deletionScheduledAt: string | null;
   };
   profile: {
     firstName: string;

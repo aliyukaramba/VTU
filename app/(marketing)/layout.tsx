@@ -28,6 +28,8 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         <div className="flex gap-5">
           <Link href="/about">About</Link>
           <Link href="/contact">Contact</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
           <Link href="/login">Sign in</Link>
         </div>
       </footer>
