@@ -82,7 +82,7 @@ export default function DataScreen() {
       <Text style={[styles.label, { color: colors.textMuted }]}>Network</Text>
       <NetworkPicker label="Network" value={network} onChange={onNetwork} />
 
-      <View style={{ height: spacing.lg }} />
+      <View style={{ height: spacing.md }} />
       <FormField control={control} name="phoneNumber" label="Phone number" keyboardType="phone-pad" textContentType="telephoneNumber" placeholder="08012345678" />
 
       <View style={{ height: spacing.md }} />
@@ -100,7 +100,7 @@ export default function DataScreen() {
             onPress={() => setSheetOpen(true)}
             style={[styles.plan, { backgroundColor: colors.surface, borderColor: colors.primary, borderWidth: 2 }]}
           >
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: spacing.xxs }}>
               <Text style={[styles.planName, { color: colors.text }]}>{selected.name}</Text>
               <Text style={[styles.planSub, { color: colors.textMuted }]}>{[selected.capacity, selected.validity].filter(Boolean).join(" · ")}</Text>
             </View>
@@ -205,7 +205,7 @@ export default function DataScreen() {
                               }}
                               style={[styles.plan, { backgroundColor: colors.surface, borderColor: active ? colors.primary : colors.border, borderWidth: active ? 2 : StyleSheet.hairlineWidth }]}
                             >
-                              <View style={{ flex: 1, gap: 2 }}>
+                              <View style={{ flex: 1, gap: spacing.xxs }}>
                                 <Text style={[styles.planName, { color: colors.text }]}>{p.name}</Text>
                                 <Text style={[styles.planSub, { color: colors.textMuted }]}>{[p.capacity, p.validity].filter(Boolean).join(" · ")}</Text>
                                 {p.isPromotional ? <Text style={[styles.promo, { color: colors.success }]}>Promo</Text> : null}
@@ -240,13 +240,13 @@ const styles = StyleSheet.create({
   promo: { fontSize: fontSize.caption, fontWeight: "700" },
   price: { fontSize: fontSize.body, fontWeight: "800" },
   balance: { fontSize: fontSize.caption, marginTop: spacing.sm },
-  segment: { flexDirection: "row", borderRadius: radius.pill ?? 999, padding: 4 },
-  segmentItem: { flex: 1, alignItems: "center", paddingVertical: spacing.sm, borderRadius: radius.pill ?? 999 },
+  segment: { flexDirection: "row", borderRadius: radius.pill, padding: 4 },
+  segmentItem: { flex: 1, alignItems: "center", paddingVertical: spacing.sm, borderRadius: radius.pill },
   segmentText: { fontSize: fontSize.caption, fontWeight: "700" },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2, borderRadius: radius.pill ?? 999, borderWidth: StyleSheet.hairlineWidth },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
   chipText: { fontSize: fontSize.caption, fontWeight: "700" },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.4)" },
-  sheet: { maxHeight: "80%", borderTopLeftRadius: radius.lg ?? 24, borderTopRightRadius: radius.lg ?? 24, padding: spacing.lg },
+  sheet: { maxHeight: "80%", borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.lg },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
-  sheetTitle: { fontSize: fontSize.title ?? fontSize.body, fontWeight: "800" },
+  sheetTitle: { fontSize: fontSize.title, fontWeight: "800" },
 });

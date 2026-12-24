@@ -65,7 +65,7 @@ export default function SupportTicketScreen() {
               ]}
             >
               <Text style={{ color: mine ? "#FFFFFF" : colors.text, fontSize: fontSize.body }}>{m.body}</Text>
-              <Text style={{ color: mine ? "#FFFFFFCC" : colors.textMuted, fontSize: fontSize.caption, marginTop: 4 }}>
+              <Text style={{ color: mine ? "#FFFFFFCC" : colors.textMuted, fontSize: fontSize.caption, marginTop: spacing.xxs }}>
                 {mine ? "You" : "Support"} · {new Date(m.createdAt).toLocaleString("en-NG")}
               </Text>
             </View>

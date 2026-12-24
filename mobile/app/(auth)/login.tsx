@@ -121,7 +121,7 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  forgotRow: { alignItems: "flex-end", marginTop: -spacing.xs, marginBottom: spacing.md },
+  forgotRow: { alignItems: "flex-end", marginBottom: spacing.md },
   error: { fontSize: fontSize.body, lineHeight: 20, marginBottom: spacing.sm },
   link: { fontSize: fontSize.caption, fontWeight: "600", paddingVertical: 4 },
 });

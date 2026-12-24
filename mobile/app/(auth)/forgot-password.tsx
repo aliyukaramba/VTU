@@ -53,7 +53,7 @@ export default function ForgotPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: fontSize.title, fontWeight: "800", marginTop: spacing.md },
+  title: { fontSize: fontSize.title, fontWeight: "800", marginTop: spacing.xl },
   sub: { fontSize: fontSize.body, marginTop: spacing.xs, marginBottom: spacing.xl, lineHeight: 21 },
-  link: { textAlign: "center", marginTop: spacing.md, fontSize: fontSize.body, fontWeight: "600", paddingVertical: 8 },
+  link: { textAlign: "center", marginTop: spacing.md, fontSize: fontSize.body, fontWeight: "600", paddingVertical: spacing.xs },
 });

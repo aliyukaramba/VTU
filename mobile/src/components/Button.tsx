@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "
 import { Text } from "@/components/Text";
 import * as Haptics from "expo-haptics";
 import type { LucideIcon } from "lucide-react-native";
-import { useTheme, radius, fontSize } from "@/theme";
+import { useTheme, radius, fontSize, spacing } from "@/theme";
 
 type Props = {
   title: string;
@@ -54,7 +54,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 52, borderRadius: radius.pill, paddingHorizontal: 18, justifyContent: "center", alignItems: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
+  base: { minHeight: 52, borderRadius: radius.pill, paddingHorizontal: spacing.md, justifyContent: "center", alignItems: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   label: { fontSize: fontSize.subtitle, fontWeight: "600" },
 });

@@ -50,7 +50,7 @@ export function TransactionRow({ txn, onPress }: { txn: TransactionSummary; onPr
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, gap: spacing.sm },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  middle: { flex: 1, gap: 2, alignItems: "flex-start" },
+  middle: { flex: 1, gap: spacing.xxs, alignItems: "flex-start" },
   title: { fontSize: fontSize.body, fontWeight: "400" },
   sub: { fontSize: fontSize.caption },
   amount: { fontSize: fontSize.body, fontWeight: "700" },

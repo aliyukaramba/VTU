@@ -79,5 +79,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg, marginBottom: spacing.lg },
   divider: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginVertical: spacing.md },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  dividerText: { fontSize: 11, fontWeight: "600", letterSpacing: 0.5 },
+  dividerText: { fontSize: fontSize.caption, fontWeight: "600", letterSpacing: 0.5 },
 });

@@ -19,7 +19,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const edges = topInset ? (["top", "bottom"] as const) : (["bottom"] as const);
-  const content = [styles.content, padded && styles.padded, { paddingBottom: insets.bottom + 110 }, contentContainerStyle];
+  const content = [styles.content, padded && styles.padded, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }, contentContainerStyle];
 
   if (!scroll) {
     return (
@@ -46,8 +46,11 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
   );
 }
 
+/** Space under the content so it clears the floating tab bar (the capsule bar plus its bottom inset). */
+export const TAB_BAR_CLEARANCE = 110;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { flexGrow: 1 },
-  padded: { paddingHorizontal: 16 },
+  padded: { paddingHorizontal: spacing.md },
 });

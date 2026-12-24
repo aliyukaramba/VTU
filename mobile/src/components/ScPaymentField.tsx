@@ -47,7 +47,7 @@ export function ScPaymentField({ priceNaira, onChange }: { priceNaira: number; o
         }}
         style={[styles.row, !hasSc && { opacity: 0.5 }]}
       >
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: spacing.xxs }}>
           <Text style={[styles.title, { color: colors.text }]}>Pay part with SC</Text>
           <Text style={[styles.sub, { color: colors.textMuted }]}>
             {hasSc ? `You have ${balance} SC (1 SC = ₦1)` : "You have 0 SC. Refer friends to earn SC."}
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   title: { fontSize: fontSize.body, fontWeight: "700" },
   sub: { fontSize: fontSize.caption },
-  pill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill },
-  input: { minHeight: 48, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: fontSize.body },
+  pill: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
+  input: { minHeight: 48, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.md, fontSize: fontSize.body },
   note: { fontSize: fontSize.caption },
 });

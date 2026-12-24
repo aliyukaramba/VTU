@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   reserved: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: spacing.xxs },
   fundBtn: { marginTop: spacing.md, alignSelf: "flex-start" },
   balanceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  fundPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FFFFFF", paddingHorizontal: 14, height: 38, borderRadius: radius.pill },
+  fundPill: { flexDirection: "row", alignItems: "center", gap: spacing.xs, backgroundColor: "#FFFFFF", paddingHorizontal: spacing.sm, height: 38, borderRadius: radius.pill },
   fundText: { fontSize: 14, fontWeight: "700" },
   section: { fontSize: fontSize.title, fontWeight: "700", marginTop: spacing.xl, marginBottom: spacing.sm },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.xl, marginBottom: spacing.sm },

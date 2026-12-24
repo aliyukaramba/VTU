@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
   capsule: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 6,
-    gap: 4,
+    padding: spacing.xxs,
+    gap: spacing.xxs,
     borderRadius: 999,
     shadowColor: "#000",
     shadowOpacity: 0.12,
@@ -115,6 +115,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  item: { height: 48, minWidth: 48, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 999 },
+  item: { height: 48, minWidth: 48, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs, borderRadius: 999 },
   label: { fontSize: fontSize.body, fontWeight: "600" },
 });

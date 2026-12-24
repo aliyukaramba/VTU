@@ -93,7 +93,7 @@ export default function ReceiptScreen() {
           <Text style={[styles.help, { color: colors.textMuted }]}>
             If something doesn't look right, contact SC Data support and quote the reference above.
           </Text>
-          <Button title="Back to history" variant="ghost" onPress={() => router.replace("/(tabs)/transactions")} style={{ marginTop: spacing.sm }} />
+          <Button title="Back to history" variant="ghost" onPress={() => router.replace("/(tabs)/transactions")} style={{ marginTop: spacing.md }} />
         </>
       ) : null}
     </Screen>

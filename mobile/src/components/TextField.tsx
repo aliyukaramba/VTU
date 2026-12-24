@@ -53,6 +53,6 @@ export function FormField<T extends FieldValues>({ control, name, ...rest }: For
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xxs, marginBottom: spacing.md },
   label: { fontSize: fontSize.caption, fontWeight: "600", letterSpacing: 0.3, textTransform: "uppercase" },
-  input: { minHeight: 52, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 14, fontSize: fontSize.body },
-  help: { fontSize: fontSize.caption, marginTop: 2 },
+  input: { minHeight: 52, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.md, fontSize: fontSize.body },
+  help: { fontSize: fontSize.caption, marginTop: spacing.xxs },
 });

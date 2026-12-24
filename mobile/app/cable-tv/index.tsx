@@ -157,7 +157,7 @@ export default function CableScreen() {
         />
       )}
 
-      <View style={{ height: spacing.lg }} />
+      <View style={{ height: spacing.md }} />
       <FormField control={control} name="phoneNumber" label="Phone number" keyboardType="phone-pad" textContentType="telephoneNumber" placeholder="08012345678" />
       {selected ? (
         <Text style={[styles.balance, { color: lowBalance ? colors.danger : colors.textMuted }]}>
@@ -186,5 +186,5 @@ const styles = StyleSheet.create({
   pkg: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, minHeight: 56 },
   pkgName: { flex: 1, fontSize: fontSize.body, fontWeight: "600" },
   pkgPrice: { fontSize: fontSize.body, fontWeight: "800" },
-  balance: { fontSize: fontSize.caption, marginTop: spacing.sm },
+  balance: { fontSize: fontSize.caption, marginTop: spacing.xs },
 });

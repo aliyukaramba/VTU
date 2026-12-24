@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   stepHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   stepTitle: { fontSize: fontSize.body, fontWeight: "700" },
   segmented: { flexDirection: "row", borderRadius: radius.md, padding: 4 },
-  segment: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xs + 2, borderRadius: radius.sm },
+  segment: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, borderRadius: radius.sm },
   segmentText: { fontSize: fontSize.body, fontWeight: "700" },
   amountCard: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   amountPrefix: { fontSize: 28, fontWeight: "700" },
