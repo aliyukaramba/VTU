@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter, type Href } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { QrCode, Settings, UserRound, KeyRound, Fingerprint, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, Trash2, RotateCcw, type LucideIcon } from "lucide-react-native";
+import { QrCode, Settings, UserRound, KeyRound, Fingerprint, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, Trash2, RotateCcw, FileText, type LucideIcon } from "lucide-react-native";
+import { LEGAL_URLS } from "@/config/legal";
 import { Screen } from "@/components/Screen";
 import { Skeleton } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
@@ -188,7 +189,11 @@ function buildRows(
         { icon: LifeBuoy, tint: "rose", label: "Help & support", onPress: go("/support") },
       ];
     case "about":
-      return [{ icon: Info, tint: "blue", label: "App version", detail: Constants.expoConfig?.version ?? "1.0.0" }];
+      return [
+        { icon: ShieldCheck, tint: "mint", label: "Privacy policy", onPress: () => Linking.openURL(LEGAL_URLS.privacy).catch(() => {}) },
+        { icon: FileText, tint: "violet", label: "Terms of use", onPress: () => Linking.openURL(LEGAL_URLS.terms).catch(() => {}) },
+        { icon: Info, tint: "blue", label: "App version", detail: Constants.expoConfig?.version ?? "1.0.0" },
+      ];
   }
 }
 
