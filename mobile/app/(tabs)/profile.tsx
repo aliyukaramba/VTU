@@ -12,7 +12,6 @@ import { useMe, useReferrals } from "@/query/hooks";
 import { unregisterPush } from "@/notifications/push";
 import { useAuthStore } from "@/store/auth.store";
 import { initials } from "@/utils/format";
-import { formatKobo } from "@/utils/money";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
 import Constants from "expo-constants";
 
@@ -52,7 +51,6 @@ export default function ProfileScreen() {
 
   const account = me.data?.account;
   const profile = me.data?.profile;
-  const wallet = me.data?.wallet;
   const verified = !!account?.emailVerified;
   const fullName = profile ? `${profile.firstName} ${profile.lastName}` : "Your account";
 
@@ -94,7 +92,7 @@ export default function ProfileScreen() {
           <View style={[styles.stats, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Stat label="Transactions" value={me.data?.stats ? String(me.data.stats.transactionCount) : "—"} colors={colors} />
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-            <Stat label="Wallet" value={wallet ? formatKobo(wallet.balanceKobo) : "—"} colors={colors} />
+            <Stat label="SC" value={referrals.data ? String(referrals.data.sc.balanceSc) : "—"} colors={colors} />
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
             <Stat label="Referrals" value={referrals.data ? String(referrals.data.stats.referredCount) : "—"} colors={colors} />
           </View>
