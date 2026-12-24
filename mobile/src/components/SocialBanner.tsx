@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { ArrowUpRight, Megaphone, X } from "lucide-react-native";
 import { Text } from "@/components/Text";
@@ -8,6 +8,7 @@ import { useTheme, spacing, radius, fontSize } from "@/theme";
 
 type Platform = { key: keyof SocialLinks; label: string; color: string };
 
+const AUTO_ADVANCE_MS = 5000;
 const CARD_HEIGHT = 72;
 /** How much of each card underneath shows below the card on top of it. */
 const PEEK = 12;
@@ -28,8 +29,19 @@ export function SocialBanner() {
   const { colors } = useTheme();
   const social = useSocialLinks();
   const [dismissed, setDismissed] = useState<Set<keyof SocialLinks>>(() => new Set());
+  const [offset, setOffset] = useState(0);
 
-  const items = PLATFORMS.filter((p) => !!social.data?.[p.key] && !dismissed.has(p.key));
+  const visible = PLATFORMS.filter((p) => !!social.data?.[p.key] && !dismissed.has(p.key));
+  // Rotate the stack so a different platform is on top each time.
+  const start = visible.length > 0 ? offset % visible.length : 0;
+  const items = [...visible.slice(start), ...visible.slice(0, start)];
+
+  useEffect(() => {
+    if (visible.length < 2) return;
+    const timer = setInterval(() => setOffset((o) => o + 1), AUTO_ADVANCE_MS);
+    return () => clearInterval(timer);
+  }, [visible.length]);
+
   if (items.length === 0) return null;
 
   return (
