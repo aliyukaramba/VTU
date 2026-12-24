@@ -5,7 +5,7 @@ import { useRouter, type Href } from "expo-router";
 import { ShieldCheck, X } from "lucide-react-native";
 import { Text } from "@/components/Text";
 import { usePromotions } from "@/query/hooks";
-import type { Promotion } from "@/api/promotions.api";
+import { promotionsApi, type Promotion } from "@/api/promotions.api";
 import { useTheme, spacing, radius, fontSize } from "@/theme";
 
 const AUTO_ADVANCE_MS = 5000;
@@ -53,6 +53,8 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
 
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
+  // Promo ids already reported as shown this app session, so each card counts one view per session.
+  const seenRef = useRef(new Set<string>());
   const listRef = useRef<FlatList<Slide>>(null);
   // The list spans the full screen width, so one page is the card width plus the gap.
   const cardWidth = width - GUTTER * 2;
@@ -69,11 +71,20 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
     return () => clearInterval(timer);
   }, [items.length]);
 
+  useEffect(() => {
+    for (const s of items) {
+      if (s.kind !== "promo" || seenRef.current.has(s.promo.id)) continue;
+      seenRef.current.add(s.promo.id);
+      promotionsApi.track(s.promo.id, "VIEW").catch(() => {});
+    }
+  }, [items]);
+
   if (items.length === 0) return null;
 
   const dismiss = (key: string) => setDismissed((prev) => new Set(prev).add(key));
 
   const openPromo = (p: Promotion) => {
+    promotionsApi.track(p.id, "CLICK").catch(() => {});
     if (p.actionType === "URL") {
       Linking.openURL(p.actionTarget).catch(() => {});
     } else {

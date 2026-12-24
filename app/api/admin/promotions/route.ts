@@ -1,17 +1,30 @@
 import { NextResponse } from "next/server";
-import { asc } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { promotions } from "@/lib/db/schema";
+import { promotionEvents, promotions } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { promotionInput } from "@/lib/promotions/schema";
 import { recordAuditLog } from "@/lib/security/audit";
 
 export const dynamic = "force-dynamic";
 
-/** Every promo card, enabled or not. */
+/** Every promo card, enabled or not, with how many times it was shown and tapped. */
 export const GET = withAdminAuth("SEND_ANNOUNCEMENTS", async () => {
-  const rows = await db.query.promotions.findMany({ orderBy: [asc(promotions.sortOrder), asc(promotions.createdAt)] });
-  return NextResponse.json({ data: rows });
+  const [rows, totals] = await Promise.all([
+    db.query.promotions.findMany({ orderBy: [asc(promotions.sortOrder), asc(promotions.createdAt)] }),
+    db
+      .select({
+        promotionId: promotionEvents.promotionId,
+        views: sql<number>`count(*) filter (where ${promotionEvents.type} = 'VIEW')::int`,
+        clicks: sql<number>`count(*) filter (where ${promotionEvents.type} = 'CLICK')::int`,
+      })
+      .from(promotionEvents)
+      .groupBy(promotionEvents.promotionId),
+  ]);
+  const byId = new Map(totals.map((t) => [t.promotionId, t]));
+  return NextResponse.json({
+    data: rows.map((r) => ({ ...r, views: byId.get(r.id)?.views ?? 0, clicks: byId.get(r.id)?.clicks ?? 0 })),
+  });
 });
 
 export const POST = withAdminAuth("SEND_ANNOUNCEMENTS", async (req, session) => {

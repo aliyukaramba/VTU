@@ -15,4 +15,6 @@ export type Promotion = {
 
 export const promotionsApi = {
   list: () => call(api.get<{ data: Promotion[] }>("/api/promotions")).then((r) => r.data),
+  /** Reports that a card was shown ("VIEW") or tapped ("CLICK"). Callers ignore failures. */
+  track: (id: string, type: "VIEW" | "CLICK") => api.post(`/api/promotions/${id}/events`, { type }),
 };
