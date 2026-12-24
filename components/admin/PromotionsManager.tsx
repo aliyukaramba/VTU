@@ -17,7 +17,8 @@ type Promo = {
   enabled: boolean;
 };
 
-type Draft = Omit<Promo, "id">;
+// The form edits the image as text. An empty string means no image; the server stores that as null.
+type Draft = Omit<Promo, "id" | "imageUrl"> & { imageUrl: string };
 
 const EMPTY: Draft = { title: "", body: "", imageUrl: "", actionType: "SCREEN", actionTarget: "/data", sortOrder: 0, enabled: true };
 const input = "w-full rounded-tile border border-border-strong bg-surface-strong/60 px-3 py-2 text-[14px] text-ink outline-none focus:border-[#16bac6]";
