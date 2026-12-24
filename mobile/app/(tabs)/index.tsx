@@ -7,6 +7,7 @@ import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
 import { QuickLinks } from "@/components/QuickLinks";
 import { HomeSlider } from "@/components/HomeSlider";
+import { SocialBanner } from "@/components/SocialBanner";
 import { TransactionRow } from "@/components/TransactionRow";
 import { Skeleton, SkeletonCard } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -66,6 +67,7 @@ function SignedInHome() {
         </Pressable>
       </View>
 
+      <SocialBanner />
       <View style={{ height: spacing.md }} />
       {me.isLoading ? (
         <Skeleton height={150} style={{ borderRadius: radius.lg }} />
