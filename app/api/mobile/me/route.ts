@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { profiles, users, wallets } from "@/lib/db/schema";
+import { profiles, transactions, users, wallets } from "@/lib/db/schema";
 import { userRoute, HttpError } from "@/lib/http/user-route";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +14,10 @@ export const GET = userRoute(async (_req, session) => {
   const user = await db.query.users.findFirst({ where: eq(users.id, session.user.id) });
   if (!user) throw new HttpError("We couldn't find your account. Please sign in again.", 401);
 
-  const [profile, wallet] = await Promise.all([
+  const [profile, wallet, [txnCount]] = await Promise.all([
     db.query.profiles.findFirst({ where: eq(profiles.userId, user.id) }),
     db.query.wallets.findFirst({ where: and(eq(wallets.ownerType, "USER"), eq(wallets.ownerId, user.id)) }),
+    db.select({ n: count() }).from(transactions).where(eq(transactions.userId, user.id)),
   ]);
 
   return NextResponse.json(
@@ -47,6 +48,7 @@ export const GET = userRoute(async (_req, session) => {
             isFrozen: wallet.isFrozen,
           }
         : null,
+      stats: { transactionCount: Number(txnCount?.n ?? 0) },
     },
     { headers: { "Cache-Control": "no-store" } }
   );
