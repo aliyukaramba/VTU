@@ -42,8 +42,16 @@ export function PromotionsManager() {
   function edit(p: Promo) {
     setEditingId(p.id);
     setError(null);
-    const { id: _id, ...rest } = p;
-    setDraft(rest);
+    const draftFields: Draft = {
+      title: p.title,
+      body: p.body,
+      imageUrl: p.imageUrl,
+      actionType: p.actionType,
+      actionTarget: p.actionTarget,
+      sortOrder: p.sortOrder,
+      enabled: p.enabled,
+    };
+    setDraft(draftFields);
   }
 
   function reset() {
