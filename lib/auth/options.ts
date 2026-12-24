@@ -16,7 +16,7 @@ import { normalizeNigerianPhone } from "@/lib/security/phone";
  * Looks an account up by email (anything with "@") or by phone number (normalized to the stored form).
  * Returns null when the identifier is neither, so it fails the same way as a wrong password.
  */
-function identifierLookup(identifier: string): { key: string; where: ReturnType<typeof eq> } | null {
+export function identifierLookup(identifier: string): { key: string; where: ReturnType<typeof eq> } | null {
   if (identifier.includes("@")) {
     const email = identifier.toLowerCase();
     return { key: email, where: eq(users.email, email) };
