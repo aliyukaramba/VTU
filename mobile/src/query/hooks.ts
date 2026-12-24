@@ -3,6 +3,7 @@ import { accountApi } from "@/api/account.api";
 import { transactionsApi, type TransactionQuery } from "@/api/transactions.api";
 import { servicesApi } from "@/api/services.api";
 import { notificationsApi } from "@/api/notifications.api";
+import { promotionsApi } from "@/api/promotions.api";
 import { walletApi } from "@/api/wallet.api";
 import { queryKeys } from "./keys";
 import { referralsApi } from "@/api/referrals.api";
@@ -54,6 +55,11 @@ export function useCablePackages(provider: CableProvider | null) {
 
 export function useNotifications() {
   return useQuery({ queryKey: queryKeys.notifications, queryFn: notificationsApi.list, enabled: signedIn() });
+}
+
+/** Promo cards for the home slider. Cached for 5 minutes, so the slider doesn't refetch on every visit. */
+export function usePromotions() {
+  return useQuery({ queryKey: queryKeys.promotions, queryFn: promotionsApi.list, enabled: signedIn(), staleTime: 5 * 60_000 });
 }
 
 export function useUnreadCount() {
