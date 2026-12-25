@@ -2,10 +2,11 @@ import Link from "next/link";
 import { SocialBanner } from "@/components/ui/SocialBanner";
 import { PromoSlider } from "@/components/ui/PromoSlider";
 import { describeService } from "@/lib/transactions/describe";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, ShieldCheck, ChevronRight, UserPlus, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
-import { transactions, wallets, profiles, users } from "@/lib/db/schema";
+import { transactions, wallets, profiles, users, notifications } from "@/lib/db/schema";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { formatNaira } from "@/lib/wallet/money";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -57,11 +58,28 @@ export default async function DashboardPage() {
     db.query.users.findFirst({ where: eq(users.id, session.user.id) }),
   ]);
 
+  // Unread count for the bell; a failure here must never break the page.
+  let unread = 0;
+  try {
+    const [row] = await db
+      .select({ n: count() })
+      .from(notifications)
+      .where(and(eq(notifications.userId, session.user.id), isNull(notifications.readAt)));
+    unread = Number(row?.n ?? 0);
+  } catch {
+    unread = 0;
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col">
-        <p className="text-[17px] text-ink-muted">{greeting()}</p>
-        <p className="font-display text-[34px] font-bold tracking-tight text-ink">{profile?.firstName ?? "Welcome"}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col">
+          <p className="text-[17px] text-ink-muted">{greeting()}</p>
+          <p className="font-display text-[34px] font-bold tracking-tight text-ink">{profile?.firstName ?? "Welcome"}</p>
+        </div>
+        <div className="lg:hidden">
+          <NotificationBell initial={unread} />
+        </div>
       </div>
 
       {unavailable.length > 0 && (
