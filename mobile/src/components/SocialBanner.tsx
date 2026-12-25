@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { ArrowUpRight, Megaphone, X } from "lucide-react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { Text } from "@/components/Text";
 import { useSocialLinks } from "@/query/hooks";
 import type { SocialLinks } from "@/api/social.api";
@@ -10,8 +11,6 @@ type Platform = { key: keyof SocialLinks; label: string; color: string };
 
 const AUTO_ADVANCE_MS = 5000;
 const CARD_HEIGHT = 72;
-/** How much of each card underneath shows below the card on top of it. */
-const PEEK = 12;
 
 /** Brand colour for each platform. Each banner takes the colour of the link it promotes. */
 const PLATFORMS: Platform[] = [
@@ -22,7 +21,7 @@ const PLATFORMS: Platform[] = [
 ];
 
 /**
- * "Follow us" banners above the wallet card: one per platform the admin has set, stacked like a deck.
+ * "Follow us" banner above the wallet card: one at a time, switching every few seconds.
  * Each banner has its own X, which hides it until the app restarts. Hidden entirely when no link is set.
  */
 export function SocialBanner() {
@@ -32,9 +31,8 @@ export function SocialBanner() {
   const [offset, setOffset] = useState(0);
 
   const visible = PLATFORMS.filter((p) => !!social.data?.[p.key] && !dismissed.has(p.key));
-  // Rotate the stack so a different platform is on top each time.
-  const start = visible.length > 0 ? offset % visible.length : 0;
-  const items = [...visible.slice(start), ...visible.slice(0, start)];
+  // Show one platform at a time, moving to the next each time the timer fires.
+  const current = visible.length > 0 ? visible[offset % visible.length] : undefined;
 
   useEffect(() => {
     if (visible.length < 2) return;
@@ -42,56 +40,48 @@ export function SocialBanner() {
     return () => clearInterval(timer);
   }, [visible.length]);
 
-  if (items.length === 0) return null;
+  if (!current) return null;
 
+  const url = social.data?.[current.key] ?? "";
   return (
     <View style={styles.stack}>
-      {items.map((item, i) => {
-        const url = social.data?.[item.key] ?? "";
-        return (
-          <View
-            key={item.key}
-            style={[
-              styles.card,
-              {
-                // Opaque base so the card underneath doesn't show through; the tint sits on top of it.
-                backgroundColor: colors.surface,
-                borderColor: `${item.color}40`,
-                // The first platform sits on top; each one below tucks under it and peeks out.
-                zIndex: items.length - i,
-                elevation: items.length - i,
-                marginTop: i === 0 ? 0 : -(CARD_HEIGHT - PEEK),
-              },
-            ]}
-          >
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, backgroundColor: `${item.color}14` }]} />
-            <View style={[styles.icon, { backgroundColor: `${item.color}26` }]}>
-              <Megaphone size={20} color={item.color} />
-            </View>
-            <Text style={[styles.text, { color: colors.text }]}>
-              Follow SC Data on {item.label} for updates and offers.
-            </Text>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={`Follow us on ${item.label}`}
-              onPress={() => Linking.openURL(url).catch(() => {})}
-              style={[styles.follow, { backgroundColor: item.color }]}
-            >
-              <Text style={styles.followText}>Follow</Text>
-              <ArrowUpRight size={14} color="#FFFFFF" />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Hide follow us on ${item.label}`}
-              hitSlop={8}
-              onPress={() => setDismissed((prev) => new Set(prev).add(item.key))}
-              style={[styles.dismiss, { backgroundColor: colors.surfaceStrong }]}
-            >
-              <X size={14} color={colors.textMuted} />
-            </Pressable>
-          </View>
-        );
-      })}
+      <Animated.View
+        key={current.key}
+        entering={FadeIn.duration(400)}
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: `${current.color}40`,
+          },
+        ]}
+      >
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, backgroundColor: `${current.color}14` }]} />
+        <View style={[styles.icon, { backgroundColor: `${current.color}26` }]}>
+          <Megaphone size={20} color={current.color} />
+        </View>
+        <Text style={[styles.text, { color: colors.text }]}>
+          Follow SC Data on {current.label} for updates and offers.
+        </Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Follow us on ${current.label}`}
+          onPress={() => Linking.openURL(url).catch(() => {})}
+          style={[styles.follow, { backgroundColor: current.color }]}
+        >
+          <Text style={styles.followText}>Follow</Text>
+          <ArrowUpRight size={14} color="#FFFFFF" />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Hide follow us on ${current.label}`}
+          hitSlop={8}
+          onPress={() => setDismissed((prev) => new Set(prev).add(current.key))}
+          style={[styles.dismiss, { backgroundColor: colors.surfaceStrong }]}
+        >
+          <X size={14} color={colors.textMuted} />
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
