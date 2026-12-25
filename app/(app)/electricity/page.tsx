@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
 import { DISCOS } from "@/lib/providers/vtpass/discos";
+import { BuyAgain, type RenewalItem } from "@/components/ui/BuyAgain";
 
 const METER_TYPES = ["PREPAID", "POSTPAID"] as const;
 
@@ -111,6 +112,18 @@ export default function ElectricityPurchasePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Pay electricity" backHref="/dashboard" />
+      <BuyAgain
+        kind="ELECTRICITY"
+        onPick={(item: RenewalItem) => {
+          const d = item.details as { discoCode?: string; meterType?: (typeof METER_TYPES)[number]; meterNumber?: string };
+          if (!d.discoCode || !d.meterType || !d.meterNumber) return;
+          setDisco(d.discoCode);
+          setMeterType(d.meterType);
+          setMeterNumber(d.meterNumber);
+          setAmount(String(item.lastAmountKobo / 100));
+          setVerified(null);
+        }}
+      />
 
       <GlassCard>
         <label className="text-[13px] text-ink-muted">Electricity company</label>

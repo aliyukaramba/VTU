@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Settings, LifeBuoy, Building2, Code2, Users, Bell, Star, UserRound, ShieldCheck } from "lucide-react";
+import { ChevronRight, Settings, LifeBuoy, Building2, Code2, Users, Bell, Star, UserRound, ShieldCheck, Wallet, Phone } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { IconTile, type TileTone } from "@/components/ui/IconTile";
 import { SignOutButton } from "@/components/auth/SignOutButton";
@@ -10,6 +10,8 @@ const ITEMS: { href: string; label: string; icon: typeof Bell; tone: TileTone }[
   { href: "/profile", label: "Profile & verification", tone: "mint", icon: UserRound },
   { href: "/notifications", label: "Notifications", tone: "rose", icon: Bell },
   { href: "/groups", label: "Saved groups", tone: "violet", icon: Users },
+  { href: "/spending", label: "Spending", tone: "amber", icon: Wallet },
+  { href: "/saved-numbers", label: "Saved numbers", tone: "sky", icon: Phone },
   { href: "/favorites", label: "Favorites", tone: "amber", icon: Star },
   { href: "/settings", label: "Settings", tone: "blue", icon: Settings },
   { href: "/business", label: "Business mode", tone: "mint", icon: Building2 },
