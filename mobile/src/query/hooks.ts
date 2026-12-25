@@ -9,10 +9,15 @@ import { walletApi } from "@/api/wallet.api";
 import { queryKeys } from "./keys";
 import { referralsApi } from "@/api/referrals.api";
 import { renewalsApi } from "@/api/renewals.api";
+import { spendingApi } from "@/api/spending.api";
 import type { CableProvider, Network, TransactionStatus, TransactionType } from "@/types/api";
 import { useAuthStore } from "@/store/auth.store";
 
 const signedIn = () => useAuthStore.getState().status === "signedIn";
+
+export function useSpending() {
+  return useQuery({ queryKey: queryKeys.spending, queryFn: spendingApi.summary, enabled: signedIn() });
+}
 
 export function useRenewals() {
   return useQuery({ queryKey: queryKeys.renewals, queryFn: renewalsApi.list, enabled: signedIn() });
