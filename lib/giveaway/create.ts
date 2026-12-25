@@ -67,7 +67,7 @@ export async function createGiveaway(input: CreateGiveawayInput): Promise<Create
   }
   const { limits } = await getSettings();
   if (valid.length > limits.giveawayMaxRecipients) {
-    throw new GiveawayLimitError(`A Giveaway can include at most ${limits.giveawayMaxRecipients} recipients. You have ${valid.length}.`);
+    throw new GiveawayLimitError(`A send can include at most ${limits.giveawayMaxRecipients} recipients. You have ${valid.length}.`);
   }
 
   const totalAmountKobo = input.amountPerRecipientKobo * valid.length;

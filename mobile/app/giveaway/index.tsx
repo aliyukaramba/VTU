@@ -310,7 +310,7 @@ export default function GiveawayScreen() {
             <Row label="Wallet balance" value={formatKobo(preview.walletBalanceKobo)} colors={colors} />
           </Card>
 
-          {!preview.sufficientFunds ? <Text style={[styles.error, { color: colors.danger, marginTop: spacing.md }]}>Insufficient wallet balance to cover this giveaway.</Text> : null}
+          {!preview.sufficientFunds ? <Text style={[styles.error, { color: colors.danger, marginTop: spacing.md }]}>Insufficient wallet balance to cover this send.</Text> : null}
           {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger, marginTop: spacing.md }]}>{error}</Text> : null}
 
           <View style={[styles.actions, { marginTop: spacing.md }]}>

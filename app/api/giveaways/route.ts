@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     return validationResponse(parsed.error);
   }
   if (parsed.data.type === "DATA" && !parsed.data.serviceProductId) {
-    return NextResponse.json({ error: "Choose a data plan for this Giveaway." }, { status: 422 });
+    return NextResponse.json({ error: "Choose a data plan for this send." }, { status: 422 });
   }
 
   const wallet = await db.query.wallets.findFirst({
@@ -92,7 +92,7 @@ export async function POST(req: Request) {
 
       if (user?.transactionPinHash) {
         if (!parsed.data.transactionPin) {
-          return NextResponse.json({ error: "Enter your transaction PIN to confirm this Giveaway", requiresPin: true }, { status: 428 });
+          return NextResponse.json({ error: "Enter your transaction PIN to confirm this send", requiresPin: true }, { status: 428 });
         }
         const validPin = await verifyTransactionPin(user.transactionPinHash, parsed.data.transactionPin);
         if (!validPin) {
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     if (err instanceof InsufficientFundsError) {
-      return NextResponse.json({ error: "Your wallet balance is too low for this Giveaway. Fund your wallet and try again." }, { status: 402 });
+      return NextResponse.json({ error: "Your wallet balance is too low for this send. Fund your wallet and try again." }, { status: 402 });
     }
     if (err instanceof VelocityLimitError) {
       return NextResponse.json({ error: err.message }, { status: 429 });
@@ -128,7 +128,7 @@ export async function POST(req: Request) {
     }
     console.error("[giveaway-create] failed", err);
     return NextResponse.json(
-      { error: "We couldn't create this Giveaway just now. You have not been charged. Please try again in a moment." },
+      { error: "We couldn't send this just now. You have not been charged. Please try again in a moment." },
       { status: 500 }
     );
   }
