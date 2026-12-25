@@ -42,7 +42,7 @@ export function BottomNav() {
               aria-label={label}
               aria-current={active ? "page" : undefined}
               className={clsx(
-                "tap-scale flex h-12 min-w-12 items-center justify-center gap-1.5 rounded-full px-3 transition-colors duration-200",
+                "tap-scale flex h-12 min-w-[48px] items-center justify-center gap-1.5 rounded-full px-3 transition-colors duration-200",
                 active && "bg-[#E3F8FA]"
               )}
             >
