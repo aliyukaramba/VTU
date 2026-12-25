@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SocialBanner } from "@/components/ui/SocialBanner";
+import { PromoSlider } from "@/components/ui/PromoSlider";
 import { describeService } from "@/lib/transactions/describe";
 import { and, desc, eq } from "drizzle-orm";
 import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, ShieldCheck, ChevronRight, UserPlus, type LucideIcon } from "lucide-react";
@@ -91,6 +93,7 @@ export default async function DashboardPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
+        <SocialBanner />
         <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#16bac6] p-6 text-white shadow-float lg:col-span-3">
           <div aria-hidden="true" className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/15" />
           <div aria-hidden="true" className="absolute -bottom-16 right-10 h-40 w-40 rounded-full bg-white/10" />
@@ -113,16 +116,18 @@ export default async function DashboardPage() {
         </div>
 
         <GlassCard className="lg:col-span-2 lg:flex lg:flex-col lg:justify-center">
-          <div className="grid grid-cols-4 gap-x-2 gap-y-4 lg:gap-x-4">
+          <div className="grid grid-cols-2 gap-3">
             {QUICK_ACTIONS.map(({ href, label, icon, tone }) => (
-              <Link key={href} href={href} className="tap-scale flex flex-col items-center gap-2 py-1">
-                <IconTile icon={icon} tone={tone} size="lg" />
-                <span className="text-[12px] font-medium text-ink-muted">{label}</span>
+              <Link key={href} href={href} className="tap-scale flex items-center gap-3 rounded-tile bg-surface-strong/60 p-3">
+                <IconTile icon={icon} tone={tone} size="md" />
+                <span className="text-[14px] font-semibold text-ink">{label}</span>
               </Link>
             ))}
           </div>
         </GlassCard>
       </div>
+
+      <PromoSlider />
 
       <section>
         <div className="mb-3 flex items-center justify-between">
