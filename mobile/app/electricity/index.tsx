@@ -9,6 +9,8 @@ import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { SelectChips } from "@/components/SelectChips";
 import { VerifiedCard } from "@/components/VerifiedCard";
+import { BuyAgainList } from "@/components/BuyAgainList";
+import type { RenewalItem } from "@/api/renewals.api";
 import { useMe } from "@/query/hooks";
 import { servicesApi } from "@/api/services.api";
 import { toApiError } from "@/api/errors";
@@ -28,7 +30,7 @@ export default function ElectricityScreen() {
   const [verified, setVerified] = useState<{ key: string; data: ElectricityVerifyResponse } | null>(null);
   const [verifying, setVerifying] = useState(false);
 
-  const { control, handleSubmit, watch, trigger } = useForm<ElectricityInput>({
+  const { control, handleSubmit, watch, trigger, setValue } = useForm<ElectricityInput>({
     resolver: zodResolver(electricitySchema) as Resolver<ElectricityInput>,
     defaultValues: { discoCode: "", meterType: undefined, meterNumber: "", amountNaira: "" as unknown as number, phoneNumber: "" },
   });
@@ -57,6 +59,17 @@ export default function ElectricityScreen() {
     } finally {
       setVerifying(false);
     }
+  };
+
+  // Fills the form from a previous purchase. The meter still has to be checked before paying.
+  const pickRenewal = (item: RenewalItem) => {
+    const d = item.details as { discoCode?: string; meterType?: MeterType; meterNumber?: string };
+    if (!d.discoCode || !d.meterType || !d.meterNumber) return;
+    setValue("discoCode", d.discoCode, { shouldValidate: true });
+    setValue("meterType", d.meterType, { shouldValidate: true });
+    setValue("meterNumber", d.meterNumber, { shouldValidate: true });
+    setValue("amountNaira", item.lastAmountKobo / 100, { shouldValidate: true });
+    toast.show("Meter filled in. Check it to continue.", "success");
   };
 
   const onPay = handleSubmit((form) => {
@@ -93,6 +106,7 @@ export default function ElectricityScreen() {
 
   return (
     <Screen>
+      <BuyAgainList kind="ELECTRICITY" onPick={pickRenewal} />
       <Text style={[styles.label, { color: colors.textMuted }]}>Electricity company</Text>
       <Controller
         control={control}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { syncAllPlans } from "@/lib/providers/sync";
 import { pruneHealthLogs } from "@/lib/providers/health";
 import { purgeDueAccounts } from "@/lib/account/deletion";
+import { sendRenewalReminders } from "@/lib/renewals/reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,13 @@ export async function GET(req: Request) {
   } catch (err) {
     errors.purgeAccounts = err instanceof Error ? err.message : "Unknown error";
     console.error("[cron:hourly] purgeAccounts failed", err);
+  }
+
+  try {
+    results.renewalReminders = await sendRenewalReminders();
+  } catch (err) {
+    errors.renewalReminders = err instanceof Error ? err.message : "Unknown error";
+    console.error("[cron:hourly] renewalReminders failed", err);
   }
 
   try {
