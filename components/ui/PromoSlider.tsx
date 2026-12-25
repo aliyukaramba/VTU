@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowUpRight, ShieldCheck, Sparkles, X } from "lucide-react";
 import { safeFetch } from "@/lib/errors/client";
 
 type Promo = {
@@ -15,11 +15,21 @@ type Promo = {
   createdAt: string;
 };
 
+type Slide = { key: string; kind: "verify" } | { key: string; kind: "promo"; promo: Promo };
+
 const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < 7 * 24 * 60 * 60 * 1000;
 
-/** Promotions slider with pill dots, matching the mobile home screen. */
-export function PromoSlider() {
-  const [items, setItems] = useState<Promo[]>([]);
+const CARD =
+  "relative flex w-[88%] shrink-0 snap-start flex-col justify-between gap-3 overflow-hidden rounded-card p-5 text-left shadow-float sm:w-[60%]";
+const NAVY = { backgroundImage: "linear-gradient(150deg, #1d5ca3 0%, #123f78 65%)" };
+
+/**
+ * Home slider: the verify-email prompt (when the email isn't verified) followed by the admin promotions,
+ * with pill dots. Matches the mobile home screen. The verify card has an X that hides it for this visit.
+ */
+export function PromoSlider({ showVerify = false }: { showVerify?: boolean }) {
+  const [promos, setPromos] = useState<Promo[]>([]);
+  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
   const [index, setIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -28,10 +38,15 @@ export function PromoSlider() {
       .then(async (r) => {
         if (!r.ok) return;
         const body = await r.json();
-        setItems(body.data ?? []);
+        setPromos(body.data ?? []);
       })
-      .catch(() => setItems([]));
+      .catch(() => setPromos([]));
   }, []);
+
+  const slides: Slide[] = [];
+  if (showVerify) slides.push({ key: "verify", kind: "verify" });
+  for (const promo of promos) slides.push({ key: `promo-${promo.id}`, kind: "promo", promo });
+  const items = slides.filter((s) => !dismissed.has(s.key));
 
   function onScroll() {
     const el = listRef.current;
@@ -49,7 +64,37 @@ export function PromoSlider() {
         onScroll={onScroll}
         className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {items.map((p) => {
+        {items.map((s) => {
+          if (s.kind === "verify") {
+            return (
+              <div key={s.key} className={CARD} style={NAVY}>
+                <div className="flex items-center gap-2">
+                  <ShieldCheck size={16} className="text-white/80" />
+                  <span className="text-[12px] font-semibold uppercase tracking-wider text-white/80">Account</span>
+                  <button
+                    type="button"
+                    aria-label="Hide verify your email"
+                    onClick={() => setDismissed((prev) => new Set(prev).add(s.key))}
+                    className="tap-scale ml-auto flex h-7 w-7 items-center justify-center rounded-full bg-black/30 text-white"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <p className="font-display text-[20px] font-extrabold leading-tight text-white">Verify your email</p>
+                  <p className="line-clamp-2 text-[13px] text-white/85">It takes a minute and keeps your account secure.</p>
+                </div>
+                <Link
+                  href="/profile?verify=1#verify"
+                  className="inline-flex items-center gap-1 self-start rounded-pill bg-white px-3.5 py-1.5 text-[13px] font-bold text-accent"
+                >
+                  Verify now <ArrowUpRight size={14} />
+                </Link>
+              </div>
+            );
+          }
+
+          const p = s.promo;
           const cta = (
             <span className="inline-flex items-center gap-1 self-start rounded-pill bg-white px-3.5 py-1.5 text-[13px] font-bold text-accent">
               Open <ArrowUpRight size={14} />
@@ -70,16 +115,15 @@ export function PromoSlider() {
               {cta}
             </>
           );
-          const cardClass = "relative flex w-[88%] shrink-0 snap-start flex-col justify-between gap-3 overflow-hidden rounded-card p-5 text-left shadow-float sm:w-[60%]";
           const style = p.imageUrl
             ? { backgroundImage: `linear-gradient(150deg, rgba(18,63,120,0.35), rgba(18,63,120,0.9)), url(${p.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
-            : { backgroundImage: "linear-gradient(150deg, #1d5ca3 0%, #123f78 65%)" };
+            : NAVY;
           return p.actionType === "URL" ? (
-            <a key={p.id} href={p.actionTarget} target="_blank" rel="noopener noreferrer" className={cardClass} style={style}>
+            <a key={s.key} href={p.actionTarget} target="_blank" rel="noopener noreferrer" className={CARD} style={style}>
               {body}
             </a>
           ) : (
-            <Link key={p.id} href={p.actionTarget} className={cardClass} style={style}>
+            <Link key={s.key} href={p.actionTarget} className={CARD} style={style}>
               {body}
             </Link>
           );
@@ -88,9 +132,9 @@ export function PromoSlider() {
 
       {items.length > 1 ? (
         <div className="flex justify-center gap-1.5" aria-hidden="true">
-          {items.map((p, i) => (
+          {items.map((s, i) => (
             <span
-              key={p.id}
+              key={s.key}
               className={
                 i === active
                   ? "h-1.5 w-[18px] rounded-full bg-accent transition-all duration-300"
