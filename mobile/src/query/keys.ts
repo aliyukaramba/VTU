@@ -14,4 +14,5 @@ export const queryKeys = {
   socialLinks: ["socialLinks"] as const,
   referrals: ["referrals"] as const,
   renewals: ["renewals"] as const,
+  spending: ["spending"] as const,
 };
