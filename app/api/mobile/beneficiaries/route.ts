@@ -36,7 +36,8 @@ export const POST = userRoute(async (req, session) => {
   if (!phone) throw new HttpError("Enter a valid Nigerian phone number.", 422);
 
   const userId = session.user.id;
-  const [{ total }] = await db.select({ total: count() }).from(beneficiaries).where(eq(beneficiaries.userId, userId));
+  const [countRow] = await db.select({ total: count() }).from(beneficiaries).where(eq(beneficiaries.userId, userId));
+  const total = countRow?.total ?? 0;
   if (total >= MAX_SAVED) throw new HttpError(`You can save up to ${MAX_SAVED} numbers.`, 422);
 
   const existing = await db
