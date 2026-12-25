@@ -6,7 +6,7 @@
   color-scheme: light;
 
   /* Surfaces: iOS "grouped" look — a pale grey canvas with white cards on top */
-  --bg: #e1e4e7;
+  --bg: #f2f2f7;
   --bg-elevated: #ffffff;
   --surface: #ffffff;
   --surface-strong: #eef0f2;
