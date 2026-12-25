@@ -64,17 +64,6 @@ export default async function DashboardPage() {
         <p className="font-display text-[34px] font-bold tracking-tight text-ink">{profile?.firstName ?? "Welcome"}</p>
       </div>
 
-      {account && !account.emailVerifiedAt && (
-        <Link href="/profile?verify=1#verify" className="tap-scale glass-card flex items-center gap-3 px-4 py-3">
-          <IconTile icon={ShieldCheck} tone="amber" size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold">Verify your email</p>
-            <p className="text-[12px] text-ink-faint">It takes a minute and keeps your account secure.</p>
-          </div>
-          <ChevronRight size={16} className="text-ink-faint" />
-        </Link>
-      )}
-
       {unavailable.length > 0 && (
         <GlassCard className="border-warn/40 py-3">
           <p className="text-[13px] text-warn">
@@ -119,7 +108,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <PromoSlider />
+      <PromoSlider showVerify={!!account && !account.emailVerifiedAt} />
 
       <section>
         <div className="mb-3 flex items-center justify-between">
