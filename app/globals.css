@@ -130,8 +130,9 @@ textarea::placeholder {
   position: absolute;
   top: var(--pad);
   bottom: var(--pad);
-  left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--i) / 5);
-  width: calc((100% - 2 * var(--pad)) / 5);
+  /* --n is the number of tabs; the pill sits inside its tab's slot with a small inset. */
+  left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--i) / var(--n, 4) + 4px);
+  width: calc((100% - 2 * var(--pad)) / var(--n, 4) - 8px);
   border-radius: 9999px;
   pointer-events: none;
   background: linear-gradient(150deg, #1d5ca3 0%, #123f78 65%);

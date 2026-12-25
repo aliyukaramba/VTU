@@ -41,7 +41,7 @@ export function BottomNav() {
       className="pillnav fixed inset-x-0 bottom-0 z-40 px-4 pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
       data-idle={idle ? "true" : undefined}
     >
-      <div className="pillnav-bar mx-auto max-w-[480px]" style={{ "--i": Math.max(activeIndex, 0) } as CSSProperties}>
+      <div className="pillnav-bar mx-auto max-w-[480px]" style={{ "--i": Math.max(activeIndex, 0), "--n": ITEMS.length } as CSSProperties}>
         <span className="pillnav-highlight" aria-hidden="true" />
 
         <div className="pillnav-items">
@@ -56,13 +56,13 @@ export function BottomNav() {
               >
                 <span className={clsx("pillnav-icon flex h-6 w-6 items-center justify-center", active ? "text-white" : "text-ink-faint")}>
                   <Icon
-                    size={22}
+                    size={24}
                     strokeWidth={active ? 2.1 : 1.8}
                     fill={active ? "currentColor" : "none"}
                     fillOpacity={active ? 0.22 : 0}
                   />
                 </span>
-                <span className={clsx("text-[10.5px] leading-none", active ? "font-bold text-white" : "font-medium text-ink-muted")}>
+                <span className={clsx("text-[12px] leading-none", active ? "font-bold text-white" : "font-medium text-ink-muted")}>
                   {label}
                 </span>
               </Link>
