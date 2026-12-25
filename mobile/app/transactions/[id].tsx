@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Alert, Share, StyleSheet, View } from "react-native";
+import { Share, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import * as Sharing from "expo-sharing";
 import { captureRef } from "react-native-view-shot";
@@ -49,8 +49,8 @@ export default function ReceiptScreen() {
     }).catch(() => {});
   };
 
-  const report = (t: TransactionDetail) =>
-    Alert.alert("Report this transaction", `Contact SC Data support and quote reference ${t.clientReference}.`);
+  // Opens a support ticket with this receipt's reference filled in.
+  const report = (t: TransactionDetail) => router.push({ pathname: "/support", params: { reference: t.clientReference } });
 
   return (
     <Screen refreshing={txn.isRefetching} onRefresh={() => txn.refetch()}>
