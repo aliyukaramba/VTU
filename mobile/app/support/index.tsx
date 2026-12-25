@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { TextInput } from "@/components/TextInput";
 import { Text } from "@/components/Text";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ChevronRight, Plus } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Card } from "@/components/Card";
@@ -19,6 +19,7 @@ export default function SupportScreen() {
   const [message, setMessage] = useState("");
   const [creating, setCreating] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const params = useLocalSearchParams<{ reference?: string }>();
 
   const load = useCallback(async () => {
     try {
@@ -32,6 +33,14 @@ export default function SupportScreen() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Opened from a receipt's Report button: open the form with the reference filled in.
+  useEffect(() => {
+    if (!params.reference) return;
+    setSubject(`Transaction issue (${params.reference})`);
+    setMessage(`Please look into transaction reference ${params.reference}.`);
+    setShowForm(true);
+  }, [params.reference]);
 
   async function submit() {
     setCreating(true);
