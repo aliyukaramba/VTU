@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Image, Linking, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import { ShieldCheck, X } from "lucide-react-native";
@@ -180,12 +181,22 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
       {items.length > 1 ? (
         <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {items.map((s, i) => (
-            <View key={s.key} style={[styles.dot, { backgroundColor: i === Math.min(index, items.length - 1) ? colors.primary : colors.border }]} />
+            <PageDot key={s.key} active={i === Math.min(index, items.length - 1)} />
           ))}
         </View>
       ) : null}
     </View>
   );
+}
+
+/** A slide indicator. The active one stretches into a pill and fades in; the others are small and faded. */
+function PageDot({ active }: { active: boolean }) {
+  const { colors } = useTheme();
+  const animated = useAnimatedStyle(() => ({
+    width: withTiming(active ? 18 : 6, { duration: 250 }),
+    opacity: withTiming(active ? 1 : 0.35, { duration: 250 }),
+  }));
+  return <Animated.View style={[styles.dot, { backgroundColor: active ? colors.primary : colors.textMuted }, animated]} />;
 }
 
 function CtaPill({ label, onPress }: { label: string; onPress: () => void }) {
@@ -223,5 +234,5 @@ const styles = StyleSheet.create({
   decorBottom: { width: 110, height: 110, bottom: -50, left: -30 },
   dismiss: { position: "absolute", top: spacing.sm, right: spacing.sm, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" },
   dots: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.sm },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  dot: { height: 6, borderRadius: 3 },
 });
