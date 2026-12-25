@@ -56,9 +56,9 @@ export default function SpendingScreen() {
   return (
     <Screen>
       <Card style={styles.hero}>
-        <Text style={styles.heroLabel}>Spent this month</Text>
-        <Text style={styles.heroValue}>{formatKobo(thisTotal)}</Text>
-        <Text style={styles.heroSub}>
+        <Text style={[styles.heroLabel, { color: colors.textMuted }]}>Spent this month</Text>
+        <Text style={[styles.heroValue, { color: colors.text }]}>{formatKobo(thisTotal)}</Text>
+        <Text style={[styles.heroSub, { color: colors.textMuted }]}>
           {thisCount} {thisCount === 1 ? "purchase" : "purchases"}
         </Text>
       </Card>
