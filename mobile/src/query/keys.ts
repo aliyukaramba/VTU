@@ -13,4 +13,5 @@ export const queryKeys = {
   promotions: ["promotions"] as const,
   socialLinks: ["socialLinks"] as const,
   referrals: ["referrals"] as const,
+  renewals: ["renewals"] as const,
 };

@@ -11,7 +11,8 @@ import { useAuthStore } from "@/store/auth.store";
 import { ToastProvider } from "@/components/Toast";
 import { useTheme, spacing, fontSize } from "@/theme";
 import { HeaderBack } from "@/components/HeaderBack";
-import { registerForPush } from "@/notifications/push";
+import * as Notifications from "expo-notifications";
+import { registerForPush, routeForNotificationData } from "@/notifications/push";
 import { hasSeenWelcome } from "@/storage/onboarding";
 import { ScLogo } from "@/components/ScLogo";
 import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from "@expo-google-fonts/plus-jakarta-sans";
@@ -94,6 +95,26 @@ function AuthGate() {
   useEffect(() => {
     if (status === "signedIn") registerForPush();
   }, [status]);
+
+  // Open the renewal screen when a reminder is tapped, including when it opened the app from closed.
+  useEffect(() => {
+    if (status !== "signedIn") return;
+    const open = (data: unknown) => {
+      const path = routeForNotificationData(data);
+      if (path) router.push(path as never);
+    };
+    Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (!response) return;
+        open(response.notification.request.content.data);
+        return Notifications.clearLastNotificationResponseAsync();
+      })
+      .catch(() => {});
+    const sub = Notifications.addNotificationResponseReceivedListener((response) =>
+      open(response.notification.request.content.data)
+    );
+    return () => sub.remove();
+  }, [status, router]);
 
   useEffect(() => {
     if (status === "loading" || welcomeSeen === null) return;

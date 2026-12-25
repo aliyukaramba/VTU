@@ -47,6 +47,15 @@ export async function registerForPush(): Promise<void> {
   }
 }
 
+/** The screen a tapped notification should open, for the notifications this app knows about. */
+export function routeForNotificationData(data: unknown): string | null {
+  const d = (data ?? {}) as Record<string, unknown>;
+  if (d.kind !== "RENEWAL") return null;
+  if (d.type === "ELECTRICITY") return "/electricity";
+  if (d.type === "CABLE") return "/cable-tv";
+  return null;
+}
+
 /** Removes this device's token on the server. Call before signing out, while the bearer token still works. */
 export async function unregisterPush(): Promise<void> {
   const token = registeredToken;

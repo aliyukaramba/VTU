@@ -9,6 +9,8 @@ import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { SelectChips } from "@/components/SelectChips";
 import { VerifiedCard } from "@/components/VerifiedCard";
+import { BuyAgainList } from "@/components/BuyAgainList";
+import type { RenewalItem } from "@/api/renewals.api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { EmptyState } from "@/components/EmptyState";
@@ -100,8 +102,19 @@ export default function CableScreen() {
     [verified, isVerified]
   );
 
+  // Fills the form from a previous purchase. The smartcard still has to be checked before paying.
+  const pickRenewal = (item: RenewalItem) => {
+    const d = item.details as { cableProvider?: CableProvider; serviceProductId?: string; smartcardNumber?: string };
+    if (!d.cableProvider || !d.smartcardNumber) return;
+    setValue("cableProvider", d.cableProvider, { shouldValidate: true });
+    setValue("smartcardNumber", d.smartcardNumber, { shouldValidate: true });
+    setValue("serviceProductId", d.serviceProductId ?? "", { shouldValidate: true });
+    toast.show("Smartcard filled in. Check it to continue.", "success");
+  };
+
   return (
     <Screen>
+      <BuyAgainList kind="CABLE" onPick={pickRenewal} />
       <Text style={[styles.label, { color: colors.textMuted }]}>Provider</Text>
       <Controller
         control={control}
