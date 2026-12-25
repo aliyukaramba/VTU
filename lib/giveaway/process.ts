@@ -238,7 +238,7 @@ export async function settleRecipientSuccess(
       entryType: "RESERVATION_RELEASE",
       amountKobo: recipient.amountKobo,
       reference: ledgerReferenceForTransaction(recipient.id, "release"),
-      description: "Giveaway reservation released ahead of settlement",
+      description: "Send reservation released ahead of settlement",
       relatedTransactionId: txnRow.id,
     });
     await postLedgerEntry(tx, {
@@ -246,7 +246,7 @@ export async function settleRecipientSuccess(
       entryType: "DEBIT",
       amountKobo: recipient.amountKobo,
       reference: ledgerReferenceForTransaction(recipient.id, "debit"),
-      description: `Giveaway recipient settled: ${recipient.normalizedPhoneNumber}`,
+      description: `Send recipient settled: ${recipient.normalizedPhoneNumber}`,
       relatedTransactionId: txnRow.id,
     });
 
@@ -296,7 +296,7 @@ export async function settleRecipientFailure(
       entryType: "RESERVATION_RELEASE",
       amountKobo: recipient.amountKobo,
       reference: ledgerReferenceForTransaction(recipient.id, "release-failed"),
-      description: `Giveaway recipient failed, funds released: ${recipient.normalizedPhoneNumber}`,
+      description: `Send recipient failed, funds released: ${recipient.normalizedPhoneNumber}`,
     });
 
     await tx

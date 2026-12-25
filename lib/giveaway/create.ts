@@ -121,7 +121,7 @@ async function createRows(
         entryType: "RESERVATION_HOLD",
         amountKobo: totalAmountKobo,
         reference: ledgerReferenceForTransaction(giveawayRow.id, "reserve"),
-        description: `Funds reserved for Giveaway (${valid.length} recipients)`,
+        description: `Funds reserved for send (${valid.length} recipients)`,
         relatedTransactionId: giveawayRow.id,
       });
     } catch (err) {
