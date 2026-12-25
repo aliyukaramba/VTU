@@ -19,9 +19,15 @@ function monthKey(d: Date): string {
   return `${parts.find((p) => p.type === "year")?.value}-${parts.find((p) => p.type === "month")?.value}`;
 }
 
+/** Splits a "YYYY-MM" key into numbers. */
+function parseMonthKey(key: string): { year: number; month: number } {
+  const [y = "0", m = "1"] = key.split("-");
+  return { year: Number(y), month: Number(m) };
+}
+
 /** The last `count` month keys, oldest first, ending with the current Lagos month. */
 function lastMonthKeys(now: Date, count: number): string[] {
-  const [year, month] = monthKey(now).split("-").map(Number);
+  const { year, month } = parseMonthKey(monthKey(now));
   const keys: string[] = [];
   for (let i = count - 1; i >= 0; i--) {
     const d = new Date(Date.UTC(year, month - 1 - i, 1));
@@ -32,7 +38,7 @@ function lastMonthKeys(now: Date, count: number): string[] {
 
 export async function spendingSummary(userId: string, now: Date = new Date(), monthsBack = 6): Promise<SpendingSummary> {
   const keys = lastMonthKeys(now, monthsBack);
-  const [startYear, startMonth] = keys[0].split("-").map(Number);
+  const { year: startYear, month: startMonth } = parseMonthKey(keys[0] ?? monthKey(now));
   // A day of margin covers the difference between UTC and Lagos at the start of the window.
   const since = new Date(Date.UTC(startYear, startMonth - 1, 1) - 24 * 60 * 60 * 1000);
 
