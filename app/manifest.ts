@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SC Data",
     short_name: "SC Data",
-    description: "Buy data, airtime, electricity and cable, and send to everyone at once with Giveaway.",
+    description: "Buy data, airtime, electricity and cable, and send to everyone at once.",
     id: "/",
     start_url: "/dashboard",
     scope: "/",
