@@ -72,24 +72,27 @@ export const lightColors: ThemeColors = {
 };
 
 export const darkColors: ThemeColors = {
-  background: palette.black,
-  surface: "#1C1C1E",
-  surfaceStrong: "#2C2C2E",
-  border: "#38383A",
-  text: palette.white,
-  textMuted: palette.systemGray,
+  // A deep blue-grey base instead of pure black, with lighter layers for cards, so depth reads clearly.
+  background: "#0B0E13",
+  surface: "#151A22",
+  surfaceStrong: "#1E2530",
+  border: "#262D3A",
+  // Soft white rather than pure white, which is easier on the eyes at night.
+  text: "#F5F7FA",
+  // Lighter than systemGray so secondary text keeps good contrast on the layered surfaces.
+  textMuted: "#9AA4B2",
   primary: "#5B9BEA",
-  primaryText: palette.white,
-  accent: palette.cyan,
-  accentSoft: "#0E2F3A",
+  primaryText: "#FFFFFF",
+  accent: "#2BC8D4",
+  accentSoft: "#0F2A33",
   success: palette.systemGreenDark,
-  successSoft: "#12301F",
+  successSoft: "#0F2A1D",
   warning: palette.systemOrangeDark,
-  warningSoft: "#3A2A0E",
+  warningSoft: "#33270F",
   danger: palette.systemRedDark,
-  dangerSoft: "#3A1715",
+  dangerSoft: "#33161A",
   gradientStart: "#1D4E8C",
   gradientEnd: "#155E6B",
-  inputBackground: "#1C1C1E",
-  disabled: "#3A3A3C",
+  inputBackground: "#151A22",
+  disabled: "#2A303B",
 };
