@@ -10,10 +10,31 @@ import { queryKeys } from "./keys";
 import { referralsApi } from "@/api/referrals.api";
 import { renewalsApi } from "@/api/renewals.api";
 import { spendingApi } from "@/api/spending.api";
+import { beneficiariesApi } from "@/api/beneficiaries.api";
 import type { CableProvider, Network, TransactionStatus, TransactionType } from "@/types/api";
 import { useAuthStore } from "@/store/auth.store";
 
 const signedIn = () => useAuthStore.getState().status === "signedIn";
+
+export function useBeneficiaries() {
+  return useQuery({ queryKey: queryKeys.beneficiaries, queryFn: beneficiariesApi.list, enabled: signedIn() });
+}
+
+export function useAddBeneficiary() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: beneficiariesApi.create,
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.beneficiaries }),
+  });
+}
+
+export function useRemoveBeneficiary() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: beneficiariesApi.remove,
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.beneficiaries }),
+  });
+}
 
 export function useSpending() {
   return useQuery({ queryKey: queryKeys.spending, queryFn: spendingApi.summary, enabled: signedIn() });

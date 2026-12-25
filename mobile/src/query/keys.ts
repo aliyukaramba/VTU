@@ -15,4 +15,5 @@ export const queryKeys = {
   referrals: ["referrals"] as const,
   renewals: ["renewals"] as const,
   spending: ["spending"] as const,
+  beneficiaries: ["beneficiaries"] as const,
 };

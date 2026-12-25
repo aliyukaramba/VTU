@@ -9,6 +9,7 @@ import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { NetworkPicker } from "@/components/NetworkPicker";
+import { SavedNumbers } from "@/components/SavedNumbers";
 import { ScPaymentField } from "@/components/ScPaymentField";
 import { SkeletonCard } from "@/components/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -79,6 +80,12 @@ export default function DataScreen() {
 
   return (
     <Screen>
+      <SavedNumbers
+        onPick={(b) => {
+          onNetwork(b.network);
+          setValue("phoneNumber", b.phone, { shouldValidate: true });
+        }}
+      />
       <Text style={[styles.label, { color: colors.textMuted }]}>Network</Text>
       <NetworkPicker label="Network" value={network} onChange={onNetwork} />
 

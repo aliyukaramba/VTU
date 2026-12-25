@@ -171,6 +171,7 @@ function AuthGate() {
         <Stack.Screen name="referrals/index" options={{ title: "Refer & earn" }} />
         <Stack.Screen name="giveaway/index" options={{ title: "Send to many" }} />
         <Stack.Screen name="spending/index" options={{ title: "Spending" }} />
+        <Stack.Screen name="beneficiaries/index" options={{ title: "Saved numbers" }} />
         <Stack.Screen name="giveaway/[id]" options={{ title: "Giveaway" }} />
         <Stack.Screen name="transactions/[id]" options={{ title: "Receipt" }} />
         <Stack.Screen name="notifications/index" options={{ title: "Notifications" }} />
