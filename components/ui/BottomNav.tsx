@@ -16,7 +16,7 @@ import type { CSSProperties } from "react";
  */
 const ITEMS = [
   { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/data", "/airtime", "/electricity", "/cable"] },
-  { href: "/services", label: "Services", icon: LayoutGrid, match: ["/services", "/giveaway", "/wallet", "/spending", "/referrals", "/saved-numbers"] },
+  { href: "/app-services", label: "Services", icon: LayoutGrid, match: ["/app-services", "/giveaway", "/wallet", "/spending", "/referrals", "/saved-numbers"] },
   { href: "/activity", label: "History", icon: ReceiptText, match: ["/activity"] },
   {
     href: "/profile",
