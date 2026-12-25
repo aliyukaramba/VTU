@@ -11,8 +11,7 @@ import { Button } from "@/components/Button";
 import { NetworkPicker } from "@/components/NetworkPicker";
 import { SelectChips } from "@/components/SelectChips";
 import { PinModal } from "@/components/PinModal";
-import { SkeletonCard } from "@/components/Skeleton";
-import { ErrorState } from "@/components/ErrorState";
+import { PlanSheet } from "@/components/PlanSheet";
 import { giveawayApi, type GiveawayPreview } from "@/api/giveaway.api";
 import { toApiError } from "@/api/errors";
 import { useDataPlans } from "@/query/hooks";
@@ -39,6 +38,9 @@ export default function GiveawayScreen() {
   const plans = useDataPlans(network);
   const [type, setType] = useState<GiveawayType>("DATA");
   const [planId, setPlanId] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // Once the sheet has slid up for the current numbers, it stays closed until the numbers are cleared or the network changes.
+  const [sheetShown, setSheetShown] = useState(false);
   const [airtimeNaira, setAirtimeNaira] = useState("");
   const [recipientInput, setRecipientInput] = useState("");
   const [groupName, setGroupName] = useState<string | null>(null);
@@ -57,6 +59,18 @@ export default function GiveawayScreen() {
   const unitNaira = type === "DATA" ? (plan?.priceKobo ?? 0) / 100 : Number(airtimeNaira) || 0;
   const unitKobo = Math.round(unitNaira * 100);
   const canReview = type === "DATA" ? !!plan : unitNaira > 0;
+  const validCount = countValidNumbers(recipientInput);
+
+  // Like Buy data: once valid numbers are typed and no plan is chosen, the plans slide up (after a short pause, so it does not jump mid-typing).
+  useEffect(() => {
+    if (validCount === 0) setSheetShown(false);
+    if (type !== "DATA" || planId || validCount === 0 || sheetShown) return;
+    const t = setTimeout(() => {
+      setSheetShown(true);
+      setSheetOpen(true);
+    }, 800);
+    return () => clearTimeout(t);
+  }, [recipientInput, type, planId, validCount, sheetShown]);
 
   async function loadGroup(id: string) {
     setError(null);
@@ -177,6 +191,7 @@ export default function GiveawayScreen() {
               value={type}
               onChange={(t) => {
                 setType(t);
+                setSheetOpen(false);
                 setPreview(null);
               }}
               options={[
@@ -193,6 +208,7 @@ export default function GiveawayScreen() {
               onChange={(n) => {
                 setNetwork(n);
                 setPlanId(null);
+                setSheetShown(false);
                 setPreview(null);
               }}
             />
@@ -243,38 +259,32 @@ export default function GiveawayScreen() {
               </Step>
             ) : (
               <Step title="Data plan">
-                {plans.isLoading ? (
-                  <SkeletonCard lines={3} />
-                ) : plans.isError ? (
-                  <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Couldn't load plans" />
-                ) : (plans.data ?? []).length === 0 ? (
-                  <Text style={[styles.body, { color: colors.textMuted }]}>No plans are available for this network yet.</Text>
-                ) : (
-                  <View style={styles.planGrid}>
-                    {(plans.data ?? []).map((p) => {
-                      const selected = p.id === planId;
-                      return (
-                        <Pressable
-                          key={p.id}
-                          accessibilityRole="radio"
-                          accessibilityState={{ selected }}
-                          accessibilityLabel={`${p.capacity}, ${formatKobo(p.priceKobo)} each`}
-                          onPress={() => setPlanId(p.id)}
-                          style={[
-                            styles.planCard,
-                            { backgroundColor: selected ? colors.accentSoft : colors.surface, borderColor: selected ? colors.primary : colors.border },
-                          ]}
-                        >
-                          <View style={styles.planTop}>
-                            <Text style={[styles.planCapacity, { color: colors.text }]}>{p.capacity}</Text>
-                            {selected ? <CheckCircle2 size={18} color={colors.primary} /> : null}
-                          </View>
-                          <Text style={[styles.planPrice, { color: colors.textMuted }]}>{formatKobo(p.priceKobo)} each</Text>
-                        </Pressable>
-                      );
-                    })}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={plan ? `Change plan. Selected: ${plan.name}, ${plan.validity}` : "Choose a plan"}
+                  onPress={() => setSheetOpen(true)}
+                  style={[styles.plan, { backgroundColor: colors.surface, borderColor: plan ? colors.primary : colors.border, borderWidth: plan ? 2 : 1 }]}
+                >
+                  <View style={{ flex: 1, gap: spacing.xxs }}>
+                    <Text style={[styles.planName, { color: colors.text }]}>{plan ? plan.name : "Choose a plan"}</Text>
+                    <Text style={[styles.planSub, { color: colors.textMuted }]}>
+                      {plan ? [plan.capacity, plan.validity].filter(Boolean).join(" · ") : "Tap to see plans for this network"}
+                    </Text>
                   </View>
-                )}
+                  {plan ? <Text style={[styles.price, { color: colors.primary }]}>{formatKobo(plan.priceKobo)} each</Text> : null}
+                  {plan ? <CheckCircle2 size={20} color={colors.primary} /> : null}
+                </Pressable>
+                <PlanSheet
+                  visible={sheetOpen}
+                  onClose={() => setSheetOpen(false)}
+                  network={network}
+                  plans={plans}
+                  selectedId={planId ?? ""}
+                  onSelect={(id) => {
+                    setPlanId(id);
+                    setPreview(null);
+                  }}
+                />
               </Step>
             )}
             </>
@@ -364,6 +374,13 @@ function countNumbers(input: string): number {
   return input.split(/[\s,]+/).filter((n) => n.trim().length > 0).length;
 }
 
+/** Counts the numbers that look like valid Nigerian mobile numbers (same shape as the Buy data phone check). */
+function countValidNumbers(input: string): number {
+  return input
+    .split(/[\s,]+/)
+    .filter((n) => /^(\+?234|0)?\d{9,11}$/.test(n.replace(/\D/g, "")) && n.trim().length > 0).length;
+}
+
 function Row({ label, value, colors, strong, danger }: { label: string; value: string; colors: { text: string; textMuted: string; danger: string }; strong?: boolean; danger?: boolean }) {
   return (
     <View style={styles.row}>
@@ -387,13 +404,12 @@ const styles = StyleSheet.create({
   groupNote: { fontSize: fontSize.caption, fontWeight: "600", paddingHorizontal: spacing.md, paddingTop: spacing.md },
   recipientFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   hint: { fontSize: fontSize.caption, flexShrink: 1 },
-  planTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { fontSize: fontSize.subtitle, fontWeight: "800" },
   body: { fontSize: fontSize.body, lineHeight: 21 },
-  planGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  planCard: { width: "48%", borderRadius: radius.md, borderWidth: 1, padding: spacing.md, gap: 4 },
-  planCapacity: { fontSize: fontSize.body, fontWeight: "700" },
-  planPrice: { fontSize: fontSize.caption, fontWeight: "600" },
+  plan: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, minHeight: 64 },
+  planName: { fontSize: fontSize.body, fontWeight: "700" },
+  planSub: { fontSize: fontSize.caption },
+  price: { fontSize: fontSize.body, fontWeight: "800" },
   input: { minHeight: 120, fontSize: fontSize.body, lineHeight: 22, padding: spacing.md },
   amount: { flex: 1, fontSize: 28, fontWeight: "700", paddingVertical: spacing.xs },
   error: { fontSize: fontSize.body, lineHeight: 20 },
