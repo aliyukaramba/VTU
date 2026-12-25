@@ -51,6 +51,8 @@ export default function GiveawayScreen() {
   const [pinError, setPinError] = useState<string | null>(null);
 
   const plan = plans.data?.find((p) => p.id === planId);
+  // The plan or amount step only appears once at least one number is entered (or a group is loaded).
+  const hasRecipients = !!groupName || countNumbers(recipientInput) > 0;
   // What each recipient receives: a plan's price for data, the typed amount for airtime.
   const unitNaira = type === "DATA" ? (plan?.priceKobo ?? 0) / 100 : Number(airtimeNaira) || 0;
   const unitKobo = Math.round(unitNaira * 100);
@@ -196,61 +198,6 @@ export default function GiveawayScreen() {
             />
           </Step>
 
-          {type === "AIRTIME" ? (
-            <Step title="Amount per recipient">
-              <Card style={styles.amountCard}>
-                <Text style={[styles.amountPrefix, { color: colors.textMuted }]}>₦</Text>
-                <TextInput
-                  accessibilityLabel="Amount per recipient in naira"
-                  keyboardType="number-pad"
-                  value={airtimeNaira}
-                  onChangeText={(t) => {
-                    setAirtimeNaira(t.replace(/[^0-9]/g, ""));
-                    setPreview(null);
-                  }}
-                  placeholder="0"
-                  placeholderTextColor={colors.textMuted}
-                  style={[styles.amount, { color: colors.text }]}
-                />
-              </Card>
-            </Step>
-          ) : (
-            <Step title="Data plan">
-              {plans.isLoading ? (
-                <SkeletonCard lines={3} />
-              ) : plans.isError ? (
-                <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Couldn't load plans" />
-              ) : (plans.data ?? []).length === 0 ? (
-                <Text style={[styles.body, { color: colors.textMuted }]}>No plans are available for this network yet.</Text>
-              ) : (
-                <View style={styles.planGrid}>
-                  {(plans.data ?? []).map((p) => {
-                    const selected = p.id === planId;
-                    return (
-                      <Pressable
-                        key={p.id}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected }}
-                        accessibilityLabel={`${p.capacity}, ${formatKobo(p.priceKobo)} each`}
-                        onPress={() => setPlanId(p.id)}
-                        style={[
-                          styles.planCard,
-                          { backgroundColor: selected ? colors.accentSoft : colors.surface, borderColor: selected ? colors.primary : colors.border },
-                        ]}
-                      >
-                        <View style={styles.planTop}>
-                          <Text style={[styles.planCapacity, { color: colors.text }]}>{p.capacity}</Text>
-                          {selected ? <CheckCircle2 size={18} color={colors.primary} /> : null}
-                        </View>
-                        <Text style={[styles.planPrice, { color: colors.textMuted }]}>{formatKobo(p.priceKobo)} each</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              )}
-            </Step>
-          )}
-
           <Step title="Recipients">
             <Card style={styles.recipientCard}>
               {groupName ? <Text style={[styles.groupNote, { color: colors.primary }]}>Loaded from “{groupName}”</Text> : null}
@@ -273,6 +220,66 @@ export default function GiveawayScreen() {
               </View>
             </Card>
           </Step>
+
+          {hasRecipients ? (
+            <>
+            {type === "AIRTIME" ? (
+              <Step title="Amount per recipient">
+                <Card style={styles.amountCard}>
+                  <Text style={[styles.amountPrefix, { color: colors.textMuted }]}>₦</Text>
+                  <TextInput
+                    accessibilityLabel="Amount per recipient in naira"
+                    keyboardType="number-pad"
+                    value={airtimeNaira}
+                    onChangeText={(t) => {
+                      setAirtimeNaira(t.replace(/[^0-9]/g, ""));
+                      setPreview(null);
+                    }}
+                    placeholder="0"
+                    placeholderTextColor={colors.textMuted}
+                    style={[styles.amount, { color: colors.text }]}
+                  />
+                </Card>
+              </Step>
+            ) : (
+              <Step title="Data plan">
+                {plans.isLoading ? (
+                  <SkeletonCard lines={3} />
+                ) : plans.isError ? (
+                  <ErrorState error={plans.error} onRetry={() => plans.refetch()} title="Couldn't load plans" />
+                ) : (plans.data ?? []).length === 0 ? (
+                  <Text style={[styles.body, { color: colors.textMuted }]}>No plans are available for this network yet.</Text>
+                ) : (
+                  <View style={styles.planGrid}>
+                    {(plans.data ?? []).map((p) => {
+                      const selected = p.id === planId;
+                      return (
+                        <Pressable
+                          key={p.id}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected }}
+                          accessibilityLabel={`${p.capacity}, ${formatKobo(p.priceKobo)} each`}
+                          onPress={() => setPlanId(p.id)}
+                          style={[
+                            styles.planCard,
+                            { backgroundColor: selected ? colors.accentSoft : colors.surface, borderColor: selected ? colors.primary : colors.border },
+                          ]}
+                        >
+                          <View style={styles.planTop}>
+                            <Text style={[styles.planCapacity, { color: colors.text }]}>{p.capacity}</Text>
+                            {selected ? <CheckCircle2 size={18} color={colors.primary} /> : null}
+                          </View>
+                          <Text style={[styles.planPrice, { color: colors.textMuted }]}>{formatKobo(p.priceKobo)} each</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+              </Step>
+            )}
+            </>
+          ) : null}
+
 
           {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger, marginTop: spacing.md }]}>{error}</Text> : null}
           <View style={{ marginTop: spacing.md }}>
