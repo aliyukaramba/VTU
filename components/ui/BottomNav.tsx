@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
-import { Home, Gift, Wallet, Clock, LayoutGrid } from "lucide-react";
+import { Home, LayoutGrid, ReceiptText, UserCircle } from "lucide-react";
 import type { CSSProperties } from "react";
 
 /**
- * Floating pill bottom bar. A navy pill highlight sits behind the active tab and slides
+ * Floating pill bottom bar with the same four tabs as the mobile app. A navy pill highlight sits behind the active tab and slides
  * to the new tab when the route changes (see the .pillnav-* rules in globals.css).
  *
  * `match` lists every route prefix that should light up a tab, so pages that
@@ -16,14 +16,13 @@ import type { CSSProperties } from "react";
  */
 const ITEMS = [
   { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/data", "/airtime", "/electricity", "/cable"] },
-  { href: "/giveaway", label: "Send to many", icon: Gift, match: ["/giveaway"] },
-  { href: "/wallet", label: "Wallet", icon: Wallet, match: ["/wallet"] },
-  { href: "/activity", label: "Activity", icon: Clock, match: ["/activity"] },
+  { href: "/services", label: "Services", icon: LayoutGrid, match: ["/services", "/giveaway", "/wallet", "/spending", "/referrals", "/saved-numbers"] },
+  { href: "/activity", label: "History", icon: ReceiptText, match: ["/activity"] },
   {
-    href: "/more",
-    label: "More",
-    icon: LayoutGrid,
-    match: ["/more", "/groups", "/favorites", "/notifications", "/business", "/developers", "/support", "/settings"],
+    href: "/profile",
+    label: "Profile",
+    icon: UserCircle,
+    match: ["/profile", "/more", "/groups", "/favorites", "/notifications", "/business", "/developers", "/support", "/settings"],
   },
 ] as const;
 

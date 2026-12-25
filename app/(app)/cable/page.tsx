@@ -8,6 +8,7 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
 import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
+import { BuyAgain, type RenewalItem } from "@/components/ui/BuyAgain";
 
 const PROVIDERS = [
   { code: "DSTV", label: "DStv" },
@@ -117,6 +118,16 @@ export default function CablePurchasePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Cable TV" backHref="/dashboard" />
+      <BuyAgain
+        kind="CABLE"
+        onPick={(item: RenewalItem) => {
+          const d = item.details as { cableProvider?: (typeof PROVIDERS)[number]["code"]; smartcardNumber?: string };
+          if (!d.cableProvider || !d.smartcardNumber) return;
+          setProvider(d.cableProvider);
+          setSmartcard(d.smartcardNumber);
+          setVerified(null);
+        }}
+      />
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
         {PROVIDERS.map((p) => (

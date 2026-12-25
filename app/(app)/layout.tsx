@@ -1,5 +1,3 @@
-import Link from "next/link";
-import Image from "next/image";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { notifications } from "@/lib/db/schema";
@@ -39,10 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen lg:pl-64">
       <Sidebar isAdmin={isAdmin} />
       <div className="mx-auto min-h-screen w-full max-w-[480px] md:max-w-[680px] lg:max-w-[960px]">
-        <header className="sticky top-0 z-30 flex items-center justify-between bg-bg/90 px-5 pb-2 pt-[calc(env(safe-area-inset-top,0px)+10px)] backdrop-blur md:px-8 lg:hidden">
-          <Link href="/dashboard" aria-label="Home" className="flex shrink-0 items-center">
-            <Image src="/brand/logo.svg" alt="Logo" width={88} height={25} priority className="h-auto w-[88px]" />
-          </Link>
+        <header className="sticky top-0 z-30 flex items-center justify-end bg-bg/90 px-5 pb-2 pt-[calc(env(safe-area-inset-top,0px)+10px)] backdrop-blur md:px-8 lg:hidden">
           <NotificationBell initial={unread} />
         </header>
         <main className="px-5 pb-32 pt-4 md:px-8 lg:px-10 lg:pb-16 lg:pt-10">

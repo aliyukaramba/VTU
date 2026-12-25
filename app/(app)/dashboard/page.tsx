@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SocialBanner } from "@/components/ui/SocialBanner";
+import { PromoSlider } from "@/components/ui/PromoSlider";
 import { describeService } from "@/lib/transactions/describe";
 import { and, desc, eq } from "drizzle-orm";
 import { Wifi, Gift, Users, Star, Plus, Phone, Zap, Tv, ArrowDownLeft, Undo2, ArrowUpRight, ShieldCheck, ChevronRight, UserPlus, type LucideIcon } from "lucide-react";
@@ -10,17 +12,14 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { IconTile, type TileTone } from "@/components/ui/IconTile";
 import { getUnavailableServices } from "@/lib/settings/service";
-import { Avatar } from "@/components/ui/Avatar";
 
-const QUICK_ACTIONS: { href: string; label: string; icon: typeof Wifi; tone: TileTone }[] = [
-  { href: "/data", label: "Data", icon: Wifi, tone: "blue" },
-  { href: "/airtime", label: "Airtime", icon: Phone, tone: "sky" },
-  { href: "/electricity", label: "Electricity", icon: Zap, tone: "amber" },
-  { href: "/cable", label: "Cable TV", icon: Tv, tone: "violet" },
-  { href: "/giveaway", label: "Send to many", icon: Gift, tone: "rose" },
-  { href: "/groups", label: "Groups", icon: Users, tone: "violet" },
-  { href: "/favorites", label: "Favorites", icon: Star, tone: "amber" },
-  { href: "/referrals", label: "Refer & earn", icon: UserPlus, tone: "mint" },
+const QUICK_SERVICES: { href: string; label: string; icon: LucideIcon; bg: string; fg: string }[] = [
+  { href: "/airtime", label: "Airtime", icon: Phone, bg: "#E3F6F7", fg: "#0E9AA7" },
+  { href: "/data", label: "Data", icon: Wifi, bg: "#E4EAF3", fg: "#123F78" },
+  { href: "/electricity", label: "Electricity", icon: Zap, bg: "#FBF0DD", fg: "#C77700" },
+  { href: "/cable", label: "Cable TV", icon: Tv, bg: "#EEE9FB", fg: "#6D4AD6" },
+  { href: "/giveaway", label: "Send to many", icon: Gift, bg: "#FBE4E8", fg: "#C9374A" },
+  { href: "/referrals", label: "Refer & earn", icon: UserPlus, bg: "#E2F4EC", fg: "#12A26F" },
 ];
 
 // Icon + tint per transaction type, so the activity list is scannable at a glance.
@@ -60,13 +59,9 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-body text-[15px] text-ink-muted">
-          {greeting()}{profile?.firstName ? `, ${profile.firstName}` : ""}
-        </p>
-        <Link href="/profile" aria-label="Your profile" className="tap-scale">
-          <Avatar name={`${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim() || session.user.email || "?"} className="!h-10 !w-10 !text-[13px]" />
-        </Link>
+      <div className="flex flex-col">
+        <p className="text-[17px] text-ink-muted">{greeting()}</p>
+        <p className="font-display text-[34px] font-bold tracking-tight text-ink">{profile?.firstName ?? "Welcome"}</p>
       </div>
 
       {account && !account.emailVerifiedAt && (
@@ -91,38 +86,40 @@ export default async function DashboardPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#16bac6] p-6 text-white shadow-float lg:col-span-3">
-          <div aria-hidden="true" className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/15" />
-          <div aria-hidden="true" className="absolute -bottom-16 right-10 h-40 w-40 rounded-full bg-white/10" />
-          <p className="relative text-[13px] text-white/80">Wallet balance</p>
-          <p className="font-display relative mt-1 text-[36px] font-bold tracking-tight">
-            {formatNaira(wallet?.balanceKobo ?? 0)}
-          </p>
-          {(wallet?.reservedKobo ?? 0) > 0 && (
-            <p className="relative mt-1 text-[13px] text-white/75">
-              {formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active send to many
-            </p>
-          )}
-          <Link
-            href="/wallet/fund"
-            className="tap-scale relative mt-5 inline-flex items-center gap-1.5 rounded-pill bg-white px-4 py-2.5 text-[14px] font-semibold text-accent"
-          >
-            <Plus size={16} strokeWidth={2.4} />
-            Fund wallet
-          </Link>
+        <SocialBanner />
+        <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#1d5ca3] p-5 text-white shadow-float lg:col-span-3">
+          <div aria-hidden="true" className="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/10" />
+          <div className="relative flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/70">Available balance</p>
+              <p className="mt-1 font-display text-[32px] font-bold tracking-tight tabular-nums">{formatNaira(wallet?.balanceKobo ?? 0)}</p>
+              {(wallet?.reservedKobo ?? 0) > 0 && (
+                <p className="mt-1 text-[13px] text-white/75">{formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active send to many</p>
+              )}
+            </div>
+            <Link href="/wallet/fund" className="tap-scale inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-white px-4 py-2.5 text-[14px] font-semibold text-accent">
+              <Plus size={16} strokeWidth={2.4} />
+              Fund wallet
+            </Link>
+          </div>
         </div>
 
-        <GlassCard className="lg:col-span-2 lg:flex lg:flex-col lg:justify-center">
-          <div className="grid grid-cols-4 gap-x-2 gap-y-4 lg:gap-x-4">
-            {QUICK_ACTIONS.map(({ href, label, icon, tone }) => (
-              <Link key={href} href={href} className="tap-scale flex flex-col items-center gap-2 py-1">
-                <IconTile icon={icon} tone={tone} size="lg" />
-                <span className="text-[12px] font-medium text-ink-muted">{label}</span>
+        <div className="lg:col-span-2 lg:flex lg:flex-col lg:justify-center">
+          <h2 className="mb-3 font-display text-[22px] font-bold tracking-tight text-ink">Quick services</h2>
+          <GlassCard className="grid grid-cols-3 gap-x-3 gap-y-5 p-5">
+            {QUICK_SERVICES.map(({ href, label, icon: Icon, bg, fg }) => (
+              <Link key={href} href={href} className="tap-scale flex flex-col items-center gap-2">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: bg, color: fg }}>
+                  <Icon size={24} strokeWidth={1.9} />
+                </span>
+                <span className="text-center text-[13px] font-medium text-ink">{label}</span>
               </Link>
             ))}
-          </div>
-        </GlassCard>
+          </GlassCard>
+        </div>
       </div>
+
+      <PromoSlider />
 
       <section>
         <div className="mb-3 flex items-center justify-between">
