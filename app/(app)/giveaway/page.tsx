@@ -231,7 +231,7 @@ function GiveawayCreateForm() {
           {error && <p className="text-[13px] text-danger">{error}</p>}
 
           <Button fullWidth onClick={handlePreview}>
-            Review Giveaway
+            Review send
           </Button>
         </>
       ) : (
