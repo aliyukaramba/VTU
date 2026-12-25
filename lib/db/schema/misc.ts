@@ -196,3 +196,19 @@ export const promotionEvents = pgTable(
     promoTypeIdx: index("promotion_events_promo_type_idx").on(t.promotionId, t.type),
   })
 );
+
+/** Phone numbers a user saved for quick repeat airtime or data purchases. */
+export const beneficiaries = pgTable(
+  "beneficiaries",
+  {
+    id: idColumn(),
+    userId: text("user_id").notNull(),
+    nickname: text("nickname").notNull(),
+    phone: text("phone").notNull(), // E.164, e.g. +2348012345678
+    network: text("network").notNull(), // MTN | GLO | AIRTEL | 9MOBILE
+    ...timestamps,
+  },
+  (t) => ({
+    userPhoneUnique: uniqueIndex("beneficiaries_user_phone_uq").on(t.userId, t.phone),
+  })
+);

@@ -8,6 +8,7 @@ import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { NetworkPicker } from "@/components/NetworkPicker";
+import { SavedNumbers } from "@/components/SavedNumbers";
 import { ScPaymentField } from "@/components/ScPaymentField";
 import { Card } from "@/components/Card";
 import { Skeleton } from "@/components/Skeleton";
@@ -55,6 +56,12 @@ export default function AirtimeScreen() {
 
   return (
     <Screen>
+      <SavedNumbers
+        onPick={(b) => {
+          setValue("phoneNumber", b.phone, { shouldValidate: true });
+          setValue("network", b.network, { shouldValidate: true });
+        }}
+      />
       <Text style={[styles.label, { color: colors.textMuted }]}>Network</Text>
       <Controller
         control={control}
