@@ -399,9 +399,9 @@ export async function maybeFinalizeGiveaway(giveawayId: string): Promise<Giveawa
   if (giveawayRow) {
     const message =
       finalStatus === "COMPLETED"
-        ? `Your Giveaway to ${total} recipients is complete.`
-        : `Your Giveaway finished: ${successCount} succeeded, ${failedCount} failed and were refunded.`;
-    await notifyUser(giveawayRow.userId, "Giveaway completed", message, { giveawayId });
+        ? `Your send to ${total} recipients is complete.`
+        : `Your send finished: ${successCount} succeeded, ${failedCount} failed and were refunded.`;
+    await notifyUser(giveawayRow.userId, "Send completed", message, { giveawayId });
   }
 
   return finalStatus;
