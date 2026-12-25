@@ -73,7 +73,7 @@ export default function ProfileScreen() {
   const rows = buildRows(tab, account, scheduledAt, onCancelDeletion, router);
 
   return (
-    <Screen refreshing={me.isRefetching} onRefresh={() => me.refetch()} topInset>
+    <Screen refreshing={me.isRefetching} onRefresh={() => me.refetch()} topInset floatingTabBar>
       <View style={styles.topBar}>
         <Pressable accessibilityRole="button" accessibilityLabel="Share your referral code" onPress={() => router.push("/referrals")} style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <QrCode size={20} color={colors.primary} />

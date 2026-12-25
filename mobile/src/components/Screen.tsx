@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ScrollView, View, type ScrollViewProps, RefreshControl, StyleSheet } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { useTheme, spacing } from "@/theme";
 
 type Props = {
@@ -12,13 +12,21 @@ type Props = {
   padded?: boolean;
   /** Set when there is no navigation header above this screen (for example, tab screens), so content clears the notch. */
   topInset?: boolean;
+  /** Set on tab screens. The tab bar floats over the content, so the content runs to the bottom edge and scrolls beneath it. */
+  floatingTabBar?: boolean;
 } & Pick<ScrollViewProps, "contentContainerStyle">;
 
 /** Standard page wrapper: safe areas, theme background, optional pull-to-refresh. */
-export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, contentContainerStyle, topInset = false }: Props) {
+export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, contentContainerStyle, topInset = false, floatingTabBar = false }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const edges = topInset ? (["top", "bottom"] as const) : (["bottom"] as const);
+  const edges: Edge[] = floatingTabBar
+    ? topInset
+      ? ["top"]
+      : []
+    : topInset
+      ? ["top", "bottom"]
+      : ["bottom"];
   const content = [styles.content, padded && styles.padded, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }, contentContainerStyle];
 
   if (!scroll) {

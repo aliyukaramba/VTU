@@ -49,7 +49,7 @@ function SignedInHome() {
   const txns = recent.data?.pages.flatMap((p) => p.data) ?? [];
 
   return (
-    <Screen refreshing={refreshing} onRefresh={onRefresh} topInset>
+    <Screen refreshing={refreshing} onRefresh={onRefresh} topInset floatingTabBar>
       <View style={styles.topBar}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.greet, { color: colors.textMuted }]}>{greeting()}</Text>
@@ -134,7 +134,7 @@ function GuestHome() {
   const router = useRouter();
 
   return (
-    <Screen topInset>
+    <Screen topInset floatingTabBar>
       <View style={styles.topBar}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.greet, { color: colors.textMuted }]}>{greeting()}</Text>
