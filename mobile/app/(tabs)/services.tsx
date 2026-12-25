@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Phone, Wifi, Zap, Tv, Wallet, ReceiptText, Gift, Users, TrendingUp } from "lucide-react-native";
+import { Phone, Wifi, Zap, Tv, Wallet, Gift, Users, TrendingUp } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { ServiceTile } from "@/components/ServiceTile";
 import { View, StyleSheet } from "react-native";
@@ -23,15 +23,11 @@ export default function ServicesScreen() {
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
         <ServiceTile label="Fund wallet" description="Add money with card or transfer" icon={Wallet} tint="mint" onPress={() => router.push("/wallet")} />
-        <ServiceTile label="History" description="Receipts and transactions" icon={ReceiptText} tint="blue" onPress={() => router.push("/(tabs)/transactions")} />
+        <ServiceTile label="Spending" description="Where your money went" icon={TrendingUp} tint="sky" onPress={() => router.push("/spending")} />
       </View>
       <View style={[styles.grid, { marginTop: spacing.sm }]}>
         <ServiceTile label="Refer & earn" description="Invite friends, earn SC" icon={Gift} tint="mint" onPress={() => router.push("/referrals")} />
         <ServiceTile label="Send to many" description="Send data to many people" icon={Users} tint="rose" onPress={() => router.push("/giveaway")} />
-      </View>
-      <View style={[styles.grid, { marginTop: spacing.sm }]}>
-        <ServiceTile label="Spending" description="Where your money went" icon={TrendingUp} tint="sky" onPress={() => router.push("/spending")} />
-        <View style={{ flex: 1 }} />
       </View>
     </Screen>
   );
