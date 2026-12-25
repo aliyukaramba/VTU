@@ -4,15 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
 import { Home, LayoutGrid, ReceiptText, UserCircle } from "lucide-react";
-import type { CSSProperties } from "react";
 
 /**
- * Floating pill bottom bar with the same four tabs as the mobile app. A navy pill highlight sits behind the active tab and slides
- * to the new tab when the route changes (see the .pillnav-* rules in globals.css).
- *
- * `match` lists every route prefix that should light up a tab, so pages that
- * live under "More" (settings, groups, ...) or "Home" (buy data) still show a
- * sensible active tab. Routes that match nothing (e.g. /admin) show a plain bar.
+ * Floating capsule tab bar, the same as the mobile app: a centred bar that wraps its tabs.
+ * The active tab shows its label on a soft pill; the others show only their icon.
+ * `match` lists every route prefix that lights up a tab.
  */
 const ITEMS = [
   { href: "/dashboard", label: "Home", icon: Home, match: ["/dashboard", "/data", "/airtime", "/electricity", "/cable"] },
@@ -33,42 +29,28 @@ function matches(pathname: string | null, prefix: string) {
 export function BottomNav() {
   const pathname = usePathname();
   const activeIndex = ITEMS.findIndex((item) => item.match.some((p) => matches(pathname, p)));
-  const idle = activeIndex === -1;
 
   return (
-    <nav
-      aria-label="Main"
-      className="pillnav fixed inset-x-0 bottom-0 z-40 px-4 pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
-      data-idle={idle ? "true" : undefined}
-    >
-      <div className="pillnav-bar mx-auto max-w-[480px]" style={{ "--i": Math.max(activeIndex, 0), "--n": ITEMS.length } as CSSProperties}>
-        <span className="pillnav-highlight" aria-hidden="true" />
-
-        <div className="pillnav-items">
-          {ITEMS.map(({ href, label, icon: Icon }, index) => {
-            const active = index === activeIndex;
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className="pillnav-link tap-scale flex flex-1 flex-col items-center justify-center gap-[5px]"
-              >
-                <span className={clsx("pillnav-icon flex h-6 w-6 items-center justify-center", active ? "text-white" : "text-ink-faint")}>
-                  <Icon
-                    size={24}
-                    strokeWidth={active ? 2.1 : 1.8}
-                    fill={active ? "currentColor" : "none"}
-                    fillOpacity={active ? 0.22 : 0}
-                  />
-                </span>
-                <span className={clsx("text-[12px] leading-none", active ? "font-bold text-white" : "font-medium text-ink-muted")}>
-                  {label}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom,0px),12px)] lg:hidden">
+      <div className="flex items-center gap-1 rounded-full bg-surface p-1 shadow-float">
+        {ITEMS.map(({ href, label, icon: Icon }, index) => {
+          const active = index === activeIndex;
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-label={label}
+              aria-current={active ? "page" : undefined}
+              className={clsx(
+                "tap-scale flex h-12 min-w-12 items-center justify-center gap-1.5 rounded-full px-3 transition-colors duration-200",
+                active && "bg-[#E3F8FA]"
+              )}
+            >
+              <Icon size={22} strokeWidth={1.9} className={active ? "text-accent" : "text-ink-muted"} />
+              {active ? <span className="text-[17px] font-semibold text-accent">{label}</span> : null}
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );
