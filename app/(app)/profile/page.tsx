@@ -35,12 +35,12 @@ function Panel({ title, hint, open, children }: { title: string; hint?: string; 
 }
 
 /** A link row for the workspace group. */
-function NavRow({ href, label, hint, icon: Icon, tone }: { href: string; label: string; hint: string; icon: LucideIcon; tone: TileTone }) {
+function NavRow({ href, label, hint, icon: Icon, tone, danger = false }: { href: string; label: string; hint: string; icon: LucideIcon; tone: TileTone; danger?: boolean }) {
   return (
     <Link href={href} className="tap-scale flex items-center gap-3 px-5 py-3.5">
       <IconTile icon={Icon} tone={tone} size="sm" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[14px] font-semibold">{label}</span>
+        <span className={`text-[14px] font-semibold ${danger ? "text-danger" : ""}`}>{label}</span>
         <span className="text-[12px] text-ink-faint">{hint}</span>
       </span>
       <ChevronRight size={16} className="text-ink-faint" />
@@ -183,7 +183,7 @@ export default async function ProfilePage(props: { searchParams: Promise<{ verif
         <GlassCard className="divide-y divide-border overflow-hidden p-0">
           <NavRow href="/privacy" label="Privacy policy" hint="How we use and protect your data" icon={ShieldCheck} tone="mint" />
           <NavRow href="/terms" label="Terms of use" hint="The rules for using SC Data" icon={FileText} tone="violet" />
-          <NavRow href="/profile/delete" label="Delete account" hint="Remove your account after a 30-day grace period" icon={Trash2} tone="rose" />
+          <NavRow href="/profile/delete" label="Delete account" hint="Remove your account after a 30-day grace period" icon={Trash2} tone="rose" danger />
         </GlassCard>
       </section>
     </div>

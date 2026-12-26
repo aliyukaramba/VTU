@@ -34,6 +34,9 @@ import { ThemeToggle } from "@/components/settings/ThemeToggle";
 // Open-stroke icons look wrong with a fill, so the active duotone effect skips them.
 const LINE_ONLY: ReadonlySet<unknown> = new Set([Wifi, Code2, Users]);
 
+// Destructive links are shown in red so they are not mistaken for ordinary navigation.
+const DANGER_HREFS: ReadonlySet<string> = new Set(["/profile/delete"]);
+
 const MAIN = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/data", label: "Buy data", icon: Wifi },
@@ -77,7 +80,11 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
         href={href}
         className={clsx(
           "flex items-center gap-3 rounded-xl px-4 py-2.5 text-[14px] font-medium transition-colors",
-          active ? "bg-accent-soft text-accent" : "text-ink-muted hover:bg-black/5 hover:text-ink"
+          active
+            ? "bg-accent-soft text-accent"
+            : DANGER_HREFS.has(href)
+              ? "text-danger hover:bg-danger-soft"
+              : "text-ink-muted hover:bg-black/5 hover:text-ink"
         )}
       >
         <Icon size={18} strokeWidth={active ? 2.2 : 1.8} fill={active && !LINE_ONLY.has(Icon) ? "currentColor" : "none"} fillOpacity={0.16} />
