@@ -10,6 +10,15 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatNaira } from "@/lib/wallet/money";
 
+/** One bad amount in a row shows a dash instead of failing the whole History page. */
+function safeNaira(kobo: number | null | undefined): string {
+  try {
+    return formatNaira(Number(kobo));
+  } catch {
+    return "—";
+  }
+}
+
 const GIVEAWAY_LABEL: Record<string, { text: string; style: string }> = {
   DRAFT: { text: "Draft", style: "bg-surface-strong text-ink-muted" },
   FUNDS_RESERVED: { text: "Funded", style: "bg-surface-strong text-ink-muted" },
@@ -72,7 +81,7 @@ export default async function ActivityPage() {
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[14px] font-medium">-{formatNaira(txn.amountKobo)}</p>
+            <p className="text-[14px] font-medium">-{safeNaira(txn.amountKobo)}</p>
             <StatusBadge status={txn.status} />
           </div>
         </Link>
@@ -93,7 +102,7 @@ export default async function ActivityPage() {
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[14px] font-medium">+{formatNaira(p.amountKobo)}</p>
+              <p className="text-[14px] font-medium">+{safeNaira(p.amountKobo)}</p>
               <span className={clsx("inline-block rounded-pill px-2.5 py-0.5 text-[11px] font-semibold", label.style)}>{label.text}</span>
             </div>
           </div>
@@ -118,7 +127,7 @@ export default async function ActivityPage() {
               </p>
             </div>
             <div className="text-right">
-              <p className="text-[14px] font-medium">-{formatNaira(g.totalAmountKobo)}</p>
+              <p className="text-[14px] font-medium">-{safeNaira(g.totalAmountKobo)}</p>
               <span className={clsx("inline-block rounded-pill px-2.5 py-0.5 text-[11px] font-semibold", label.style)}>{label.text}</span>
             </div>
           </Link>
