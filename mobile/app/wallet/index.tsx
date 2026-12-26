@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { Alert } from "react-native";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
-import { Wallet, Info } from "lucide-react-native";
+import { Wallet, Info, Eye, EyeOff } from "lucide-react-native";
+import { useHideBalance } from "@/storage/privacy";
 import { CheckoutWebView } from "@/components/CheckoutWebView";
 import { env } from "@/config/env";
 import { Screen } from "@/components/Screen";
@@ -38,6 +39,7 @@ export default function WalletScreen() {
   const router = useRouter();
   const toast = useToast();
   const me = useMe();
+  const [hideBalance, toggleHideBalance] = useHideBalance();
   const history = useTransactions({ type: "WALLET_FUNDING", limit: 10 });
   const fund = useFundWallet();
   const verify = useVerifyFunding();
@@ -144,8 +146,20 @@ export default function WalletScreen() {
   return (
     <Screen>
       <GradientHeader>
-        <Text style={styles.balanceLabel}>Available balance</Text>
-        <Text style={styles.balance}>{balance ? formatKobo(balance.balanceKobo) : me.isLoading ? "…" : "—"}</Text>
+        <View style={styles.labelRow}>
+          <Text style={styles.balanceLabel}>Available balance</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hideBalance ? "Show balance" : "Hide balance"}
+            onPress={toggleHideBalance}
+            hitSlop={10}
+          >
+            {hideBalance ? <EyeOff size={16} color="rgba(255,255,255,0.8)" /> : <Eye size={16} color="rgba(255,255,255,0.8)" />}
+          </Pressable>
+        </View>
+        <Text style={styles.balance}>
+          {hideBalance ? "₦ ••••••" : balance ? formatKobo(balance.balanceKobo) : me.isLoading ? "…" : "—"}
+        </Text>
         {balance && balance.reservedKobo > 0 ? <Text style={styles.reserved}>{formatKobo(balance.reservedKobo)} held for pending services</Text> : null}
       </GradientHeader>
 
@@ -206,6 +220,7 @@ export default function WalletScreen() {
 
 const styles = StyleSheet.create({
   balanceLabel: { color: "rgba(255,255,255,0.7)", fontSize: fontSize.caption, fontWeight: "600", letterSpacing: 1, textTransform: "uppercase" },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   balance: { color: "#FFFFFF", fontSize: 32, fontWeight: "500", letterSpacing: -0.5, marginTop: spacing.xs, fontVariant: ["tabular-nums"] },
   reserved: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: spacing.xxs },
   cardTitle: { fontSize: fontSize.body, fontWeight: "700" },

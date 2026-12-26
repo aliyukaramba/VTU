@@ -6,6 +6,7 @@ import { requirePageSession } from "@/lib/auth/require-page-session";
 import { formatNaira } from "@/lib/wallet/money";
 import { getSettings } from "@/lib/settings/service";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { HideableBalance } from "@/components/ui/HideableBalance";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export default async function WalletPage() {
@@ -27,7 +28,9 @@ export default async function WalletPage() {
       <section className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(150deg,#1d5ca3_0%,#123f78_60%,#16bac6_140%)] p-6 text-white shadow-[0_18px_40px_-16px_rgba(18,63,120,0.55)]">
         <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full border border-white/10" />
         <p className="text-[13px] text-white/75">Available balance</p>
-        <p className="font-display mt-1 text-[34px] font-semibold tracking-tight">{formatNaira(wallet?.balanceKobo ?? 0)}</p>
+        <div className="mt-1">
+          <HideableBalance kobo={wallet?.balanceKobo ?? 0} className="font-display text-[34px] font-semibold tracking-tight" />
+        </div>
         <div className="mt-5 flex gap-3">
           <Link
             href="/wallet/fund"

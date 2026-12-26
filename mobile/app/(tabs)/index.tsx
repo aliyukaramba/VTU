@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
-import { Bell, Plus, Inbox } from "lucide-react-native";
+import { Bell, Plus, Inbox, Eye, EyeOff } from "lucide-react-native";
+import { useHideBalance } from "@/storage/privacy";
 import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
 import { QuickLinks } from "@/components/QuickLinks";
@@ -29,6 +30,7 @@ function SignedInHome() {
   const recent = useTransactions({ limit: 5 });
   const unread = useUnreadCount();
   const [refreshing, setRefreshing] = useState(false);
+  const [hideBalance, toggleHideBalance] = useHideBalance();
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -77,9 +79,19 @@ function SignedInHome() {
         <GradientHeader>
           <View style={styles.balanceRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.balanceLabel}>Available balance</Text>
-              <Text style={styles.balance} accessibilityLabel={`Wallet balance ${wallet ? formatKobo(wallet.balanceKobo) : "unavailable"}`}>
-                {wallet ? formatKobo(wallet.balanceKobo) : "—"}
+              <View style={styles.labelRow}>
+                <Text style={styles.balanceLabel}>Available balance</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={hideBalance ? "Show balance" : "Hide balance"}
+                  onPress={toggleHideBalance}
+                  hitSlop={10}
+                >
+                  {hideBalance ? <EyeOff size={16} color="rgba(255,255,255,0.8)" /> : <Eye size={16} color="rgba(255,255,255,0.8)" />}
+                </Pressable>
+              </View>
+              <Text style={styles.balance} accessibilityLabel={hideBalance ? "Wallet balance hidden" : `Wallet balance ${wallet ? formatKobo(wallet.balanceKobo) : "unavailable"}`}>
+                {hideBalance ? "₦ ••••••" : wallet ? formatKobo(wallet.balanceKobo) : "—"}
               </Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Fund wallet" onPress={() => router.push("/wallet")} style={styles.fundPill}>
@@ -180,6 +192,7 @@ const styles = StyleSheet.create({
   reserved: { color: "rgba(255,255,255,0.85)", fontSize: fontSize.caption, marginTop: spacing.xxs },
   fundBtn: { marginTop: spacing.md, alignSelf: "flex-start" },
   balanceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   fundPill: { flexDirection: "row", alignItems: "center", gap: spacing.xs, backgroundColor: "#FFFFFF", paddingHorizontal: spacing.sm, height: 38, borderRadius: radius.pill },
   fundText: { fontSize: 14, fontWeight: "700" },
   section: { fontSize: fontSize.title, fontWeight: "700", marginTop: spacing.xl, marginBottom: spacing.sm },
