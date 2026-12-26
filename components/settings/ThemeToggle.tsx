@@ -27,7 +27,7 @@ function applyMode(mode: ThemeMode) {
 }
 
 /** Segmented control for System, Light and Dark. The choice is saved in this browser and applied at once. */
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const [mode, setMode] = useState<ThemeMode>("system");
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export function ThemeToggle() {
             }
           >
             <Icon size={16} />
-            {label}
+            <span className={compact ? "sr-only" : undefined}>{label}</span>
           </button>
         );
       })}
