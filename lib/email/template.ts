@@ -15,6 +15,8 @@ export type EmailContent = {
   /** A highlighted block, such as a verification code or meter token. */
   code?: { label: string; value: string; hint?: string };
   details?: EmailDetail[];
+  /** A button linking to a page, such as a support ticket. The URL is also written in the plain-text part. */
+  action?: { label: string; url: string };
   /** Small grey text at the bottom of the body, for security notes and expiry. */
   note?: string;
 };
@@ -49,6 +51,7 @@ export function renderEmail(c: EmailContent, opts: { logoUrl?: string } = {}): {
         ${c.paragraphs.map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:23px;color:${BRAND};">${esc(p)}</p>`).join("\n        ")}
         ${c.code ? codeBlock(c.code) : ""}
         ${c.details && c.details.length ? detailsTable(c.details) : ""}
+        ${c.action ? actionButton(c.action) : ""}
         ${c.note ? `<p style="margin:24px 0 0;font-size:13px;line-height:20px;color:${MUTED};">${esc(c.note)}</p>` : ""}
       </td></tr>
       <tr><td style="padding:20px 32px;border-top:1px solid ${BORDER};background:#FAFBFC;">
@@ -71,6 +74,7 @@ export function renderEmail(c: EmailContent, opts: { logoUrl?: string } = {}): {
     ...(c.code ? [`${c.code.label}: ${c.code.value}`, ...(c.code.hint ? [c.code.hint] : []), ""] : []),
     ...(c.details ?? []).map(([k, v]) => `${k}: ${v}`),
     ...(c.details?.length ? [""] : []),
+    ...(c.action ? [`${c.action.label}: ${c.action.url}`, ""] : []),
     ...(c.note ? [c.note, ""] : []),
     "— SC Data",
     "This is an automated message. Please don't reply to it.",
@@ -85,6 +89,14 @@ function codeBlock(code: { label: string; value: string; hint?: string }): strin
             <p style="margin:0 0 8px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:${MUTED};">${esc(code.label)}</p>
             <p style="margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:4px;color:${BRAND};font-family:'Courier New',Courier,monospace;word-break:break-all;">${esc(code.value)}</p>
             ${code.hint ? `<p style="margin:8px 0 0;font-size:12px;line-height:18px;color:${MUTED};">${esc(code.hint)}</p>` : ""}
+          </td></tr>
+        </table>`;
+}
+
+function actionButton(action: { label: string; url: string }): string {
+  return `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0 0;">
+          <tr><td style="border-radius:999px;background:${BRAND};">
+            <a href="${esc(action.url)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">${esc(action.label)}</a>
           </td></tr>
         </table>`;
 }
