@@ -96,26 +96,29 @@ export default async function DashboardPage() {
         <div className="lg:col-span-5">
           <SocialBanner />
         </div>
-        <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#1d5ca3] p-5 text-white shadow-float lg:col-span-3 lg:self-start lg:p-7">
-          <div aria-hidden="true" className="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/10" />
-          <div className="relative flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/70">Available balance</p>
-              <p className="mt-1 font-display text-[32px] font-bold tracking-tight tabular-nums">{formatNaira(wallet?.balanceKobo ?? 0)}</p>
-              {(wallet?.reservedKobo ?? 0) > 0 && (
-                <p className="mt-1 text-[13px] text-white/75">{formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active send to many</p>
-              )}
+        <div className="flex flex-col lg:col-span-3">
+          <h2 className="mb-3 hidden font-display text-[22px] font-bold tracking-tight text-ink lg:block">Your wallet</h2>
+          <div className="relative flex flex-1 flex-col justify-between gap-6 overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#1d5ca3] p-5 text-white shadow-float lg:p-7">
+            <div aria-hidden="true" className="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/10" />
+            <p className="relative text-[12px] font-semibold uppercase tracking-[0.12em] text-white/70">Available balance</p>
+            <div className="relative flex items-end justify-between gap-4">
+              <div className="min-w-0">
+                <p className="font-display text-[32px] font-bold tracking-tight tabular-nums">{formatNaira(wallet?.balanceKobo ?? 0)}</p>
+                {(wallet?.reservedKobo ?? 0) > 0 && (
+                  <p className="mt-1 text-[13px] text-white/75">{formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active send to many</p>
+                )}
+              </div>
+              <Link href="/wallet/fund" className="tap-scale inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-white px-4 py-2.5 text-[14px] font-semibold text-accent">
+                <Plus size={16} strokeWidth={2.4} />
+                Fund wallet
+              </Link>
             </div>
-            <Link href="/wallet/fund" className="tap-scale inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-white px-4 py-2.5 text-[14px] font-semibold text-accent">
-              <Plus size={16} strokeWidth={2.4} />
-              Fund wallet
-            </Link>
           </div>
         </div>
 
-        <div className="lg:col-span-2 lg:self-start">
+        <div className="flex flex-col lg:col-span-2">
           <h2 className="mb-3 font-display text-[22px] font-bold tracking-tight text-ink">Quick services</h2>
-          <GlassCard className="grid grid-cols-3 gap-x-3 gap-y-5 p-5">
+          <GlassCard className="grid flex-1 grid-cols-3 content-center gap-x-3 gap-y-5 p-5">
             {QUICK_SERVICES.map(({ href, label, icon: Icon, bg, fg }) => (
               <Link key={href} href={href} className="tap-scale flex flex-col items-center gap-2">
                 <span className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: bg, color: fg }}>
