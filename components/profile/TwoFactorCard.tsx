@@ -183,7 +183,7 @@ export function TwoFactorCard({
                 alt="QR code to add this account to your authenticator app"
                 width={200}
                 height={200}
-                className="rounded-tile border border-border-strong bg-white p-1"
+                className="rounded-tile border border-border-strong bg-surface p-1"
               />
             </div>
           )}

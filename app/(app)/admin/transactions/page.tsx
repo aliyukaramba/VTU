@@ -105,7 +105,7 @@ export default async function AdminTransactionsPage(props: { searchParams: Promi
             aria-current={(filters.status ?? "") === f.key ? "page" : undefined}
             className={clsx(
               "tap-scale shrink-0 rounded-pill px-3.5 py-2 text-[13px] font-semibold transition-colors",
-              (filters.status ?? "") === f.key ? "bg-accent text-white shadow-card" : "bg-white text-ink-muted"
+              (filters.status ?? "") === f.key ? "bg-accent text-white shadow-card" : "bg-surface text-ink-muted"
             )}
           >
             {f.label}

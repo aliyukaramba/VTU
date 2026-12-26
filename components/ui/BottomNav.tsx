@@ -43,7 +43,7 @@ export function BottomNav() {
               aria-current={active ? "page" : undefined}
               className={clsx(
                 "tap-scale flex h-12 min-w-[48px] items-center justify-center gap-1.5 rounded-full px-3 transition-colors duration-200",
-                active && "bg-[#E3F8FA]"
+                active && "bg-accent-soft"
               )}
             >
               <Icon size={22} strokeWidth={1.9} className={active ? "text-accent" : "text-ink-muted"} />
