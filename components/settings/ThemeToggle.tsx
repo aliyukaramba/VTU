@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
-import { THEME_KEY, type ThemeMode } from "@/lib/theme/constants";
+import { THEME_COOKIE, parseThemeMode, type ThemeMode } from "@/lib/theme/constants";
 
 const OPTIONS: { value: ThemeMode; label: string; icon: LucideIcon }[] = [
   { value: "system", label: "System", icon: Monitor },
@@ -11,22 +11,19 @@ const OPTIONS: { value: ThemeMode; label: string; icon: LucideIcon }[] = [
 ];
 
 function readMode(): ThemeMode {
-  try {
-    const saved = window.localStorage.getItem(THEME_KEY);
-    return saved === "light" || saved === "dark" ? saved : "system";
-  } catch {
-    return "system";
-  }
+  const match = document.cookie.match(new RegExp(`(?:^|; )${THEME_COOKIE}=([^;]*)`));
+  return parseThemeMode(match?.[1]);
 }
 
-function applyMode(mode: ThemeMode) {
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const dark = mode === "dark" || (mode === "system" && systemDark);
-  if (dark) document.documentElement.setAttribute("data-theme", "dark");
-  else document.documentElement.removeAttribute("data-theme");
+function applyToPage(mode: ThemeMode) {
+  if (mode === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", mode);
 }
 
-/** Segmented control for System, Light and Dark. The choice is saved in this browser and applied at once. */
+/**
+ * Segmented control for System, Light and Dark. The choice is stored in a cookie, so the server renders
+ * the same theme on the next page load, and it applies at once here.
+ */
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const [mode, setMode] = useState<ThemeMode>("system");
 
@@ -36,13 +33,9 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
 
   function choose(next: ThemeMode) {
     setMode(next);
-    try {
-      if (next === "system") window.localStorage.removeItem(THEME_KEY);
-      else window.localStorage.setItem(THEME_KEY, next);
-    } catch {
-      // Storage can be blocked. The theme still applies for this visit.
-    }
-    applyMode(next);
+    // One year. "system" is stored too, so the choice survives a reload.
+    document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    applyToPage(next);
   }
 
   return (

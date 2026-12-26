@@ -27,5 +27,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: spacing.lg, overflow: "hidden" },
   ring: { position: "absolute", borderRadius: 999, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.10)" },
   ringLarge: { width: 180, height: 180, top: -70, right: -50 },
-  watermark: { position: "absolute", right: 8, bottom: -48, fontSize: 220, lineHeight: 220, fontWeight: "700", color: "rgba(255,255,255,0.08)" },
+  watermark: { position: "absolute", right: 8, bottom: -34, fontSize: 150, lineHeight: 150, fontWeight: "700", color: "rgba(255,255,255,0.08)" },
 });

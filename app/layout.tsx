@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies } from "next/headers";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { THEME_INIT_SCRIPT } from "@/lib/theme/constants";
+import { THEME_COOKIE, parseThemeMode } from "@/lib/theme/constants";
 
 const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -37,13 +37,10 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  // The Content-Security-Policy blocks inline scripts without this request's nonce (see middleware.ts).
-  const nonce = headers().get("x-nonce") ?? undefined;
+  // "system" leaves data-theme off, so the CSS media query decides. "light" and "dark" are set explicitly.
+  const mode = parseThemeMode(cookies().get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" className={`${sans.variable} font-sans`}>
-      <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
+    <html lang="en" className={`${sans.variable} font-sans`} data-theme={mode === "system" ? undefined : mode}>
       <body className="font-sans">{children}</body>
     </html>
   );
