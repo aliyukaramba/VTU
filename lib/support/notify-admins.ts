@@ -30,7 +30,8 @@ export async function emailAdminsNewTicket(ticket: NewTicket): Promise<void> {
         : Promise.resolve(undefined),
     ]);
 
-    const name = profile ? `${profile.firstName} ${profile.lastName}`.trim() : "A customer";
+    // First and last names are optional on profiles, so skip whichever is missing.
+    const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "A customer";
     const baseUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
     const ticketUrl = `${baseUrl}/admin/support/${ticket.id}`;
 
