@@ -96,6 +96,8 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
   // Next reads the policy from the request headers and applies the nonce to its own scripts.
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("content-security-policy", csp);
+  // Passed to the root layout so its inline theme script can carry the same nonce.
+  requestHeaders.set("x-nonce", nonce);
   const request = new NextRequest(req, { headers: requestHeaders });
 
   const response = isProtected(req.nextUrl.pathname)
