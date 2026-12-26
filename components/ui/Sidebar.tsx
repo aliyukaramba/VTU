@@ -25,6 +25,8 @@ import {
   Contact,
   UserPlus,
   UserRound,
+  FileText,
+  Trash2,
 } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
@@ -54,6 +56,9 @@ const MORE = [
   { href: "/developers", label: "Developer API", icon: Code2 },
   { href: "/support", label: "Support", icon: LifeBuoy },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/privacy", label: "Privacy policy", icon: ShieldCheck },
+  { href: "/terms", label: "Terms of use", icon: FileText },
+  { href: "/profile/delete", label: "Delete account", icon: Trash2 },
 ] as const;
 
 /** Desktop-only (lg+) navigation. Phones/tablets keep the BottomNav. */
