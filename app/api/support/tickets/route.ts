@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { supportTickets } from "@/lib/db/schema";
 import { checkRateLimit } from "@/lib/rate-limit/limiter";
 import { validationResponse } from "@/lib/http/validation";
+import { emailAdminsNewTicket } from "@/lib/support/notify-admins";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,9 @@ export async function POST(req: Request) {
     .insert(supportTickets)
     .values({ userId: session.user.id, subject: parsed.data.subject, transactionId: parsed.data.transactionId, status: "OPEN" })
     .returning();
+
+  // Email the support team with a link to the ticket. Never throws, so the customer always gets the ticket back.
+  if (ticket) await emailAdminsNewTicket(ticket);
 
   return NextResponse.json(ticket, { status: 201 });
 }

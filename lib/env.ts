@@ -50,6 +50,7 @@ const envSchema = z.object({
   APP_NAME: z.string().optional(), // shown in authenticator apps and emails; defaults to the site's hostname
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(), // e.g. "Your App <no-reply@yourdomain.com>"
+  SUPPORT_ALERT_EMAILS: z.string().optional(), // comma-separated support inboxes that get an email when a ticket is opened
   SMS_PROVIDER_API_KEY: z.string().optional(),
   SMS_SENDER_ID: z.string().optional(),
   // Termii assigns each account its own base URL (shown on the dashboard). Default is the common Nigerian one.
