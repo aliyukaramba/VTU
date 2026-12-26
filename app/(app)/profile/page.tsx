@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { Building2, ChevronDown, ChevronRight, Code2, KeyRound, Settings, ShieldCheck, Check, type LucideIcon } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, Code2, FileText, KeyRound, Settings, ShieldCheck, Check, Trash2, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
 import { profiles, users } from "@/lib/db/schema";
 import { requirePageSession } from "@/lib/auth/require-page-session";
@@ -175,6 +175,15 @@ export default async function ProfilePage(props: { searchParams: Promise<{ verif
           <NavRow href="/developers" label="Developer API" hint="Keys and integration docs" icon={Code2} tone="sky" />
           <NavRow href="/settings" label="Settings" hint="Preferences and app settings" icon={Settings} tone="blue" />
           {isStaff ? <NavRow href="/admin" label="Admin panel" hint="Staff tools and reports" icon={ShieldCheck} tone="violet" /> : null}
+        </GlassCard>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-muted">Legal & account</h2>
+        <GlassCard className="divide-y divide-border overflow-hidden p-0">
+          <NavRow href="/privacy" label="Privacy policy" hint="How we use and protect your data" icon={ShieldCheck} tone="mint" />
+          <NavRow href="/terms" label="Terms of use" hint="The rules for using SC Data" icon={FileText} tone="violet" />
+          <NavRow href="/profile/delete" label="Delete account" hint="Remove your account after a 30-day grace period" icon={Trash2} tone="rose" />
         </GlassCard>
       </section>
     </div>
