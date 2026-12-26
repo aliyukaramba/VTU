@@ -55,7 +55,7 @@ export default async function AdminRiskPage(props: { searchParams: Promise<{ vie
             aria-current={view === v.key ? "page" : undefined}
             className={clsx(
               "tap-scale rounded-pill px-3.5 py-2 text-[13px] font-semibold transition-colors",
-              view === v.key ? "bg-accent text-white shadow-card" : "bg-white text-ink-muted"
+              view === v.key ? "bg-accent text-white shadow-card" : "bg-surface text-ink-muted"
             )}
           >
             {v.label}

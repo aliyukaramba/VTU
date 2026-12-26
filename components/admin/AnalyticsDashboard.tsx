@@ -91,7 +91,7 @@ export function AnalyticsDashboard() {
             aria-pressed={range === key}
             className={clsx(
               "tap-scale shrink-0 rounded-pill px-4 py-2 text-[13px] font-semibold transition-colors",
-              range === key ? "bg-accent text-white shadow-card" : "bg-white text-ink-muted"
+              range === key ? "bg-accent text-white shadow-card" : "bg-surface text-ink-muted"
             )}
           >
             {label}
@@ -103,10 +103,10 @@ export function AnalyticsDashboard() {
         <div className="flex flex-col gap-3" aria-busy="true">
           <div className="grid grid-cols-2 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-card bg-white/70" />
+              <div key={i} className="h-28 animate-pulse rounded-card bg-surface/70" />
             ))}
           </div>
-          <div className="h-40 animate-pulse rounded-card bg-white/70" />
+          <div className="h-40 animate-pulse rounded-card bg-surface/70" />
         </div>
       ) : (
         <>
@@ -196,7 +196,7 @@ export function AnalyticsDashboard() {
                   aria-pressed={service === key}
                   className={clsx(
                     "tap-scale shrink-0 rounded-pill px-4 py-2 text-[13px] font-semibold transition-colors",
-                    service === key ? "bg-accent text-white shadow-card" : "bg-white text-ink-muted"
+                    service === key ? "bg-accent text-white shadow-card" : "bg-surface text-ink-muted"
                   )}
                 >
                   {label}

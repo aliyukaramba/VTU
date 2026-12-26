@@ -65,7 +65,7 @@ export function AdminTabs({ permissions }: { permissions: string[] }) {
               aria-current={active ? "page" : undefined}
               className={clsx(
                 "tap-scale inline-flex shrink-0 items-center gap-1.5 rounded-pill px-3.5 py-2 text-[13px] font-semibold transition-colors",
-                active ? "bg-accent text-white shadow-card" : "bg-white text-ink-muted hover:text-ink"
+                active ? "bg-accent text-white shadow-card" : "bg-surface text-ink-muted hover:text-ink"
               )}
             >
               <Icon size={15} strokeWidth={active ? 2.4 : 1.9} />

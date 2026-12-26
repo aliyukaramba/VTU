@@ -63,7 +63,7 @@ export default async function AdminWalletsPage(props: { searchParams: Promise<{ 
             aria-current={filter === f.key ? "page" : undefined}
             className={clsx(
               "tap-scale shrink-0 rounded-pill px-3.5 py-2 text-[13px] font-semibold transition-colors",
-              filter === f.key ? "bg-accent text-white shadow-card" : "bg-white text-ink-muted"
+              filter === f.key ? "bg-accent text-white shadow-card" : "bg-surface text-ink-muted"
             )}
           >
             {f.label}

@@ -86,7 +86,7 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
   };
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-white/80 px-4 py-6 backdrop-blur-xl lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-surface/80 px-4 py-6 backdrop-blur-xl lg:flex">
       <Link href="/dashboard" aria-label="Home" className="mb-6 flex min-h-10 items-center px-4">
         <Image src="/brand/logo.svg" alt="Your brand logo" width={120} height={34} priority className="h-auto w-[110px] max-w-full" />
       </Link>

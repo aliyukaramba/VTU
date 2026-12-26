@@ -7,6 +7,7 @@ import { ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PinForm } from "@/components/settings/PinForm";
+import { ThemeToggle } from "@/components/settings/ThemeToggle";
 
 export default async function SettingsPage() {
   const session = await requirePageSession();
@@ -37,6 +38,14 @@ export default async function SettingsPage() {
           Edit details and verify your account
           <ChevronRight size={16} />
         </Link>
+      </GlassCard>
+
+      <GlassCard className="flex flex-col gap-3">
+        <div>
+          <p className="text-[15px] font-semibold">Appearance</p>
+          <p className="mt-0.5 text-[13px] text-ink-muted">Choose light or dark, or follow your device. This applies to this browser.</p>
+        </div>
+        <ThemeToggle />
       </GlassCard>
 
       <Link href="/referrals" className="tap-scale glass-card flex items-center justify-between px-4 py-3.5 text-[14px] font-medium">
