@@ -27,7 +27,7 @@ export default async function WalletPage() {
 
       <section className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(150deg,#1d5ca3_0%,#123f78_60%,#16bac6_140%)] p-6 text-white shadow-[0_18px_40px_-16px_rgba(18,63,120,0.55)]">
         <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full border border-white/10" />
-        <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-4 select-none font-display text-[240px] font-bold leading-none text-white/[0.08]">₦</span>
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-4 select-none font-display text-[150px] font-bold leading-none text-white/[0.08]">₦</span>
         <p className="text-[13px] text-white/75">Available balance</p>
         <div className="mt-1">
           <HideableBalance kobo={wallet?.balanceKobo ?? 0} className="font-display text-[34px] font-semibold tracking-tight" />

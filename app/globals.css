@@ -43,7 +43,8 @@
   --shadow-float: 0 8px 30px -6px rgba(20, 30, 60, 0.18);
 }
 
-/* Dark theme. Applied by data-theme="dark" on <html> (see lib/theme/constants.ts). Same token names as :root. */
+/* Dark theme. Set by the theme cookie (data-theme="dark" on <html>), or by the device setting when the choice is System.
+   The two blocks below must stay identical apart from the selector. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
@@ -76,6 +77,41 @@
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px -8px rgba(0, 0, 0, 0.55);
   --shadow-float: 0 8px 30px -6px rgba(0, 0, 0, 0.65);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+  
+    --bg: #0b1220;
+    --bg-elevated: #151d2e;
+    --surface: #151d2e;
+    --surface-strong: #1d2740;
+    --border: rgba(160, 190, 230, 0.14);
+    --border-strong: rgba(160, 190, 230, 0.28);
+  
+    --text: #e7eefb;
+    --text-muted: #9aa7bd;
+    --text-faint: #6f7b90;
+  
+    --accent: #3b82c8;
+    --accent-soft: rgba(22, 186, 198, 0.18);
+    --emerald: #34c08d;
+    --emerald-soft: rgba(52, 192, 141, 0.16);
+    --warn: #f0a53a;
+    --warn-soft: rgba(240, 165, 58, 0.16);
+    --danger: #f16b70;
+    --danger-soft: rgba(241, 107, 112, 0.14);
+  
+    --tint-blue: #0f3b44;
+    --tint-violet: #2b2350;
+    --tint-mint: #123d30;
+    --tint-amber: #4a3614;
+    --tint-rose: #4a1f2a;
+    --tint-sky: #0f3b44;
+  
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px -8px rgba(0, 0, 0, 0.55);
+    --shadow-float: 0 8px 30px -6px rgba(0, 0, 0, 0.65);
+  }
 }
 
 html {
