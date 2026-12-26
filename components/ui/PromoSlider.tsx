@@ -20,7 +20,7 @@ type Slide = { key: string; kind: "verify" } | { key: string; kind: "promo"; pro
 const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < 7 * 24 * 60 * 60 * 1000;
 
 const CARD =
-  "relative flex w-[88%] shrink-0 snap-start flex-col justify-between gap-3 overflow-hidden rounded-card p-5 text-left shadow-float sm:w-[60%]";
+  "relative flex w-[88%] shrink-0 snap-start flex-col justify-between gap-3 overflow-hidden rounded-card p-5 text-left shadow-float sm:w-[60%] lg:w-auto lg:min-h-[150px]";
 const NAVY = { backgroundImage: "linear-gradient(150deg, #1d5ca3 0%, #123f78 65%)" };
 
 /**
@@ -62,7 +62,7 @@ export function PromoSlider({ showVerify = false }: { showVerify?: boolean }) {
       <div
         ref={listRef}
         onScroll={onScroll}
-        className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0"
       >
         {items.map((s) => {
           if (s.kind === "verify") {
@@ -131,7 +131,7 @@ export function PromoSlider({ showVerify = false }: { showVerify?: boolean }) {
       </div>
 
       {items.length > 1 ? (
-        <div className="flex justify-center gap-1.5" aria-hidden="true">
+        <div className="flex justify-center gap-1.5 lg:hidden" aria-hidden="true">
           {items.map((s, i) => (
             <span
               key={s.key}

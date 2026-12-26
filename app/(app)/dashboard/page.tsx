@@ -93,7 +93,9 @@ export default async function DashboardPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <SocialBanner />
+        <div className="lg:col-span-5">
+          <SocialBanner />
+        </div>
         <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#1d5ca3] p-5 text-white shadow-float lg:col-span-3">
           <div aria-hidden="true" className="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/10" />
           <div className="relative flex items-center justify-between gap-4">
