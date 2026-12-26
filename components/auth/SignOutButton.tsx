@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 
 export function SignOutButton() {
   return (
-    <Button variant="ghost" onClick={() => signOut({ callbackUrl: "/login" })}>
+    <Button variant="danger" fullWidth onClick={() => signOut({ callbackUrl: "/login" })}>
       Sign out
     </Button>
   );
