@@ -96,7 +96,7 @@ export default async function DashboardPage() {
         <div className="lg:col-span-5">
           <SocialBanner />
         </div>
-        <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#1d5ca3] p-5 text-white shadow-float lg:col-span-3">
+        <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#1d5ca3] p-5 text-white shadow-float lg:col-span-3 lg:self-start lg:p-7">
           <div aria-hidden="true" className="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/10" />
           <div className="relative flex items-center justify-between gap-4">
             <div className="min-w-0">
@@ -113,7 +113,7 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-2 lg:flex lg:flex-col lg:justify-center">
+        <div className="lg:col-span-2 lg:self-start">
           <h2 className="mb-3 font-display text-[22px] font-bold tracking-tight text-ink">Quick services</h2>
           <GlassCard className="grid grid-cols-3 gap-x-3 gap-y-5 p-5">
             {QUICK_SERVICES.map(({ href, label, icon: Icon, bg, fg }) => (
