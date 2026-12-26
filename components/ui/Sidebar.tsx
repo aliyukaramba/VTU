@@ -29,6 +29,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { ThemeToggle } from "@/components/settings/ThemeToggle";
 
 // Open-stroke icons look wrong with a fill, so the active duotone effect skips them.
 const LINE_ONLY: ReadonlySet<unknown> = new Set([Wifi, Code2, Users]);
@@ -105,7 +106,11 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
         )}
       </nav>
 
-      <div className="mt-4 border-t border-border pt-4">
+      <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+        <div className="flex flex-col gap-2 px-1">
+          <p className="text-[12px] font-semibold text-ink-faint">Appearance</p>
+          <ThemeToggle compact />
+        </div>
         <SignOutButton />
       </div>
     </aside>
