@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SocialBanner } from "@/components/ui/SocialBanner";
+import { HideableBalance } from "@/components/ui/HideableBalance";
 import { PromoSlider } from "@/components/ui/PromoSlider";
 import { describeService } from "@/lib/transactions/describe";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
@@ -103,7 +104,7 @@ export default async function DashboardPage() {
             <p className="relative text-[12px] font-semibold uppercase tracking-[0.12em] text-white/70">Available balance</p>
             <div className="relative flex items-end justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-display text-[32px] font-bold tracking-tight tabular-nums">{formatNaira(wallet?.balanceKobo ?? 0)}</p>
+                <HideableBalance kobo={wallet?.balanceKobo ?? 0} className="font-display text-[32px] font-bold tracking-tight tabular-nums" />
                 {(wallet?.reservedKobo ?? 0) > 0 && (
                   <p className="mt-1 text-[13px] text-white/75">{formatNaira(wallet?.reservedKobo ?? 0)} reserved for an active send to many</p>
                 )}
