@@ -20,7 +20,7 @@ type Slide = { key: string; kind: "verify" } | { key: string; kind: "promo"; pro
 const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < 7 * 24 * 60 * 60 * 1000;
 
 const CARD =
-  "relative flex w-[88%] shrink-0 snap-start flex-col justify-between gap-3 overflow-hidden rounded-card p-5 text-left shadow-float sm:w-[60%] lg:w-full lg:min-h-[150px]";
+  "relative flex w-[88%] shrink-0 snap-center flex-col justify-between gap-3 overflow-hidden rounded-card p-5 text-left shadow-float sm:w-[60%] lg:w-full lg:min-h-[150px]";
 const NAVY = { backgroundImage: "linear-gradient(150deg, #1d5ca3 0%, #123f78 65%)" };
 
 /**
