@@ -43,7 +43,10 @@ export function SocialBanner() {
   if (!current) return null;
   const url = links[current.key] ?? "";
 
+  const active = visible.indexOf(current);
+
   return (
+    <div className="flex flex-col gap-2">
     <div
       key={current.key}
       className="glass-card relative flex h-[72px] items-center gap-3 overflow-hidden px-3"
@@ -73,6 +76,21 @@ export function SocialBanner() {
       >
         <X size={14} />
       </button>
+    </div>
+      {visible.length > 1 ? (
+        <div className="flex justify-center gap-1.5" aria-hidden="true">
+          {visible.map((p, i) => (
+            <span
+              key={p.key}
+              className={
+                i === active
+                  ? "h-1.5 w-[18px] rounded-full bg-accent transition-all duration-300"
+                  : "h-1.5 w-1.5 rounded-full bg-accent/35 transition-all duration-300"
+              }
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
