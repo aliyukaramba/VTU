@@ -101,6 +101,7 @@ export default async function DashboardPage() {
           <h2 className="mb-3 hidden font-display text-[22px] font-bold tracking-tight text-ink lg:block">Your wallet</h2>
           <div className="relative flex flex-1 flex-col justify-between gap-6 overflow-hidden rounded-card bg-gradient-to-br from-[#123f78] to-[#1d5ca3] p-5 text-white shadow-float lg:p-7">
             <div aria-hidden="true" className="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-white/10" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 right-2 select-none font-display text-[220px] font-bold leading-none text-white/[0.08]">₦</span>
             <p className="relative text-[12px] font-semibold uppercase tracking-[0.12em] text-white/70">Available balance</p>
             <div className="relative flex items-end justify-between gap-4">
               <div className="min-w-0">
