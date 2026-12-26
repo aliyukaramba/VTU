@@ -76,7 +76,7 @@ function SignedInHome() {
       ) : me.isError ? (
         <ErrorState error={me.error} onRetry={() => me.refetch()} title="Couldn't load your balance" />
       ) : (
-        <GradientHeader>
+        <GradientHeader watermark="₦">
           <View style={styles.balanceRow}>
             <View style={{ flex: 1 }}>
               <View style={styles.labelRow}>

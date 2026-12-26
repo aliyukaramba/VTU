@@ -145,7 +145,7 @@ export default function WalletScreen() {
 
   return (
     <Screen>
-      <GradientHeader>
+      <GradientHeader watermark="₦">
         <View style={styles.labelRow}>
           <Text style={styles.balanceLabel}>Available balance</Text>
           <Pressable
