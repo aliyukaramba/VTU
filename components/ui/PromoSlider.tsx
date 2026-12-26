@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, ShieldCheck, Sparkles, X } from "lucide-react";
 import { safeFetch } from "@/lib/errors/client";
 
 type Promo = {
@@ -31,7 +31,9 @@ export function PromoSlider({ showVerify = false }: { showVerify?: boolean }) {
   const [promos, setPromos] = useState<Promo[]>([]);
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const indexRef = useRef(0);
 
   useEffect(() => {
     safeFetch("/api/promotions")
@@ -48,17 +50,49 @@ export function PromoSlider({ showVerify = false }: { showVerify?: boolean }) {
   for (const promo of promos) slides.push({ key: `promo-${promo.id}`, kind: "promo", promo });
   const items = slides.filter((s) => !dismissed.has(s.key));
 
+  const count = items.length;
+
+  // Width of one slide plus the 12px gap between slides (gap-3).
+  function step() {
+    const first = listRef.current?.children[0] as HTMLElement | undefined;
+    return first ? first.offsetWidth + 12 : 0;
+  }
+
+  function goTo(i: number) {
+    const el = listRef.current;
+    if (!el || count === 0) return;
+    const next = ((i % count) + count) % count;
+    indexRef.current = next;
+    setIndex(next);
+    el.scrollTo({ left: next * step(), behavior: "smooth" });
+  }
+
   function onScroll() {
     const el = listRef.current;
-    if (!el || el.clientWidth === 0) return;
-    setIndex(Math.round(el.scrollLeft / el.clientWidth));
+    const s = step();
+    if (!el || s === 0) return;
+    const next = Math.round(el.scrollLeft / s);
+    indexRef.current = next;
+    setIndex(next);
   }
+
+  // Auto-advance every 5s, like the follow banner. Pauses on hover.
+  useEffect(() => {
+    if (paused || count < 2) return;
+    const timer = setInterval(() => goTo(indexRef.current + 1), 5000);
+    return () => clearInterval(timer);
+    // Re-arm when pause state or slide count changes. goTo only uses refs and the stable list element.
+  }, [paused, count]);
 
   if (items.length === 0) return null;
   const active = Math.min(index, items.length - 1);
 
   return (
-    <section className="flex flex-col gap-2">
+    <section
+      className="flex flex-col gap-2"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       <div
         ref={listRef}
         onScroll={onScroll}
@@ -131,17 +165,43 @@ export function PromoSlider({ showVerify = false }: { showVerify?: boolean }) {
       </div>
 
       {items.length > 1 ? (
-        <div className="flex justify-center gap-1.5" aria-hidden="true">
-          {items.map((s, i) => (
-            <span
-              key={s.key}
-              className={
-                i === active
-                  ? "h-1.5 w-[18px] rounded-full bg-accent transition-all duration-300"
-                  : "h-1.5 w-1.5 rounded-full bg-accent/35 transition-all duration-300"
-              }
-            />
-          ))}
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            aria-label="Previous promotion"
+            onClick={() => goTo(active - 1)}
+            className="tap-scale hidden h-8 w-8 items-center justify-center rounded-full bg-surface text-ink-muted shadow-card hover:text-ink lg:flex"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <div className="flex items-center gap-1.5">
+            {items.map((s, i) => (
+              <button
+                key={s.key}
+                type="button"
+                aria-label={`Show slide ${i + 1}`}
+                aria-current={i === active}
+                onClick={() => goTo(i)}
+                className="flex h-4 items-center"
+              >
+                <span
+                  className={
+                    i === active
+                      ? "block h-1.5 w-[18px] rounded-full bg-accent transition-all duration-300"
+                      : "block h-1.5 w-1.5 rounded-full bg-accent/35 transition-all duration-300"
+                  }
+                />
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="Next promotion"
+            onClick={() => goTo(active + 1)}
+            className="tap-scale hidden h-8 w-8 items-center justify-center rounded-full bg-surface text-ink-muted shadow-card hover:text-ink lg:flex"
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
       ) : null}
     </section>
