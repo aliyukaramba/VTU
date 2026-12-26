@@ -21,6 +21,10 @@ import {
   Building2,
   Code2,
   ShieldCheck,
+  BarChart3,
+  Contact,
+  UserPlus,
+  UserRound,
 } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
@@ -35,12 +39,16 @@ const MAIN = [
   { href: "/cable", label: "Cable TV", icon: Tv },
   { href: "/giveaway", label: "Send to many", icon: Gift },
   { href: "/wallet", label: "Wallet", icon: Wallet },
+  { href: "/spending", label: "Spending", icon: BarChart3 },
   { href: "/activity", label: "Activity", icon: Clock },
 ] as const;
 
 const MORE = [
+  { href: "/profile", label: "Profile & verification", icon: UserRound },
+  { href: "/saved-numbers", label: "Saved numbers", icon: Contact },
   { href: "/groups", label: "Saved groups", icon: Users },
   { href: "/favorites", label: "Favorites", icon: Star },
+  { href: "/referrals", label: "Refer & earn", icon: UserPlus },
   { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/business", label: "Business mode", icon: Building2 },
   { href: "/developers", label: "Developer API", icon: Code2 },
