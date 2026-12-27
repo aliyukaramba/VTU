@@ -24,7 +24,7 @@ import { useToast } from "@/components/Toast";
 import { useSubmitGuard } from "@/hooks/useSubmitGuard";
 import { formatKobo, formatNaira } from "@/utils/money";
 import { useTheme, spacing, fontSize } from "@/theme";
-import { Enter, FadeValue } from "@/components/motion";
+import { CountText, Enter } from "@/components/motion";
 import { useRouter } from "expo-router";
 
 const POLL_INTERVAL_MS = 3_000;
@@ -158,11 +158,12 @@ export default function WalletScreen() {
             {hideBalance ? <EyeOff size={16} color="rgba(255,255,255,0.8)" /> : <Eye size={16} color="rgba(255,255,255,0.8)" />}
           </Pressable>
         </View>
-        <FadeValue value={`${hideBalance}-${balance?.balanceKobo ?? ""}`}>
-          <Text style={styles.balance}>
-            {hideBalance ? "₦ ••••••" : balance ? formatKobo(balance.balanceKobo) : me.isLoading ? "…" : "—"}
-          </Text>
-        </FadeValue>
+        <CountText
+          kobo={balance?.balanceKobo ?? null}
+          hidden={hideBalance}
+          fallback={me.isLoading ? "…" : "—"}
+          style={styles.balance}
+        />
         {balance && balance.reservedKobo > 0 ? <Text style={styles.reserved}>{formatKobo(balance.reservedKobo)} held for pending services</Text> : null}
       </GradientHeader>
 

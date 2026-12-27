@@ -19,7 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/query/keys";
 import { formatKobo } from "@/utils/money";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
-import { Enter, FadeValue } from "@/components/motion";
+import { CountText, Enter } from "@/components/motion";
 import { useAuthStore } from "@/store/auth.store";
 
 /** Signed-in home. Its data hooks only mount when there is a session, so no request goes out while signed out. */
@@ -91,11 +91,13 @@ function SignedInHome() {
                   {hideBalance ? <EyeOff size={16} color="rgba(255,255,255,0.8)" /> : <Eye size={16} color="rgba(255,255,255,0.8)" />}
                 </Pressable>
               </View>
-              <FadeValue value={`${hideBalance}-${wallet?.balanceKobo ?? ""}`}>
-                <Text style={styles.balance} accessibilityLabel={hideBalance ? "Wallet balance hidden" : `Wallet balance ${wallet ? formatKobo(wallet.balanceKobo) : "unavailable"}`}>
-                  {hideBalance ? "₦ ••••••" : wallet ? formatKobo(wallet.balanceKobo) : "—"}
-                </Text>
-              </FadeValue>
+              <CountText
+                kobo={wallet?.balanceKobo ?? null}
+                hidden={hideBalance}
+                fallback="—"
+                style={styles.balance}
+                accessibilityLabel={hideBalance ? "Wallet balance hidden" : `Wallet balance ${wallet ? formatKobo(wallet.balanceKobo) : "unavailable"}`}
+              />
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Fund wallet" onPress={() => router.push("/wallet")} style={styles.fundPill}>
               <Plus size={16} color={colors.primary} />

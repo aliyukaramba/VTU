@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { Wifi } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
+import { Enter } from "@/components/motion";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { NetworkPicker } from "@/components/NetworkPicker";
@@ -65,6 +66,7 @@ export default function DataScreen() {
 
   return (
     <Screen>
+      <Enter index={0}>
       <NetworkStatusNotice network={network} />
       <SavedNumbers
         onPick={(b) => {
@@ -125,6 +127,7 @@ export default function DataScreen() {
       />
 
       {purchase.pinModal}
+      </Enter>
     </Screen>
   );
 }

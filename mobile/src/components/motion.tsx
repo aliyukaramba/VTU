@@ -1,5 +1,6 @@
-import { useEffect, type ReactNode } from "react";
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, {
   FadeIn,
   FadeInUp,
@@ -9,6 +10,7 @@ import Animated, {
   ZoomIn,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { formatKobo } from "@/utils/money";
 
 /**
  * Small, native-thread animations. Keep them short and use them sparingly so
@@ -91,4 +93,54 @@ export function SuccessPop({ children }: { children: ReactNode }) {
 /** A light tap feedback for important actions. */
 export function tapHaptic() {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
+
+/**
+ * A money amount that counts up or down to its new value. It steps through a few
+ * JS updates over ~300ms, so it costs a handful of text updates, not a frame loop.
+ */
+export function CountText({
+  kobo,
+  hidden,
+  fallback,
+  style,
+  accessibilityLabel,
+}: {
+  kobo: number | null | undefined;
+  hidden?: boolean;
+  fallback: string;
+  style?: StyleProp<TextStyle>;
+  accessibilityLabel?: string;
+}) {
+  const [shown, setShown] = useState<number | null>(kobo ?? null);
+  const fromRef = useRef<number | null>(kobo ?? null);
+
+  useEffect(() => {
+    if (kobo == null) {
+      fromRef.current = null;
+      setShown(null);
+      return;
+    }
+    const from = fromRef.current ?? kobo;
+    fromRef.current = kobo;
+    if (from === kobo) {
+      setShown(kobo);
+      return;
+    }
+    const steps = 8;
+    let i = 0;
+    const id = setInterval(() => {
+      i += 1;
+      setShown(Math.round(from + ((kobo - from) * i) / steps));
+      if (i >= steps) clearInterval(id);
+    }, 40);
+    return () => clearInterval(id);
+  }, [kobo]);
+
+  const text = hidden ? "₦ ••••••" : shown == null ? fallback : formatKobo(shown);
+  return (
+    <Text style={style} accessibilityLabel={accessibilityLabel}>
+      {text}
+    </Text>
+  );
 }
