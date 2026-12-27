@@ -49,26 +49,26 @@ export function MerchantApply() {
       <div className="flex flex-col gap-2">
         <p className="text-[15px] font-semibold text-ink">{m.businessName}</p>
         <p className="text-[13px] text-ink-muted">
-          You're an approved merchant. Data plans cost you {m.dataDiscountPercent ?? 0}% less than the usual price, and some plans may have a fixed merchant price.
+          You&apos;re an approved merchant. Data plans cost you {m.dataDiscountPercent ?? 0}% less than the usual price, and some plans may have a fixed merchant price.
         </p>
         <MerchantSales />
       </div>
     );
   }
   if (m?.status === "PENDING") {
-    return <p className="text-[13px] text-ink-muted">Your application for {m.businessName} is under review. We'll let you know once it's approved.</p>;
+    return <p className="text-[13px] text-ink-muted">Your application for {m.businessName} is under review. We&apos;ll let you know once it&apos;s approved.</p>;
   }
   if (m?.status === "SUSPENDED") {
     return <p className="text-[13px] text-ink-muted">Your merchant account is paused. Please contact SC Data support for help.</p>;
   }
   if (m?.status === "REJECTED") {
-    return <p className="text-[13px] text-ink-muted">We couldn't approve your merchant application. Please contact SC Data support if you'd like to talk to us.</p>;
+    return <p className="text-[13px] text-ink-muted">We couldn&apos;t approve your merchant application. Please contact SC Data support if you&apos;d like to talk to us.</p>;
   }
 
   return (
     <form onSubmit={apply} className="flex flex-col gap-4">
       <p className="text-[13px] text-ink-muted">
-        Buy data at merchant prices when you're approved. Tell us your business name and we'll review it.
+        Buy data at merchant prices when you&apos;re approved. Tell us your business name and we&apos;ll review it.
       </p>
       <Field label="Business name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
       {error && <FormNotice kind="error">{error}</FormNotice>}
