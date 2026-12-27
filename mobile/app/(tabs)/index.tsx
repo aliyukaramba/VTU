@@ -5,7 +5,6 @@ import { useRouter } from "expo-router";
 import { Bell, Plus, Inbox, Eye, EyeOff } from "lucide-react-native";
 import { SwipeToHide } from "@/components/SwipeToHide";
 import { useHiddenTransactions } from "@/storage/hidden-transactions";
-import { useToast } from "@/components/Toast";
 import { useHideBalance } from "@/storage/privacy";
 import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
@@ -28,7 +27,6 @@ import { useAuthStore } from "@/store/auth.store";
 /** Signed-in home. Its data hooks only mount when there is a session, so no request goes out while signed out. */
 function SignedInHome() {
   const { colors } = useTheme();
-  const toast = useToast();
   const router = useRouter();
   const qc = useQueryClient();
   const me = useMe();
@@ -144,10 +142,7 @@ function SignedInHome() {
           {txns.map((t) => (
             <SwipeToHide
               key={t.id}
-              onHide={() => {
-                hideTxn(t.id);
-                toast.show("Hidden from home. It's still in your history.");
-              }}
+              onHide={() => hideTxn(t.id)}
             >
               <TransactionRow txn={t} onPress={() => router.push(`/transactions/${t.id}`)} />
             </SwipeToHide>
