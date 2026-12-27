@@ -4,6 +4,9 @@ import { pruneHealthLogs } from "@/lib/providers/health";
 import { purgeDueAccounts } from "@/lib/account/deletion";
 import { sendRenewalReminders } from "@/lib/renewals/reminders";
 import { sendInactivityReminders } from "@/lib/notifications/inactivity";
+import { sendMonthlySpendSummaries } from "@/lib/notifications/monthly-summary";
+import { sendPriceDropAlerts } from "@/lib/notifications/price-drops";
+import { sendReferPrompts } from "@/lib/referrals/refer-prompt";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +49,27 @@ export async function GET(req: Request) {
   } catch (err) {
     errors.inactivityReminders = err instanceof Error ? err.message : "Unknown error";
     console.error("[cron:hourly] inactivityReminders failed", err);
+  }
+
+  try {
+    results.monthlySpendSummaries = await sendMonthlySpendSummaries();
+  } catch (err) {
+    errors.monthlySpendSummaries = err instanceof Error ? err.message : "Unknown error";
+    console.error("[cron:hourly] monthlySpendSummaries failed", err);
+  }
+
+  try {
+    results.referPrompts = await sendReferPrompts();
+  } catch (err) {
+    errors.referPrompts = err instanceof Error ? err.message : "Unknown error";
+    console.error("[cron:hourly] referPrompts failed", err);
+  }
+
+  try {
+    results.priceDropAlerts = await sendPriceDropAlerts();
+  } catch (err) {
+    errors.priceDropAlerts = err instanceof Error ? err.message : "Unknown error";
+    console.error("[cron:hourly] priceDropAlerts failed", err);
   }
 
   try {
