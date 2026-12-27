@@ -41,7 +41,7 @@ export function PlanSheet({ visible, onClose, network, plans, selectedId, onSele
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <Animated.View entering={FadeIn.duration(220)} style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close plans" />
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           <View style={styles.sheetHeader}>
@@ -136,7 +136,7 @@ export function PlanSheet({ visible, onClose, network, plans, selectedId, onSele
             )}
           </ScrollView>
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

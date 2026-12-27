@@ -24,7 +24,7 @@ import { useToast } from "@/components/Toast";
 import { useSubmitGuard } from "@/hooks/useSubmitGuard";
 import { formatKobo, formatNaira } from "@/utils/money";
 import { useTheme, spacing, fontSize } from "@/theme";
-import { CountText, Enter } from "@/components/motion";
+import { Breathe, CountText, Enter } from "@/components/motion";
 import { useRouter } from "expo-router";
 
 const POLL_INTERVAL_MS = 3_000;
@@ -192,7 +192,11 @@ export default function WalletScreen() {
 
       <Text style={[styles.section, { color: colors.text }]}>Add money</Text>
       <FormField control={control} name="amountNaira" label="Amount (₦)" keyboardType="number-pad" placeholder="e.g. 5000" hint="Between ₦100 and ₦10,000,000" />
-      {status === "checking" ? <Text style={[styles.body, { color: colors.primary, marginBottom: spacing.sm }]}>Waiting for payment confirmation…</Text> : null}
+      {status === "checking" ? (
+        <Breathe>
+          <Text style={[styles.body, { color: colors.primary, marginBottom: spacing.sm }]}>Waiting for payment confirmation…</Text>
+        </Breathe>
+      ) : null}
       <CheckoutWebView
         url={checkoutUrl}
         doneUrlPrefix={`${env.apiBaseUrl}/wallet/fund/callback`}

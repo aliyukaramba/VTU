@@ -3,6 +3,9 @@ import { Pressable, type PressableProps, type StyleProp, type TextStyle, type Vi
 import { Text } from "@/components/Text";
 import Animated, {
   FadeIn,
+  withRepeat,
+  withSequence,
+  withTiming,
   FadeInUp,
   useAnimatedStyle,
   useSharedValue,
@@ -143,4 +146,14 @@ export function CountText({
       {text}
     </Text>
   );
+}
+
+/** Gently fades its content in and out, to show that something is still in progress. */
+export function Breathe({ children }: { children: ReactNode }) {
+  const opacity = useSharedValue(1);
+  useEffect(() => {
+    opacity.value = withRepeat(withSequence(withTiming(0.45, { duration: 750 }), withTiming(1, { duration: 750 })), -1, false);
+  }, [opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
