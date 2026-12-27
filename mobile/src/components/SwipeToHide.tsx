@@ -57,9 +57,9 @@ const styles = StyleSheet.create({
   wrap: { borderRadius: radius.md, overflow: "hidden" },
   behind: {
     ...StyleSheet.absoluteFillObject,
-    alignItems: "flex-end",
-    justifyContent: "center",
-    flexDirection: "row-reverse",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
     gap: spacing.xs,
     paddingRight: spacing.lg,
     borderRadius: radius.md,
