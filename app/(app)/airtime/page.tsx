@@ -10,6 +10,7 @@ import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
 import { ScPaymentField } from "@/components/referrals/ScPaymentField";
 import { NetworkLogo } from "@/components/network/network-logo";
+import { NetworkStatusBanner } from "@/components/ui/NetworkStatusBanner";
 
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"] as const;
 const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000, 5000];
@@ -66,6 +67,7 @@ export default function AirtimePurchasePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Buy airtime" backHref="/dashboard" />
+      <NetworkStatusBanner network={network} />
 
       <div className="grid grid-cols-4 gap-2">
         {NETWORKS.map((n) => {
