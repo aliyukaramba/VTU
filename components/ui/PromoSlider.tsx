@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronLeft, ChevronRight, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, ShieldCheck, Sparkles, X } from "lucide-react";
 import { safeFetch } from "@/lib/errors/client";
 
 type Promo = {
@@ -166,14 +166,6 @@ export function PromoSlider({ showVerify = false }: { showVerify?: boolean }) {
 
       {items.length > 1 ? (
         <div className="flex items-center justify-center gap-3">
-          <button
-            type="button"
-            aria-label="Previous promotion"
-            onClick={() => goTo(active - 1)}
-            className="tap-scale hidden h-8 w-8 items-center justify-center rounded-full bg-surface text-ink-muted shadow-card hover:text-ink lg:flex"
-          >
-            <ChevronLeft size={16} />
-          </button>
           <div className="flex items-center gap-1.5">
             {items.map((s, i) => (
               <button
@@ -194,14 +186,6 @@ export function PromoSlider({ showVerify = false }: { showVerify?: boolean }) {
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            aria-label="Next promotion"
-            onClick={() => goTo(active + 1)}
-            className="tap-scale hidden h-8 w-8 items-center justify-center rounded-full bg-surface text-ink-muted shadow-card hover:text-ink lg:flex"
-          >
-            <ChevronRight size={16} />
-          </button>
         </div>
       ) : null}
     </section>
