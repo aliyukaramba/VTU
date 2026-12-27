@@ -10,7 +10,7 @@ import { InsufficientFundsError, WalletFrozenError } from "@/lib/wallet/errors";
 import { ServiceUnavailableError } from "@/lib/settings/service";
 import { and } from "drizzle-orm";
 import { enforceVelocityLimits, VelocityLimitError } from "@/lib/risk/velocity";
-import { resolvePrice } from "@/lib/pricing/service";
+import { resolveDataPriceForUser } from "@/lib/merchants/pricing";
 import { validationResponse } from "@/lib/http/validation";
 import { checkPurchasePin } from "@/lib/auth/purchase-pin";
 import { readConsumerIdempotencyKey, runConsumerPurchase } from "@/lib/transactions/consumer-idempotency";
@@ -76,7 +76,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    const price = await resolvePrice(product.id, "consumer");
+    const buyer = await resolveDataPriceForUser(session.user.id, product.id);
+    const price = buyer.price;
     await enforceVelocityLimits(session.user.id, price.priceKobo);
 
     const { balanceSc } = await getScSummary(session.user.id);
@@ -92,6 +93,8 @@ export async function POST(req: Request) {
         rawPhoneNumber: parsed.data.phoneNumber,
         isPortedNumber: parsed.data.isPortedNumber,
         priceTier: "consumer",
+        resolvedPrice: price,
+        merchantId: buyer.merchantId,
         scSpend,
         idempotencyKeyOverride,
       })
