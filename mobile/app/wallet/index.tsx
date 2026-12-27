@@ -24,6 +24,7 @@ import { useToast } from "@/components/Toast";
 import { useSubmitGuard } from "@/hooks/useSubmitGuard";
 import { formatKobo, formatNaira } from "@/utils/money";
 import { useTheme, spacing, fontSize } from "@/theme";
+import { Enter, FadeValue } from "@/components/motion";
 import { useRouter } from "expo-router";
 
 const POLL_INTERVAL_MS = 3_000;
@@ -157,12 +158,15 @@ export default function WalletScreen() {
             {hideBalance ? <EyeOff size={16} color="rgba(255,255,255,0.8)" /> : <Eye size={16} color="rgba(255,255,255,0.8)" />}
           </Pressable>
         </View>
-        <Text style={styles.balance}>
-          {hideBalance ? "₦ ••••••" : balance ? formatKobo(balance.balanceKobo) : me.isLoading ? "…" : "—"}
-        </Text>
+        <FadeValue value={`${hideBalance}-${balance?.balanceKobo ?? ""}`}>
+          <Text style={styles.balance}>
+            {hideBalance ? "₦ ••••••" : balance ? formatKobo(balance.balanceKobo) : me.isLoading ? "…" : "—"}
+          </Text>
+        </FadeValue>
         {balance && balance.reservedKobo > 0 ? <Text style={styles.reserved}>{formatKobo(balance.reservedKobo)} held for pending services</Text> : null}
       </GradientHeader>
 
+      <Enter index={1}>
       <Card style={{ marginTop: spacing.md, gap: spacing.xs }}>
         <View style={{ flexDirection: "row", gap: spacing.xs, alignItems: "center" }}>
           <Info size={16} color={colors.primary} />
@@ -172,6 +176,7 @@ export default function WalletScreen() {
           Enter an amount, then pay on our secure payment page. Your balance updates once payment is confirmed, usually within a minute.
         </Text>
       </Card>
+      </Enter>
 
       {openFunding.data?.pending && !checkoutUrl ? (
         <Card style={{ marginTop: spacing.md, gap: spacing.sm }}>

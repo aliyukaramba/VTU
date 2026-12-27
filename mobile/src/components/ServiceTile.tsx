@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { ScalePressable } from "@/components/motion";
 import { Text } from "@/components/Text";
 import type { LucideIcon } from "lucide-react-native";
 import { useTheme, radius, fontSize, spacing } from "@/theme";
@@ -26,18 +27,18 @@ export function ServiceTile({ label, icon: Icon, onPress, description, tint = "b
   const { colors } = useTheme();
   const fg = TINT_COLORS[tint];
   return (
-    <Pressable
+    <ScalePressable
       accessibilityRole="button"
       accessibilityLabel={description ? `${label}. ${description}` : label}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 }]}
+      style={[styles.tile, { backgroundColor: colors.surface }]}
     >
       <View style={[styles.iconWrap, { backgroundColor: tintBackground(tint) }]}>
         <Icon size={22} color={fg} />
       </View>
       <Text style={[styles.label, { color: colors.text }]} numberOfLines={1}>{label}</Text>
       {description ? <Text style={[styles.desc, { color: colors.textMuted }]} numberOfLines={2}>{description}</Text> : null}
-    </Pressable>
+    </ScalePressable>
   );
 }
 

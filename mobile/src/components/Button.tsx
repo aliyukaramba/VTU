@@ -1,4 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
+import { usePressScale } from "@/components/motion";
 import { Text } from "@/components/Text";
 import * as Haptics from "expo-haptics";
 import type { LucideIcon } from "lucide-react-native";
@@ -25,7 +27,10 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
   const fg =
     variant === "primary" || variant === "danger" ? colors.primaryText : variant === "secondary" ? colors.primary : colors.primary;
 
+  const press = usePressScale(0.97);
+
   return (
+    <Animated.View style={[press.style, { alignSelf: fullWidth ? "stretch" : "flex-start" }]}>
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
@@ -35,9 +40,11 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
         Haptics.selectionAsync().catch(() => {});
         onPress();
       }}
-      style={({ pressed }) => [
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      style={[
         styles.base,
-        { backgroundColor: isDisabled ? colors.disabled : bg, opacity: pressed ? 0.85 : 1, alignSelf: fullWidth ? "stretch" : "flex-start" },
+        { backgroundColor: isDisabled ? colors.disabled : bg, alignSelf: fullWidth ? "stretch" : "flex-start" },
         style,
       ]}
     >
@@ -50,6 +57,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
         </View>
       )}
     </Pressable>
+    </Animated.View>
   );
 }
 
