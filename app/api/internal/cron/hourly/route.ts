@@ -3,6 +3,7 @@ import { syncAllPlans } from "@/lib/providers/sync";
 import { pruneHealthLogs } from "@/lib/providers/health";
 import { purgeDueAccounts } from "@/lib/account/deletion";
 import { sendRenewalReminders } from "@/lib/renewals/reminders";
+import { sendInactivityReminders } from "@/lib/notifications/inactivity";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,13 @@ export async function GET(req: Request) {
   } catch (err) {
     errors.renewalReminders = err instanceof Error ? err.message : "Unknown error";
     console.error("[cron:hourly] renewalReminders failed", err);
+  }
+
+  try {
+    results.inactivityReminders = await sendInactivityReminders();
+  } catch (err) {
+    errors.inactivityReminders = err instanceof Error ? err.message : "Unknown error";
+    console.error("[cron:hourly] inactivityReminders failed", err);
   }
 
   try {
