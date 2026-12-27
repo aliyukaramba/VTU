@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
-import { Bell, Plus, Inbox, Eye, EyeOff, X } from "lucide-react-native";
+import { Bell, Plus, Inbox, Eye, EyeOff } from "lucide-react-native";
+import { SwipeToHide } from "@/components/SwipeToHide";
 import { useHiddenTransactions } from "@/storage/hidden-transactions";
 import { useToast } from "@/components/Toast";
 import { useHideBalance } from "@/storage/privacy";
@@ -141,23 +142,15 @@ function SignedInHome() {
       ) : (
         <View style={{ gap: spacing.sm }}>
           {txns.map((t) => (
-            <View key={t.id} style={styles.txnRow}>
-              <View style={{ flex: 1 }}>
-                <TransactionRow txn={t} onPress={() => router.push(`/transactions/${t.id}`)} />
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Hide this transaction from home"
-                hitSlop={10}
-                onPress={() => {
-                  hideTxn(t.id);
-                  toast.show("Hidden from home. It's still in your history.");
-                }}
-                style={[styles.hideBtn, { backgroundColor: colors.surface }]}
-              >
-                <X size={16} color={colors.textMuted} />
-              </Pressable>
-            </View>
+            <SwipeToHide
+              key={t.id}
+              onHide={() => {
+                hideTxn(t.id);
+                toast.show("Hidden from home. It's still in your history.");
+              }}
+            >
+              <TransactionRow txn={t} onPress={() => router.push(`/transactions/${t.id}`)} />
+            </SwipeToHide>
           ))}
         </View>
       )}
@@ -209,8 +202,6 @@ function greeting(): string {
 }
 
 const styles = StyleSheet.create({
-  txnRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  hideBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   topBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   greet: { fontSize: fontSize.body },
   name: { fontSize: fontSize.display, fontWeight: "700", letterSpacing: 0.4 },
