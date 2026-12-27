@@ -95,7 +95,9 @@ export default function ReceiptScreen() {
 
           <View style={styles.actions}>
             <Button title="Report" variant="secondary" onPress={() => report(txn.data!)} style={{ flex: 1 }} />
-            <Button title="Share receipt" icon={Share2} onPress={() => shareReceipt(txn.data!)} style={{ flex: 1 }} />
+            {txn.data.status === "SUCCESS" ? (
+              <Button title="Share receipt" icon={Share2} onPress={() => shareReceipt(txn.data!)} style={{ flex: 1 }} />
+            ) : null}
           </View>
           <Text style={[styles.help, { color: colors.textMuted }]}>
             If something doesn't look right, contact SC Data support and quote the reference above.
