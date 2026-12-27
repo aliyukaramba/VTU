@@ -10,6 +10,7 @@ import { formatNaira } from "@/lib/wallet/money";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
 import { ScPaymentField } from "@/components/referrals/ScPaymentField";
 import { NetworkLogo } from "@/components/network/network-logo";
+import { NetworkStatusBanner } from "@/components/ui/NetworkStatusBanner";
 import { PlanTabs } from "@/components/data/plan-tabs";
 import {
   GROUP_ORDER,
@@ -111,6 +112,7 @@ export default function DataPurchasePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Buy data" backHref="/dashboard" />
+      <NetworkStatusBanner network={network} />
 
       {step === "details" ? (
         <>
