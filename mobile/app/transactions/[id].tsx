@@ -14,6 +14,7 @@ import { useTransaction } from "@/query/hooks";
 import { formatKobo } from "@/utils/money";
 import { formatDateTime } from "@/utils/format";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
+import { SuccessPop } from "@/components/motion";
 import type { TransactionDetail } from "@/types/api";
 
 export default function ReceiptScreen() {
@@ -64,7 +65,13 @@ export default function ReceiptScreen() {
             <Text style={[styles.brand, { color: colors.primary }]}>SC Data · Transaction receipt</Text>
             <View style={styles.hero}>
               <View style={[styles.badge, { backgroundColor: txn.data.status === "SUCCESS" ? colors.primary : colors.accentSoft }]}>
-                {txn.data.status === "SUCCESS" ? <CheckCircle2 size={40} color="#FFFFFF" /> : <Receipt size={36} color={colors.primary} />}
+                {txn.data.status === "SUCCESS" ? (
+                  <SuccessPop>
+                    <CheckCircle2 size={40} color="#FFFFFF" />
+                  </SuccessPop>
+                ) : (
+                  <Receipt size={36} color={colors.primary} />
+                )}
               </View>
               <Text style={[styles.title, { color: colors.text }]}>
                 {txn.data.status === "SUCCESS" ? `${txn.data.serviceName} successful` : txn.data.serviceName}

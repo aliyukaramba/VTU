@@ -19,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/query/keys";
 import { formatKobo } from "@/utils/money";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
+import { Enter, FadeValue } from "@/components/motion";
 import { useAuthStore } from "@/store/auth.store";
 
 /** Signed-in home. Its data hooks only mount when there is a session, so no request goes out while signed out. */
@@ -90,9 +91,11 @@ function SignedInHome() {
                   {hideBalance ? <EyeOff size={16} color="rgba(255,255,255,0.8)" /> : <Eye size={16} color="rgba(255,255,255,0.8)" />}
                 </Pressable>
               </View>
-              <Text style={styles.balance} accessibilityLabel={hideBalance ? "Wallet balance hidden" : `Wallet balance ${wallet ? formatKobo(wallet.balanceKobo) : "unavailable"}`}>
-                {hideBalance ? "₦ ••••••" : wallet ? formatKobo(wallet.balanceKobo) : "—"}
-              </Text>
+              <FadeValue value={`${hideBalance}-${wallet?.balanceKobo ?? ""}`}>
+                <Text style={styles.balance} accessibilityLabel={hideBalance ? "Wallet balance hidden" : `Wallet balance ${wallet ? formatKobo(wallet.balanceKobo) : "unavailable"}`}>
+                  {hideBalance ? "₦ ••••••" : wallet ? formatKobo(wallet.balanceKobo) : "—"}
+                </Text>
+              </FadeValue>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Fund wallet" onPress={() => router.push("/wallet")} style={styles.fundPill}>
               <Plus size={16} color={colors.primary} />
@@ -106,10 +109,14 @@ function SignedInHome() {
         </GradientHeader>
       )}
 
-      <Text style={[styles.section, { color: colors.text }]}>Quick services</Text>
-      <QuickLinks />
+      <Enter index={1}>
+        <Text style={[styles.section, { color: colors.text }]}>Quick services</Text>
+        <QuickLinks />
+      </Enter>
 
-      <HomeSlider showVerify={!!account && !account.emailVerified} />
+      <Enter index={2}>
+        <HomeSlider showVerify={!!account && !account.emailVerified} />
+      </Enter>
 
       <View style={styles.sectionRow}>
         <Text style={[styles.section, { color: colors.text }]}>Recent activity</Text>
