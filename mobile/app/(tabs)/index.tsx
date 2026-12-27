@@ -2,7 +2,9 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
-import { Bell, Plus, Inbox, Eye, EyeOff } from "lucide-react-native";
+import { Bell, Plus, Inbox, Eye, EyeOff, X } from "lucide-react-native";
+import { useHiddenTransactions } from "@/storage/hidden-transactions";
+import { useToast } from "@/components/Toast";
 import { useHideBalance } from "@/storage/privacy";
 import { Screen } from "@/components/Screen";
 import { GradientHeader } from "@/components/GradientHeader";
@@ -25,6 +27,7 @@ import { useAuthStore } from "@/store/auth.store";
 /** Signed-in home. Its data hooks only mount when there is a session, so no request goes out while signed out. */
 function SignedInHome() {
   const { colors } = useTheme();
+  const toast = useToast();
   const router = useRouter();
   const qc = useQueryClient();
   const me = useMe();
@@ -49,7 +52,9 @@ function SignedInHome() {
   const account = me.data?.account;
   const profile = me.data?.profile;
   const wallet = me.data?.wallet;
-  const txns = recent.data?.pages.flatMap((p) => p.data) ?? [];
+  const allTxns = recent.data?.pages.flatMap((p) => p.data) ?? [];
+  const [hiddenIds, hideTxn] = useHiddenTransactions(allTxns.map((t) => t.id));
+  const txns = allTxns.filter((t) => !hiddenIds.has(t.id));
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh} topInset floatingTabBar>
@@ -136,7 +141,23 @@ function SignedInHome() {
       ) : (
         <View style={{ gap: spacing.sm }}>
           {txns.map((t) => (
-            <TransactionRow key={t.id} txn={t} onPress={() => router.push(`/transactions/${t.id}`)} />
+            <View key={t.id} style={styles.txnRow}>
+              <View style={{ flex: 1 }}>
+                <TransactionRow txn={t} onPress={() => router.push(`/transactions/${t.id}`)} />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Hide this transaction from home"
+                hitSlop={10}
+                onPress={() => {
+                  hideTxn(t.id);
+                  toast.show("Hidden from home. It's still in your history.");
+                }}
+                style={[styles.hideBtn, { backgroundColor: colors.surface }]}
+              >
+                <X size={16} color={colors.textMuted} />
+              </Pressable>
+            </View>
           ))}
         </View>
       )}
@@ -188,6 +209,8 @@ function greeting(): string {
 }
 
 const styles = StyleSheet.create({
+  txnRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  hideBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   topBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   greet: { fontSize: fontSize.body },
   name: { fontSize: fontSize.display, fontWeight: "700", letterSpacing: 0.4 },
