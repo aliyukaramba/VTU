@@ -17,6 +17,7 @@ const isDev = process.env.NODE_ENV !== "production";
 /** Areas that need a signed-in session. Keep in step with the matcher's list below. */
 const PROTECTED_PREFIXES = [
   "/dashboard",
+  "/merchant",
   "/wallet",
   "/giveaway",
   "/data",

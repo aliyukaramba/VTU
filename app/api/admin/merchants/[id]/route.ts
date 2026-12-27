@@ -1,11 +1,45 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, asc } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { merchants, merchantPrices, serviceProducts, MERCHANT_STATUSES } from "@/lib/db/schema";
+import { merchants, merchantPrices, serviceProducts, users, MERCHANT_STATUSES } from "@/lib/db/schema";
 import { withAdminAuth } from "@/lib/auth/admin-route-helper";
 import { recordAuditLog } from "@/lib/security/audit";
 import { validationResponse } from "@/lib/http/validation";
+
+/** One merchant with their fixed prices, and every active data plan with its provider cost (admin only). */
+export const GET = withAdminAuth<{ id: string }>("MANAGE_PRICING", async (_req, _session, ctx) => {
+  const [row] = await db
+    .select({ merchant: merchants, email: users.email })
+    .from(merchants)
+    .innerJoin(users, eq(users.id, merchants.userId))
+    .where(eq(merchants.id, ctx.params.id))
+    .limit(1);
+  if (!row) return NextResponse.json({ error: "Merchant not found" }, { status: 404 });
+
+  const [prices, plans] = await Promise.all([
+    db.query.merchantPrices.findMany({ where: eq(merchantPrices.merchantId, row.merchant.id) }),
+    db.query.serviceProducts.findMany({
+      where: eq(serviceProducts.serviceType, "DATA"),
+      orderBy: [asc(serviceProducts.network), asc(serviceProducts.name)],
+    }),
+  ]);
+
+  return NextResponse.json({
+    data: {
+      merchant: { ...row.merchant, email: row.email },
+      dataPrices: prices.map((p) => ({ serviceProductId: p.serviceProductId, priceKobo: p.priceKobo })),
+      plans: plans
+        .filter((p) => p.status === "ACTIVE")
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          network: p.network,
+          providerCostKobo: p.providerCostKobo,
+        })),
+    },
+  });
+});
 
 const schema = z
   .object({

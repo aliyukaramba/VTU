@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Field, FormNotice } from "@/components/ui/Field";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
+
+type Status = { status: "PENDING" | "APPROVED" | "SUSPENDED" | "REJECTED"; businessName: string; dataDiscountPercent: number | null };
+
+/** Apply to become a merchant, and see where the application or the merchant account stands. */
+export function MerchantApply() {
+  const [state, setState] = useState<{ loaded: boolean; data: Status | null }>({ loaded: false, data: null });
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    const res = await safeFetch("/api/merchant");
+    const body = await res.json().catch(() => ({}));
+    setState({ loaded: true, data: res.ok ? (body.data as Status | null) : null });
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function apply(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (name.trim().length < 2) return setError("Enter your business name");
+    setBusy(true);
+    const res = await safeFetch("/api/merchant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ businessName: name.trim() }),
+    });
+    const body = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) return setError(friendlyError(res.status, body, "Couldn't send your application"));
+    await load();
+  }
+
+  if (!state.loaded) return <p className="text-[13px] text-ink-muted">Loading…</p>;
+
+  const m = state.data;
+  if (m?.status === "APPROVED") {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-[15px] font-semibold text-ink">{m.businessName}</p>
+        <p className="text-[13px] text-ink-muted">
+          You're an approved merchant. Data plans cost you {m.dataDiscountPercent ?? 0}% less than the usual price, and some plans may have a fixed merchant price.
+        </p>
+      </div>
+    );
+  }
+  if (m?.status === "PENDING") {
+    return <p className="text-[13px] text-ink-muted">Your application for {m.businessName} is under review. We'll let you know once it's approved.</p>;
+  }
+  if (m?.status === "SUSPENDED") {
+    return <p className="text-[13px] text-ink-muted">Your merchant account is paused. Please contact SC Data support for help.</p>;
+  }
+  if (m?.status === "REJECTED") {
+    return <p className="text-[13px] text-ink-muted">We couldn't approve your merchant application. Please contact SC Data support if you'd like to talk to us.</p>;
+  }
+
+  return (
+    <form onSubmit={apply} className="flex flex-col gap-4">
+      <p className="text-[13px] text-ink-muted">
+        Buy data at merchant prices when you're approved. Tell us your business name and we'll review it.
+      </p>
+      <Field label="Business name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+      {error && <FormNotice kind="error">{error}</FormNotice>}
+      <Button type="submit" disabled={busy}>{busy ? "Sending…" : "Apply to be a merchant"}</Button>
+    </form>
+  );
+}
