@@ -64,6 +64,42 @@ export async function sendEmailCode(to: string, code: string, firstName?: string
 }
 
 /**
+ * Welcome email sent once, right after signup. Same Resend request as the codes. It does nothing when email
+ * is not configured (signup must never depend on it). Callers should catch errors and carry on.
+ */
+export async function sendWelcomeEmail(to: string, firstName?: string | null): Promise<void> {
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return;
+
+  const baseUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
+  const email = renderEmail({
+    subject: "Welcome to SC Data",
+    preheader: "Your wallet is ready. Buy airtime and data in a few taps.",
+    greeting: firstName ? `Welcome, ${firstName}!` : "Welcome!",
+    paragraphs: [
+      "Your SC Data account is ready. Fund your wallet, then buy airtime, data, electricity or cable TV in a few taps.",
+      "We also sent a separate code to verify your email. Verify it to keep your account secure.",
+    ],
+    action: { label: "Open SC Data", url: `${baseUrl}/dashboard` },
+    note: "You're getting this because you created an SC Data account.",
+  }, { logoUrl: emailLogoUrl() });
+
+  let res: Response;
+  try {
+    res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject: email.subject, html: email.html, text: email.text }),
+    });
+  } catch (err) {
+    throw new DeliveryFailedError("EMAIL", err instanceof Error ? err.message : "network error");
+  }
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new DeliveryFailedError("EMAIL", `Resend responded ${res.status}: ${detail.slice(0, 300)}`);
+  }
+}
+
+/**
  * SMS via Termii's messaging API: POST {BASE_URL}/api/sms/send with
  * { to, from, sms, type, channel, api_key } (checked against Termii's published
  * docs). Three things must be true on the Termii side or messages will not arrive:
