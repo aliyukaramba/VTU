@@ -115,3 +115,10 @@ export type ProfileUpdate = {
   dateOfBirth?: string;
   address?: { line1?: string; city?: string; state?: string };
 };
+
+export type NetworkStatus = {
+  network: Network;
+  status: "OK" | "SLOW";
+  successPct: number;
+  sample: number;
+};

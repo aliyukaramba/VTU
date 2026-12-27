@@ -11,6 +11,7 @@ import { NetworkPicker } from "@/components/NetworkPicker";
 import { SavedNumbers } from "@/components/SavedNumbers";
 import { ScPaymentField } from "@/components/ScPaymentField";
 import { Card } from "@/components/Card";
+import { NetworkStatusNotice } from "@/components/NetworkStatusNotice";
 import { Skeleton } from "@/components/Skeleton";
 import { useMe } from "@/query/hooks";
 import { servicesApi } from "@/api/services.api";
@@ -56,6 +57,7 @@ export default function AirtimeScreen() {
 
   return (
     <Screen>
+      <NetworkStatusNotice network={values.network as Network | undefined} />
       <SavedNumbers
         onPick={(b) => {
           setValue("phoneNumber", b.phone, { shouldValidate: true });

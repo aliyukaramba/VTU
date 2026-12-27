@@ -11,6 +11,7 @@ import { NetworkPicker } from "@/components/NetworkPicker";
 import { SavedNumbers } from "@/components/SavedNumbers";
 import { ScPaymentField } from "@/components/ScPaymentField";
 import { PlanSheet } from "@/components/PlanSheet";
+import { NetworkStatusNotice } from "@/components/NetworkStatusNotice";
 import { useDataPlans, useMe } from "@/query/hooks";
 import { servicesApi } from "@/api/services.api";
 import { dataSchema } from "@/validation/schemas";
@@ -64,6 +65,7 @@ export default function DataScreen() {
 
   return (
     <Screen>
+      <NetworkStatusNotice network={network} />
       <SavedNumbers
         onPick={(b) => {
           onNetwork(b.network);
