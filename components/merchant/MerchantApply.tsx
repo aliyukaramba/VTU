@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, FormNotice } from "@/components/ui/Field";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
+import { MerchantSales } from "./MerchantSales";
 
 type Status = { status: "PENDING" | "APPROVED" | "SUSPENDED" | "REJECTED"; businessName: string; dataDiscountPercent: number | null };
 
@@ -50,6 +51,7 @@ export function MerchantApply() {
         <p className="text-[13px] text-ink-muted">
           You're an approved merchant. Data plans cost you {m.dataDiscountPercent ?? 0}% less than the usual price, and some plans may have a fixed merchant price.
         </p>
+        <MerchantSales />
       </div>
     );
   }
