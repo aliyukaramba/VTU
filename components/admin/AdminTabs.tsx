@@ -23,6 +23,7 @@ import {
   UserCog,
   Wallet,
   Users,
+  Store,
 } from "lucide-react";
 
 export const ADMIN_SECTIONS = [
@@ -42,6 +43,7 @@ export const ADMIN_SECTIONS = [
   { href: "/admin/referrals", label: "Referrals", icon: Gift, perm: "MANAGE_SETTINGS" },
   { href: "/admin/announcements", label: "Announcements", icon: Megaphone, perm: "SEND_ANNOUNCEMENTS" },
   { href: "/admin/promotions", label: "Promotions", icon: Sparkles, perm: "SEND_ANNOUNCEMENTS" },
+  { href: "/admin/merchants", label: "Merchants", icon: Store, perm: "MANAGE_PRICING" },
   { href: "/admin/team", label: "Team", icon: UserCog, perm: "MANAGE_ADMINS" },
   { href: "/admin/audit-logs", label: "Audit log", icon: ScrollText, perm: "VIEW_AUDIT_LOGS" },
   { href: "/admin/settings", label: "Settings", icon: Settings, perm: "MANAGE_SETTINGS" },

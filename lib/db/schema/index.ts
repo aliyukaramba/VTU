@@ -9,3 +9,4 @@ export * from "./api";
 export * from "./payments";
 export * from "./misc";
 export * from "./push";
+export * from "./merchants";

@@ -27,6 +27,7 @@ import {
   UserRound,
   FileText,
   Trash2,
+  Store,
 } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { ThemeToggle } from "@/components/settings/ThemeToggle";
@@ -55,6 +56,7 @@ const MORE = [
   { href: "/groups", label: "Saved groups", icon: Users },
   { href: "/favorites", label: "Favorites", icon: Star },
   { href: "/referrals", label: "Refer & earn", icon: UserPlus },
+  { href: "/merchant", label: "Merchant account", icon: Store },
   { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/business", label: "Business mode", icon: Building2 },
   { href: "/developers", label: "Developer API", icon: Code2 },

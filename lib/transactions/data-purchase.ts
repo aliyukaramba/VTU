@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, type DbTx } from "@/lib/db";
 import { transactions, transactionEvents, providerTransactions } from "@/lib/db/schema";
 import { postLedgerEntry } from "@/lib/ledger/service";
-import { resolvePrice, type PriceTier } from "@/lib/pricing/service";
+import { resolvePrice, type PriceTier, type ResolvedPrice } from "@/lib/pricing/service";
 import { getProviderForService } from "@/lib/providers/router";
 import { normalizeNigerianPhone, toLocalFormat } from "@/lib/security/phone";
 import { generateClientReference, generateProviderIdempotencyKey, ledgerReferenceForTransaction } from "./reference";
@@ -24,6 +24,10 @@ export interface PurchaseDataInput {
   /** True if the recipient's number was ported from another network. Passed to the provider; defaults to false. */
   isPortedNumber?: boolean;
   priceTier: PriceTier;
+  /** Price already worked out by the caller (e.g. merchant pricing). When set, it is used instead of resolving the tier again. */
+  resolvedPrice?: ResolvedPrice;
+  /** Set when an approved merchant bought this plan at merchant pricing. Recorded on the transaction. */
+  merchantId?: string | null;
   /** Whole SC paying part of the plan price (1 SC = ₦1). The rest is charged in naira. */
   scSpend?: number;
   /** Set by the B2B API layer from the caller's `Idempotency-Key` header (spec §28) — see lib/transactions/idempotency-guard.ts. */
@@ -64,7 +68,7 @@ export async function purchaseData(input: PurchaseDataInput): Promise<PurchaseDa
   }
   const localPhone = toLocalFormat(normalizedPhone);
 
-  const price = await resolvePrice(input.serviceProductId, input.priceTier);
+  const price = input.resolvedPrice ?? (await resolvePrice(input.serviceProductId, input.priceTier));
   const scSpend = input.scSpend ?? 0;
   if (!Number.isInteger(scSpend) || scSpend < 0 || scSpend * KOBO_PER_SC > price.priceKobo) {
     throw new RangeError("SC used must be a whole number no larger than the plan price");
@@ -89,7 +93,8 @@ export async function purchaseData(input: PurchaseDataInput): Promise<PurchaseDa
           recipient: localPhone,
           serviceProductId: input.serviceProductId,
           network: input.network,
-          priceTier: input.priceTier,
+          priceTier: input.merchantId ? "merchant" : input.priceTier,
+          ...(input.merchantId ? { merchantId: input.merchantId } : {}),
           ...(scSpend > 0 ? { scSpend } : {}),
         },
       })
