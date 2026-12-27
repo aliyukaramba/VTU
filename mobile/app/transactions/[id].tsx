@@ -4,7 +4,7 @@ import { Text } from "@/components/Text";
 import * as Sharing from "expo-sharing";
 import { captureRef } from "react-native-view-shot";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { CheckCircle2, Receipt, Share2 } from "lucide-react-native";
+import { CheckCircle2, Clock, Share2, XCircle } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Button } from "@/components/Button";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -62,27 +62,27 @@ export default function ReceiptScreen() {
       ) : txn.data ? (
         <>
           <View ref={receiptRef} collapsable={false} style={[styles.capture, { backgroundColor: colors.background }]}>
-            <Text style={[styles.brand, { color: colors.primary }]}>SC Data · Transaction receipt</Text>
+            <Text style={[styles.brand, { color: colors.textMuted }]}>SC DATA · RECEIPT</Text>
+
             <View style={styles.hero}>
-              <View style={[styles.badge, { backgroundColor: txn.data.status === "SUCCESS" ? colors.primary : colors.accentSoft }]}>
+              <View style={[styles.iconWrap, { backgroundColor: toneSoft(txn.data.status, colors) }]}>
                 {txn.data.status === "SUCCESS" ? (
                   <SuccessPop>
-                    <CheckCircle2 size={40} color="#FFFFFF" />
+                    <CheckCircle2 size={34} color={colors.success} />
                   </SuccessPop>
+                ) : txn.data.status === "FAILED" || txn.data.status === "REFUNDED" || txn.data.status === "CANCELLED" ? (
+                  <XCircle size={34} color={colors.danger} />
                 ) : (
-                  <Receipt size={36} color={colors.primary} />
+                  <Clock size={34} color={colors.warning} />
                 )}
               </View>
-              <Text style={[styles.title, { color: colors.text }]}>
-                {txn.data.status === "SUCCESS" ? `${txn.data.serviceName} successful` : txn.data.serviceName}
-              </Text>
+              <Text style={[styles.title, { color: colors.text }]}>{txn.data.serviceName}</Text>
               <Text style={[styles.amount, { color: colors.text }]}>{formatKobo(txn.data.amountKobo)}</Text>
               <StatusBadge status={txn.data.status} />
               <Text style={[styles.statusNote, { color: colors.textMuted }]}>{statusNote(txn.data)}</Text>
             </View>
 
-            <View style={[styles.details, { backgroundColor: colors.surface }]}>
-              <Text style={[styles.detailsTitle, { color: colors.text }]}>Transaction details</Text>
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
               {txn.data.recipient ? <Detail label="Sent to" value={txn.data.recipient} colors={colors} /> : null}
               <Detail label="Reference" value={txn.data.clientReference} colors={colors} />
               {txn.data.providerReference ? <Detail label="Provider reference" value={txn.data.providerReference} colors={colors} /> : null}
@@ -94,19 +94,25 @@ export default function ReceiptScreen() {
           </View>
 
           <View style={styles.actions}>
-            <Button title="Report" variant="secondary" onPress={() => report(txn.data!)} style={{ flex: 1 }} />
             {txn.data.status === "SUCCESS" ? (
-              <Button title="Share receipt" icon={Share2} onPress={() => shareReceipt(txn.data!)} style={{ flex: 1 }} />
+              <Button title="Share receipt" icon={Share2} onPress={() => shareReceipt(txn.data!)} />
             ) : null}
+            <Button title="Report a problem" variant="secondary" onPress={() => report(txn.data!)} />
+            <Button title="Back to history" variant="ghost" onPress={() => router.replace("/(tabs)/transactions")} />
           </View>
           <Text style={[styles.help, { color: colors.textMuted }]}>
-            If something doesn't look right, contact SC Data support and quote the reference above.
+            Something not right? Contact SC Data support and quote the reference above.
           </Text>
-          <Button title="Back to history" variant="ghost" onPress={() => router.replace("/(tabs)/transactions")} style={{ marginTop: spacing.md }} />
         </>
       ) : null}
     </Screen>
   );
+}
+
+function toneSoft(status: string, colors: { success: string; successSoft: string; danger: string; dangerSoft: string; warning: string; warningSoft: string }): string {
+  if (status === "SUCCESS") return colors.successSoft;
+  if (status === "FAILED" || status === "REFUNDED" || status === "CANCELLED") return colors.dangerSoft;
+  return colors.warningSoft;
 }
 
 function statusWord(status: string): string {
@@ -140,23 +146,22 @@ function statusNote(t: TransactionDetail): string {
 function Detail({ label, value, colors, last }: { label: string; value: string; colors: { text: string; textMuted: string; border: string }; last?: boolean }) {
   return (
     <View style={[styles.detailRow, !last && { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-      <Text style={{ color: colors.textMuted, fontSize: fontSize.body }}>{label}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: fontSize.caption }}>{label}</Text>
       <Text selectable style={{ color: colors.text, fontSize: fontSize.body, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: "center", paddingVertical: spacing.xl, gap: spacing.sm },
-  badge: { width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
-  title: { fontSize: fontSize.title, fontWeight: "700", textAlign: "center" },
-  amount: { fontSize: 30, fontWeight: "600", letterSpacing: -0.5 },
-  statusNote: { fontSize: fontSize.body, textAlign: "center", lineHeight: 21, paddingHorizontal: spacing.md },
-  details: { borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.md },
-  detailsTitle: { fontSize: fontSize.subtitle, fontWeight: "700", marginBottom: spacing.xs },
-  detailRow: { flexDirection: "row", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.sm },
-  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
+  hero: { alignItems: "center", paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.xs },
+  iconWrap: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", marginBottom: spacing.xs },
+  title: { fontSize: fontSize.subtitle, fontWeight: "600", textAlign: "center" },
+  amount: { fontSize: 36, fontWeight: "700", letterSpacing: -0.8, marginTop: -2 },
+  statusNote: { fontSize: fontSize.caption, textAlign: "center", lineHeight: 19, paddingHorizontal: spacing.lg, marginTop: spacing.xs },
+  card: { borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  detailRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm + 2 },
+  actions: { gap: spacing.sm, marginTop: spacing.lg },
   help: { fontSize: fontSize.caption, textAlign: "center", marginTop: spacing.md, lineHeight: 18 },
   capture: { padding: spacing.md, gap: spacing.sm },
-  brand: { fontSize: fontSize.caption, fontWeight: "800", textAlign: "center", letterSpacing: 0.5 },
+  brand: { fontSize: 11, fontWeight: "700", textAlign: "center", letterSpacing: 1.2, marginTop: spacing.xs },
 });
