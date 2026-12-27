@@ -143,7 +143,7 @@ export function HomeSlider({ showVerify }: { showVerify: boolean }) {
               {p.imageUrl ? (
                 <>
                   <Image source={{ uri: p.imageUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-                  <LinearGradient colors={["rgba(0,0,0,0.05)", "rgba(0,0,0,0.8)"]} style={StyleSheet.absoluteFill} />
+                  <LinearGradient colors={["rgba(18,63,120,0.35)", "rgba(18,63,120,0.9)"]} style={StyleSheet.absoluteFill} />
                 </>
               ) : (
                 <>
