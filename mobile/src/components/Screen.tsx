@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ScrollView, View, type ScrollViewProps, RefreshControl, StyleSheet } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { useTheme, spacing } from "@/theme";
+import { tapHaptic } from "@/components/motion";
 
 type Props = {
   children: ReactNode;
@@ -45,7 +46,7 @@ export function Screen({ children, scroll = true, refreshing, onRefresh, padded 
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={
-          onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} /> : undefined
+          onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={() => { tapHaptic(); onRefresh(); }} tintColor={colors.primary} /> : undefined
         }
       >
         {children}
