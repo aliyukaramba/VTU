@@ -5,7 +5,6 @@ import { View, Pressable, StyleSheet } from "react-native";
 import { Text } from "@/components/Text";
 import { Phone } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
-import { Enter } from "@/components/motion";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
 import { NetworkPicker } from "@/components/NetworkPicker";
@@ -58,7 +57,6 @@ export default function AirtimeScreen() {
 
   return (
     <Screen>
-      <Enter index={0}>
       <NetworkStatusNotice network={values.network as Network | undefined} />
       <SavedNumbers
         onPick={(b) => {
@@ -125,7 +123,6 @@ export default function AirtimeScreen() {
       <View style={{ height: spacing.md }} />
       <Button title="Review and pay" icon={Phone} onPress={onPay} loading={purchase.submitting} disabled={lowBalance} />
       {purchase.pinModal}
-      </Enter>
     </Screen>
   );
 }
