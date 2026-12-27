@@ -9,6 +9,7 @@ import { checkRateLimit } from "@/lib/rate-limit/limiter";
 import { recordAuditLog } from "@/lib/security/audit";
 import { normalizeNigerianPhone } from "@/lib/security/phone";
 import { sendVerificationCode } from "@/lib/verification/service";
+import { sendWelcomeEmail } from "@/lib/verification/delivery";
 import { validationResponse } from "@/lib/http/validation";
 import { attachReferral, findReferrerIdByCode, InvalidReferralCodeError } from "@/lib/referrals/service";
 
@@ -133,6 +134,9 @@ export async function POST(req: Request) {
   // land in the app. Best effort: signup must succeed even if email delivery is
   // down, and the profile page lets them request a code again.
   await sendVerificationCode(user.id, "EMAIL", ip, firstName).catch(() => {});
+
+  // Welcome email, also best effort.
+  await sendWelcomeEmail(user.email, firstName).catch((err) => console.error("[signup] welcome email failed", err));
 
   return NextResponse.json(
     { id: user.id, email: user.email, status: user.status },
