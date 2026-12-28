@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Phone, Wifi, Zap, Tv, Wallet, TrendingUp, Gift, Users, type LucideIcon } from "lucide-react";
+import { Phone, Wifi, Zap, Tv, Wallet, TrendingUp, Gift, Users, Store, type LucideIcon } from "lucide-react";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +25,7 @@ const TILES: { href: string; label: string; description: string; icon: LucideIco
   { href: "/spending", label: "Spending", description: "Where your money went", icon: TrendingUp, tint: "sky" },
   { href: "/referrals", label: "Refer & earn", description: "Invite friends, earn SC", icon: Gift, tint: "mint" },
   { href: "/giveaway", label: "Send to many", description: "Send data to many people", icon: Users, tint: "rose" },
+  { href: "/merchant", label: "Merchant account", description: "Buy data at merchant prices", icon: Store, tint: "violet" },
 ];
 
 export default async function ServicesPage() {
