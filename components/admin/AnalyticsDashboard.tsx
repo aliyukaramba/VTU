@@ -6,7 +6,7 @@ import { Activity, ArrowDownToLine, Apple, Gift, Globe, Percent, RotateCcw, Smar
 import { GlassCard } from "@/components/ui/GlassCard";
 import { SectionTitle, StatTile } from "./ui";
 import { formatNaira } from "@/lib/wallet/money";
-import { safeFetch } from "@/lib/errors/client";
+import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 const RANGES = [
   ["today", "Today"],
@@ -66,15 +66,35 @@ export function AnalyticsDashboard() {
   const [range, setRange] = useState<(typeof RANGES)[number][0]>("7d");
   const [data, setData] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [service, setService] = useState<(typeof SERVICE_TABS)[number][0]>("AIRTIME");
 
   useEffect(() => {
+    let alive = true;
     setLoading(true);
-    safeFetch(`/api/admin/analytics?range=${range}`)
-      .then((r) => r.json())
-      .then(setData)
-      .finally(() => setLoading(false));
-  }, [range]);
+    setError(null);
+    (async () => {
+      const r = await safeFetch(`/api/admin/analytics?range=${range}`);
+      const body = await r.json().catch(() => ({}));
+      if (!alive) return;
+      if (!r.ok) {
+        setData(null);
+        setError(friendlyError(r.status, body, "Couldn't load analytics"));
+      } else {
+        setData(body as Analytics);
+      }
+    })()
+      .catch(() => {
+        if (alive) setError("Couldn't load analytics. Please try again.");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [range, attempt]);
 
   const maxStatus = Math.max(1, ...(data?.transactionsByStatus.map((x) => x.count) ?? [1]));
   const maxType = Math.max(1, ...(data?.transactionsByType.map((x) => x.count) ?? [1]));
@@ -99,7 +119,14 @@ export function AnalyticsDashboard() {
         ))}
       </div>
 
-      {loading || !data ? (
+      {error ? (
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-card bg-danger-soft p-5 text-danger">
+          <p className="text-[14px] font-semibold">{error}</p>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="tap-scale rounded-pill bg-accent px-4 py-2 text-[13px] font-semibold text-white">
+            Try again
+          </button>
+        </div>
+      ) : loading || !data ? (
         <div className="flex flex-col gap-3" aria-busy="true">
           <div className="grid grid-cols-2 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
