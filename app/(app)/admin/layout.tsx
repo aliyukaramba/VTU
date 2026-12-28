@@ -39,7 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-8">
-      <aside className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
+      <aside className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2 slim-scroll">
         <AdminSideNav permissions={permissions} />
       </aside>
       <div className="min-w-0">
