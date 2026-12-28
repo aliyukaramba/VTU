@@ -97,7 +97,10 @@ export default function DataScreen() {
               <Text style={[styles.planName, { color: colors.text }]}>{selected.name}</Text>
               <Text style={[styles.planSub, { color: colors.textMuted }]}>{[selected.capacity, selected.validity].filter(Boolean).join(" · ")}</Text>
             </View>
-            <Text style={[styles.price, { color: colors.primary }]}>{formatKobo(selected.priceKobo)}</Text>
+            <View style={{ alignItems: "flex-end", gap: spacing.xxs }}>
+              <Text style={[styles.price, { color: colors.primary }]}>{formatKobo(selected.priceKobo)}</Text>
+              {selected.merchantPrice ? <Text style={{ color: colors.primary, fontSize: fontSize.caption, fontWeight: "700" }}>Merchant price</Text> : null}
+            </View>
           </Pressable>
 
           <View style={{ marginTop: spacing.sm }}>

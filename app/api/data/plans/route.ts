@@ -46,6 +46,7 @@ export async function GET(req: Request) {
           validity: p.validity,
           priceKobo: price.priceKobo,
           isPromotional: price.isPromotional,
+          merchantPrice: merchant !== null,
         };
       } catch (err) {
         console.warn(`[data-plans] skipping unpriced plan ${p.id}`, err instanceof Error ? err.message : err);
