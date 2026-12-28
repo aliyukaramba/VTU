@@ -1,8 +1,6 @@
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { getPlatformPermissionKeys } from "@/lib/auth/rbac";
-import { BottomNav } from "@/components/ui/BottomNav";
-import { Sidebar } from "@/components/ui/Sidebar";
-import { WelcomePopup } from "@/components/ui/WelcomePopup";
+import { AppShell } from "@/components/ui/AppShell";
 
 export const dynamic = "force-dynamic";
 
@@ -18,16 +16,5 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     isAdmin = false;
   }
 
-  return (
-    <div className="min-h-screen lg:pl-64">
-      <Sidebar isAdmin={isAdmin} />
-      <div className="mx-auto min-h-screen w-full max-w-[480px] md:max-w-[680px] lg:max-w-[960px]">
-        <main className="px-5 pb-32 pt-4 md:px-8 lg:px-10 lg:pb-16 lg:pt-10">
-          {children}
-        </main>
-      </div>
-      <BottomNav />
-      <WelcomePopup />
-    </div>
-  );
+  return <AppShell isAdmin={isAdmin}>{children}</AppShell>;
 }
