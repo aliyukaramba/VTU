@@ -1,14 +1,14 @@
-import type { ReactNode } from "react";
-import { StyleSheet, View, type LucideIcon } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Gift, Lock, Mail, User, UserPlus } from "lucide-react-native";
+import { AlertCircle, ChevronDown, ChevronUp, UserPlus } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { FormField } from "@/components/TextField";
 import { Button } from "@/components/Button";
-import { AuthHeader, AuthSwitch, OrDivider } from "@/components/AuthChrome";
+import { AuthHeader, AuthSwitch, AuthCard, OrDivider } from "@/components/AuthChrome";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { authApi } from "@/api/auth.api";
 import { toApiError } from "@/api/errors";
@@ -19,15 +19,32 @@ import { useTheme, fontSize, spacing, radius } from "@/theme";
 
 type Values = { firstName: string; lastName: string; email: string; phoneNumber: string; password: string; referralCode?: string };
 
+const STRENGTH_LABELS = ["Too short", "Weak", "Fair", "Good", "Strong"] as const;
+
+/** 0 to 4, from length, mixed letters and numbers, and a symbol. Only a guide, the server still sets the rules. */
+function passwordStrength(pw: string): number {
+  if (!pw) return 0;
+  let score = 0;
+  if (pw.length >= 10) score++;
+  if (/[A-Za-z]/.test(pw) && /\d/.test(pw)) score++;
+  if (pw.length >= 14) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return score;
+}
+
 export default function RegisterScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const toast = useToast();
   const { submitting, run } = useSubmitGuard();
+  const [showReferral, setShowReferral] = useState(false);
   const { control, handleSubmit, setError, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(registerSchema),
     defaultValues: { firstName: "", lastName: "", email: "", phoneNumber: "", password: "", referralCode: "" },
   });
+  const password = useWatch({ control, name: "password" }) ?? "";
+  const strength = passwordStrength(password);
+  const strengthColor = strength <= 1 ? colors.danger : strength === 2 ? colors.warning : colors.success;
 
   const onSubmit = handleSubmit((values) =>
     run(async () => {
@@ -45,11 +62,12 @@ export default function RegisterScreen() {
 
   return (
     <Screen topInset>
-      <AuthHeader title="Create your account" subtitle="It takes about a minute with the same details you use on the website." />
+      <AuthHeader title="Create your account" subtitle="Takes about a minute. Use the same details you use on the website." />
 
       <AuthSwitch active="signUp" />
 
-      <Section icon={User} title="Personal details">
+      <AuthCard>
+        <Caption>Your name</Caption>
         <View style={styles.row}>
           <View style={styles.half}>
             <FormField control={control} name="firstName" label="First name" autoCapitalize="words" textContentType="givenName" />
@@ -58,20 +76,35 @@ export default function RegisterScreen() {
             <FormField control={control} name="lastName" label="Last name" autoCapitalize="words" textContentType="familyName" />
           </View>
         </View>
-      </Section>
 
-      <Section icon={Mail} title="Contact">
+        <Caption>Contact</Caption>
         <FormField control={control} name="email" label="Email" keyboardType="email-address" textContentType="emailAddress" placeholder="you@example.com" />
         <FormField control={control} name="phoneNumber" label="Phone number" keyboardType="phone-pad" textContentType="telephoneNumber" placeholder="08012345678" hint="Nigerian number" />
-      </Section>
 
-      <Section icon={Lock} title="Security">
+        <Caption>Password</Caption>
         <FormField control={control} name="password" label="Password" secureTextEntry textContentType="newPassword" hint="At least 10 characters, with a letter and a number." />
-      </Section>
+        {password.length > 0 ? (
+          <View style={styles.strengthRow} accessibilityLabel={`Password strength: ${STRENGTH_LABELS[strength]}`}>
+            {[1, 2, 3, 4].map((n) => (
+              <View key={n} style={[styles.strengthBar, { backgroundColor: n <= strength ? strengthColor : colors.border }]} />
+            ))}
+            <Text style={[styles.strengthText, { color: colors.textMuted }]}>{STRENGTH_LABELS[strength]}</Text>
+          </View>
+        ) : null}
 
-      <Section icon={Gift} title="Referral" optional>
-        <FormField control={control} name="referralCode" label="Referral code" autoCapitalize="characters" placeholder="e.g. AB12CD34" hint="Have a friend's code? Enter it to link your accounts." />
-      </Section>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showReferral }}
+          onPress={() => setShowReferral((v) => !v)}
+          style={styles.referralToggle}
+        >
+          <Text style={[styles.referralText, { color: colors.primary }]}>Have a referral code?</Text>
+          {showReferral ? <ChevronUp size={16} color={colors.primary} /> : <ChevronDown size={16} color={colors.primary} />}
+        </Pressable>
+        {showReferral ? (
+          <FormField control={control} name="referralCode" label="Referral code" autoCapitalize="characters" placeholder="e.g. AB12CD34" hint="Enter a friend's code to link your accounts." />
+        ) : null}
+      </AuthCard>
 
       {errors.root ? (
         <View accessibilityRole="alert" style={[styles.banner, { borderColor: colors.danger, backgroundColor: colors.background }]}>
@@ -89,32 +122,22 @@ export default function RegisterScreen() {
   );
 }
 
-/** A labelled group of fields on a surface card, so the long form reads in clear steps. */
-function Section({ icon: Icon, title, optional, children }: { icon: LucideIcon; title: string; optional?: boolean; children: ReactNode }) {
+/** Small uppercase label that splits the long form into groups without extra boxes. */
+function Caption({ children }: { children: string }) {
   const { colors } = useTheme();
-  return (
-    <View style={[styles.section, { backgroundColor: colors.surface }]}>
-      <View style={styles.sectionHeader}>
-        <View style={[styles.sectionIcon, { backgroundColor: colors.accentSoft }]}>
-          <Icon size={16} color={colors.primary} />
-        </View>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
-        {optional ? <Text style={[styles.optional, { color: colors.textMuted }]}>Optional</Text> : null}
-      </View>
-      {children}
-    </View>
-  );
+  return <Text style={[styles.caption, { color: colors.textMuted }]}>{children.toUpperCase()}</Text>;
 }
 
 const styles = StyleSheet.create({
-  section: { borderRadius: radius.lg, padding: spacing.md, paddingBottom: spacing.sm, marginBottom: spacing.md },
-  sectionHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
-  sectionIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  sectionTitle: { fontSize: fontSize.body, fontWeight: "700", flex: 1 },
-  optional: { fontSize: fontSize.caption },
+  caption: { fontSize: 11, fontWeight: "700", letterSpacing: 0.6, marginTop: spacing.md, marginBottom: spacing.xs },
   row: { flexDirection: "row", gap: spacing.sm },
   half: { flex: 1 },
+  strengthRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: -spacing.xs, marginBottom: spacing.sm },
+  strengthBar: { flex: 1, height: 4, borderRadius: 2 },
+  strengthText: { fontSize: 11, fontWeight: "600", marginLeft: spacing.xs, minWidth: 64, textAlign: "right" },
+  referralToggle: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginTop: spacing.md, paddingVertical: spacing.xxs },
+  referralText: { fontSize: fontSize.caption, fontWeight: "700" },
   banner: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
   bannerText: { flex: 1, fontSize: fontSize.caption, fontWeight: "600", lineHeight: 18 },
-  footer: { marginTop: spacing.sm, gap: spacing.md },
+  footer: { marginTop: spacing.xs, gap: spacing.md },
 });
