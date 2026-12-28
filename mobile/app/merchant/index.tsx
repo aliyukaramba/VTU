@@ -25,10 +25,12 @@ export default function MerchantScreen() {
   const sales = useQuery({ queryKey: SALES_KEY, queryFn: () => merchantApi.sales(), enabled: approved });
 
   const [name, setName] = useState("");
+  const [owner, setOwner] = useState("");
+  const [address, setAddress] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
 
   const apply = useMutation({
-    mutationFn: () => merchantApi.apply(name.trim()),
+    mutationFn: () => merchantApi.apply({ businessName: name.trim(), ownerName: owner.trim(), shopAddress: address.trim() }),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 
@@ -51,6 +53,8 @@ export default function MerchantScreen() {
 
   const submit = () => {
     if (name.trim().length < 2) return setNameError("Enter your business name");
+    if (owner.trim().length < 2) return setNameError("Enter the owner's full name");
+    if (address.trim().length < 5) return setNameError("Enter your shop address");
     setNameError(null);
     apply.mutate();
   };
@@ -91,6 +95,23 @@ export default function MerchantScreen() {
               onChangeText={setName}
               maxLength={80}
               style={{ marginTop: spacing.md }}
+            />
+            <TextInput
+              accessibilityLabel="Owner full name"
+              placeholder="Owner full name"
+              value={owner}
+              onChangeText={setOwner}
+              maxLength={80}
+              style={{ marginTop: spacing.sm }}
+            />
+            <TextInput
+              accessibilityLabel="Shop address"
+              placeholder="Shop address"
+              value={address}
+              onChangeText={setAddress}
+              maxLength={200}
+              multiline
+              style={{ marginTop: spacing.sm }}
             />
             {nameError ? <Text style={{ color: colors.danger, marginTop: spacing.xs }}>{nameError}</Text> : null}
             {apply.isError ? (

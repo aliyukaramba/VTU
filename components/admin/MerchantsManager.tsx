@@ -12,6 +12,8 @@ type Row = {
   id: string;
   email: string;
   businessName: string;
+  ownerName: string | null;
+  shopAddress: string | null;
   status: Status;
   dataDiscountPercent: number;
   approvedAt: string | null;
@@ -69,6 +71,8 @@ export function MerchantsManager() {
             <div className="min-w-0">
               <p className="truncate text-[14px] font-semibold text-ink">{r.businessName}</p>
               <p className="truncate text-[12px] text-ink-muted">{r.email}</p>
+              {r.ownerName ? <p className="truncate text-[12px] text-ink-muted">Owner: {r.ownerName}</p> : null}
+              {r.shopAddress ? <p className="truncate text-[12px] text-ink-muted">Shop: {r.shopAddress}</p> : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span className="text-[12px] text-ink-muted">{r.status}</span>

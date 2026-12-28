@@ -13,6 +13,8 @@ type Status = { status: "PENDING" | "APPROVED" | "SUSPENDED" | "REJECTED"; busin
 export function MerchantApply() {
   const [state, setState] = useState<{ loaded: boolean; data: Status | null }>({ loaded: false, data: null });
   const [name, setName] = useState("");
+  const [owner, setOwner] = useState("");
+  const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,11 +32,13 @@ export function MerchantApply() {
     e.preventDefault();
     setError(null);
     if (name.trim().length < 2) return setError("Enter your business name");
+    if (owner.trim().length < 2) return setError("Enter the owner's full name");
+    if (address.trim().length < 5) return setError("Enter your shop address");
     setBusy(true);
     const res = await safeFetch("/api/merchant", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ businessName: name.trim() }),
+      body: JSON.stringify({ businessName: name.trim(), ownerName: owner.trim(), shopAddress: address.trim() }),
     });
     const body = await res.json().catch(() => ({}));
     setBusy(false);
@@ -75,6 +79,8 @@ export function MerchantApply() {
         Buy data at merchant prices when you&apos;re approved. Tell us your business name and we&apos;ll review it.
       </p>
       <Field label="Business name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+      <Field label="Owner full name" value={owner} onChange={(e) => setOwner(e.target.value)} maxLength={80} />
+      <Field label="Shop address" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={200} />
       {error && <FormNotice kind="error">{error}</FormNotice>}
       <Button type="submit" disabled={busy}>{busy ? "Sending…" : "Apply to be a merchant"}</Button>
     </form>

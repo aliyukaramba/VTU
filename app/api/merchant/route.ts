@@ -25,6 +25,8 @@ export const GET = userRoute(async (_req, session) => {
 
 const applySchema = z.object({
   businessName: z.string().trim().min(2).max(80),
+  ownerName: z.string().trim().min(2).max(80),
+  shopAddress: z.string().trim().min(5).max(200),
 });
 
 /** Apply to become a merchant. An admin approves the application before merchant prices apply. */
@@ -41,6 +43,8 @@ export const POST = userRoute(async (req, session) => {
   await db.insert(merchants).values({
     userId: session.user.id,
     businessName: parsed.data.businessName,
+    ownerName: parsed.data.ownerName,
+    shopAddress: parsed.data.shopAddress,
     status: "PENDING",
   });
 

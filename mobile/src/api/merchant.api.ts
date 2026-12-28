@@ -21,7 +21,7 @@ export type MerchantSale = {
 
 export const merchantApi = {
   me: () => call(api.get<{ data: MerchantInfo | null }>("/api/merchant")),
-  apply: (businessName: string) =>
-    call(api.post<{ data: { status: MerchantStatusValue } }>("/api/merchant", { businessName })),
+  apply: (details: { businessName: string; ownerName: string; shopAddress: string }) =>
+    call(api.post<{ data: { status: MerchantStatusValue } }>("/api/merchant", details)),
   sales: () => call(api.get<{ data: MerchantSale[] }>("/api/merchant/sales")),
 };
