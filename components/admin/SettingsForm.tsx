@@ -170,7 +170,7 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[14px] font-semibold">Welcome popup</p>
-              <p className="text-[12px] text-ink-faint">Shown once in the middle of the app to accounts created in the last 14 days.</p>
+              <p className="text-[12px] text-ink-faint">Shown once in the middle of the app, from 3 days to 14 days after signup.</p>
             </div>
             <Toggle
               label="Welcome popup"
@@ -210,7 +210,7 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
             onChange={(e) => setS({ ...s, welcome: { ...s.welcome, bonusSc: Number(e.target.value) || 0 } })}
           />
           <p className="text-[12px] text-ink-muted">
-            New accounts can claim it for 14 days after signup. Turning it off hides the claim button, but SC already claimed stays in the wallet.
+            New accounts can claim it from 3 to 14 days after signup. Turning it off hides the claim button, but SC already claimed stays in the wallet.
           </p>
         </GlassCard>
       </section>

@@ -4,8 +4,11 @@ import { scLedger, users } from "@/lib/db/schema";
 import { getSettings } from "@/lib/settings/service";
 import { postScEntry } from "@/lib/referrals/service";
 
-/** The welcome popup and its bonus are only offered to accounts created this recently. */
-export const WELCOME_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** The welcome popup and its bonus start this long after signup... */
+export const WELCOME_START_MS = 3 * DAY_MS;
+/** ...and stop being offered after this long. */
+export const WELCOME_END_MS = 14 * DAY_MS;
 
 const claimReference = (userId: string) => `welcome-bonus:${userId}`;
 
@@ -16,9 +19,12 @@ export class WelcomeBonusUnavailableError extends Error {
   }
 }
 
-async function isRecentAccount(userId: string): Promise<boolean> {
+/** True when the account is old enough for the welcome popup, and not too old. */
+async function isInWelcomeWindow(userId: string): Promise<boolean> {
   const user = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { createdAt: true } });
-  return !!user && Date.now() - new Date(user.createdAt).getTime() < WELCOME_WINDOW_MS;
+  if (!user) return false;
+  const age = Date.now() - new Date(user.createdAt).getTime();
+  return age >= WELCOME_START_MS && age < WELCOME_END_MS;
 }
 
 async function hasClaimed(userId: string): Promise<boolean> {
@@ -38,7 +44,7 @@ export async function getWelcomeStatus(userId: string) {
   const { popupEnabled, popupTitle, popupMessage, bonusEnabled, bonusSc } = (await getSettings()).welcome;
   const offerBonus = bonusEnabled && bonusSc > 0;
 
-  if (!popupEnabled || !(await isRecentAccount(userId))) return { id: userId, popup: null };
+  if (!popupEnabled || !(await isInWelcomeWindow(userId))) return { id: userId, popup: null };
   if (offerBonus && (await hasClaimed(userId))) return { id: userId, popup: null };
 
   return {
@@ -58,7 +64,7 @@ export async function getWelcomeStatus(userId: string) {
 export async function claimWelcomeBonus(userId: string): Promise<{ amountSc: number; alreadyClaimed: boolean }> {
   const { bonusEnabled, bonusSc } = (await getSettings()).welcome;
   if (!bonusEnabled || bonusSc <= 0) throw new WelcomeBonusUnavailableError();
-  if (!(await isRecentAccount(userId))) throw new WelcomeBonusUnavailableError();
+  if (!(await isInWelcomeWindow(userId))) throw new WelcomeBonusUnavailableError();
 
   try {
     await db.transaction((tx: DbTx) =>
