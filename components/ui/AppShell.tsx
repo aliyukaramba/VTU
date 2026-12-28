@@ -42,7 +42,8 @@ export function AppShell({ isAdmin, children }: { isAdmin: boolean; children: Re
   return (
     <div className={clsx("min-h-screen transition-[padding] duration-200", iconRail ? "lg:pl-20" : "lg:pl-64")}>
       <Sidebar isAdmin={isAdmin} collapsed={iconRail} onToggleCollapse={onHome ? toggle : undefined} />
-      <div className="mx-auto min-h-screen w-full max-w-[480px] md:max-w-[680px] lg:max-w-[960px]">
+      {/* Admin uses the full width so its menu sits right beside the icon rail, not centred with a gap. */}
+      <div className={clsx("min-h-screen w-full", onAdmin ? "" : "mx-auto max-w-[480px] md:max-w-[680px] lg:max-w-[960px]")}>
         <main className="px-5 pb-32 pt-4 md:px-8 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
       </div>
       <BottomNav />
