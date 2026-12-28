@@ -193,7 +193,7 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
           <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
             <div className="min-w-0">
               <p className="text-[14px] font-semibold">Welcome bonus (SC)</p>
-              <p className="text-[12px] text-ink-faint">Added to the SC wallet of every new account at signup.</p>
+              <p className="text-[12px] text-ink-faint">New accounts see a Claim button in the welcome popup. Each account can claim it once.</p>
             </div>
             <Toggle
               label="Welcome bonus"
@@ -210,7 +210,7 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
             onChange={(e) => setS({ ...s, welcome: { ...s.welcome, bonusSc: Number(e.target.value) || 0 } })}
           />
           <p className="text-[12px] text-ink-muted">
-            The bonus only applies to accounts created after you turn it on. Turning it off stops new grants but doesn&apos;t take back SC already given.
+            New accounts can claim it for 14 days after signup. Turning it off hides the claim button, but SC already claimed stays in the wallet.
           </p>
         </GlassCard>
       </section>

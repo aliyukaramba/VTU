@@ -2,10 +2,13 @@ import { api, call } from "./client";
 
 export type WelcomeResponse = {
   id: string;
-  /** Null when the popup is off, or the account is too old to see it. */
-  popup: { title: string; message: string; bonusSc: number } | null;
+  /** Null when the popup is off, the account is too old, or the bonus was already claimed. */
+  popup: { title: string; message: string; bonus: { amountSc: number } | null } | null;
 };
+
+export type ClaimWelcomeResponse = { claimed: true; amountSc: number; alreadyClaimed: boolean };
 
 export const welcomeApi = {
   get: () => call(api.get<WelcomeResponse>("/api/welcome")),
+  claim: () => call(api.post<ClaimWelcomeResponse>("/api/welcome/claim", {})),
 };
