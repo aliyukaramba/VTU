@@ -63,7 +63,7 @@ export async function enforceVelocityLimits(userId: string, amountKobo: number):
   }
 }
 
-async function logRiskEvent(
+export async function logRiskEvent(
   userId: string,
   eventType: string,
   severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
