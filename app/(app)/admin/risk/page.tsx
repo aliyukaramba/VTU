@@ -34,6 +34,13 @@ function describeReason(eventType: string, details: Record<string, unknown> | nu
     const n = Number(details.otherAccountsClaimedFromDevice ?? 0);
     return `${n} other account${n === 1 ? "" : "s"} claimed the welcome bonus from this same device in the last ${details.windowDays ?? 30} days.`;
   }
+  if (eventType === "SPEND_OUTLIER" && typeof details.amountKobo === "number") {
+    const typical = typeof details.typicalKobo === "number" ? details.typicalKobo : 0;
+    return `Purchase of ₦${(details.amountKobo / 100).toLocaleString("en-NG")}, against a usual ₦${(typical / 100).toLocaleString("en-NG")} over ${details.historyCount ?? "?"} earlier purchases.`;
+  }
+  if (eventType === "NEW_ACCOUNT_LARGE_SPEND" && typeof details.amountKobo === "number") {
+    return `Purchase of ₦${(details.amountKobo / 100).toLocaleString("en-NG")} on an account about ${details.accountAgeDays ?? "?"} day(s) old.`;
+  }
   if (eventType === "VELOCITY_LIMIT_EXCEEDED" && typeof details.hourlyCount === "number") {
     return `${details.hourlyCount} transactions in the last hour (limit ${details.limit ?? "?"}).`;
   }

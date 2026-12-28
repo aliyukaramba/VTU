@@ -7,6 +7,7 @@ import { sendInactivityReminders } from "@/lib/notifications/inactivity";
 import { sendMonthlySpendSummaries } from "@/lib/notifications/monthly-summary";
 import { sendPriceDropAlerts } from "@/lib/notifications/price-drops";
 import { sendReferPrompts } from "@/lib/referrals/refer-prompt";
+import { runSpendPatternChecks } from "@/lib/risk/spend-patterns";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,13 @@ export async function GET(req: Request) {
   } catch (err) {
     errors.priceDropAlerts = err instanceof Error ? err.message : "Unknown error";
     console.error("[cron:hourly] priceDropAlerts failed", err);
+  }
+
+  try {
+    results.spendPatterns = await runSpendPatternChecks();
+  } catch (err) {
+    errors.spendPatterns = err instanceof Error ? err.message : "Unknown error";
+    console.error("[cron:hourly] spendPatterns failed", err);
   }
 
   try {
