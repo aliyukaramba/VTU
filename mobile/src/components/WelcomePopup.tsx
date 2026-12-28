@@ -1,18 +1,25 @@
 import { useEffect, useState } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { Gift } from "lucide-react-native";
+import { Gift, PartyPopper } from "lucide-react-native";
 import { Text } from "@/components/Text";
 import { Button } from "@/components/Button";
 import { welcomeApi } from "@/api/welcome.api";
+import { toApiError } from "@/api/errors";
 import { hasSeenWelcome, markWelcomeSeen } from "@/storage/welcome-seen";
 import { useTheme, fontSize, radius, spacing } from "@/theme";
 
-/** The admin's welcome message, shown once in the middle of the home screen to new accounts. */
+/**
+ * The admin's welcome message, shown once in the middle of the home screen to new accounts.
+ * With the bonus on, it has a Claim button, then a congratulations screen with the amount.
+ */
 export function WelcomePopup() {
   const { colors } = useTheme();
   const q = useQuery({ queryKey: ["welcome"], queryFn: welcomeApi.get, staleTime: Infinity, retry: false });
   const [open, setOpen] = useState(false);
+  const [claimedSc, setClaimedSc] = useState<number | null>(null);
+  const [claiming, setClaiming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const id = q.data?.id;
   const popup = q.data?.popup;
@@ -29,28 +36,67 @@ export function WelcomePopup() {
   }, [id, popup]);
 
   if (!id || !popup) return null;
+  const bonus = popup.bonus;
+  const fmt = (n: number) => n.toLocaleString("en-NG");
 
-  function close() {
+  function finish() {
     setOpen(false);
     void markWelcomeSeen(id!);
   }
 
+  async function claim() {
+    setClaiming(true);
+    setError(null);
+    try {
+      const res = await welcomeApi.claim();
+      setClaimedSc(res.amountSc);
+    } catch (err) {
+      setError(toApiError(err).message);
+    } finally {
+      setClaiming(false);
+    }
+  }
+
+  const congrats = claimedSc !== null;
+
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: colors.surface }]}>
           <View style={[styles.icon, { backgroundColor: colors.successSoft }]}>
-            <Gift size={28} color={colors.primary} />
+            {congrats ? <PartyPopper size={28} color={colors.success} /> : <Gift size={28} color={colors.primary} />}
           </View>
-          <Text style={[styles.title, { color: colors.text }]}>{popup.title}</Text>
-          <Text style={[styles.message, { color: colors.textMuted }]}>{popup.message}</Text>
-          {popup.bonusSc > 0 && (
-            <View style={[styles.bonus, { backgroundColor: colors.successSoft }]}>
-              <Text style={[styles.bonusText, { color: colors.success }]}>Welcome bonus: {popup.bonusSc.toLocaleString("en-NG")} SC</Text>
-            </View>
+
+          {congrats ? (
+            <>
+              <Text style={[styles.title, { color: colors.text }]}>Congratulations!</Text>
+              <Text style={[styles.message, { color: colors.textMuted }]}>
+                <Text style={{ color: colors.success, fontWeight: "700" }}>{fmt(claimedSc!)} SC</Text> has been added to your SC wallet.
+              </Text>
+              <View style={{ height: spacing.lg }} />
+              <Button title="Done" onPress={finish} />
+            </>
+          ) : (
+            <>
+              <Text style={[styles.title, { color: colors.text }]}>{popup.title}</Text>
+              <Text style={[styles.message, { color: colors.textMuted }]}>{popup.message}</Text>
+              {bonus && (
+                <View style={[styles.bonus, { backgroundColor: colors.successSoft }]}>
+                  <Text style={[styles.bonusText, { color: colors.success }]}>Welcome bonus: {fmt(bonus.amountSc)} SC</Text>
+                </View>
+              )}
+              {error && <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>}
+              <View style={{ height: spacing.lg }} />
+              {bonus ? (
+                <>
+                  <Button title={claiming ? "Adding…" : `Claim ${fmt(bonus.amountSc)} SC`} onPress={claim} loading={claiming} />
+                  <Button title="Maybe later" variant="ghost" onPress={() => setOpen(false)} />
+                </>
+              ) : (
+                <Button title="Get started" onPress={finish} />
+              )}
+            </>
           )}
-          <View style={{ height: spacing.lg }} />
-          <Button title="Get started" onPress={close} />
         </View>
       </View>
     </Modal>
@@ -65,4 +111,5 @@ const styles = StyleSheet.create({
   message: { fontSize: fontSize.body, lineHeight: 22, marginTop: spacing.sm, textAlign: "center" },
   bonus: { marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   bonusText: { fontSize: fontSize.caption, fontWeight: "700" },
+  error: { fontSize: fontSize.caption, marginTop: spacing.sm, textAlign: "center" },
 });

@@ -104,31 +104,6 @@ export async function postScEntry(
   return { balanceAfterSc };
 }
 
-/**
- * Grants the welcome SC bonus to a brand-new account, when the admin has it switched on.
- * Runs once per user: the reference is unique, so a retry or a race can't pay twice.
- * Best effort at the call site: signup must not fail because of it.
- */
-export async function grantWelcomeBonus(userId: string): Promise<void> {
-  const { bonusEnabled, bonusSc } = (await getSettings()).welcome;
-  if (!bonusEnabled || bonusSc <= 0) return;
-  try {
-    await db.transaction((tx: DbTx) =>
-      postScEntry(tx, {
-        userId,
-        entryType: "WELCOME_BONUS",
-        direction: "CREDIT",
-        amountSc: bonusSc,
-        reference: `welcome-bonus:${userId}`,
-        description: "Welcome bonus",
-      })
-    );
-  } catch (err) {
-    if (isUniqueViolation(err, "sc_ledger_reference_unique")) return;
-    throw err;
-  }
-}
-
 /** Called inside the purchase's own DB transaction, next to the naira debit. */
 export async function spendScForPurchase(
   tx: DbTx,
