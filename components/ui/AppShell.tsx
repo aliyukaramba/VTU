@@ -9,10 +9,12 @@ import { WelcomePopup } from "@/components/ui/WelcomePopup";
 
 const COLLAPSE_KEY = "sidebar-collapsed";
 
-/** Signed-in app frame. Owns the homepage's icons-only sidebar state, remembered on this browser. */
+/** Signed-in app frame. The homepage's icons-only sidebar state is remembered on this browser; admin pages always use the icons-only rail. */
 export function AppShell({ isAdmin, children }: { isAdmin: boolean; children: ReactNode }) {
   const pathname = usePathname();
   const onHome = pathname === "/dashboard";
+  // The admin area always uses the icons-only main menu, so the admin menu has the room.
+  const onAdmin = !!pathname?.startsWith("/admin");
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function AppShell({ isAdmin, children }: { isAdmin: boolean; children: Re
     });
   }
 
-  const iconRail = onHome && collapsed;
+  const iconRail = onAdmin || (onHome && collapsed);
 
   return (
     <div className={clsx("min-h-screen transition-[padding] duration-200", iconRail ? "lg:pl-20" : "lg:pl-64")}>
