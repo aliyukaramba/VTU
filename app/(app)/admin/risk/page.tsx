@@ -20,6 +20,20 @@ const VIEWS = [
 
 const label = (s: string) => s.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
+/** A plain sentence saying why an event fired, for the event types that record enough detail. */
+function describeReason(eventType: string, details: Record<string, unknown> | null): string | null {
+  if (!details) return null;
+  if (eventType === "WELCOME_BONUS_IP_CLUSTER") {
+    const n = Number(details.otherAccountsClaimedFromIp ?? 0);
+    const ip = typeof details.ipAddress === "string" ? details.ipAddress : "this IP";
+    return `${n} other account${n === 1 ? "" : "s"} claimed the welcome bonus from ${ip} in the last ${details.windowDays ?? 7} days. Carriers share IPs, so check before acting.`;
+  }
+  if (eventType === "VELOCITY_LIMIT_EXCEEDED" && typeof details.hourlyCount === "number") {
+    return `${details.hourlyCount} transactions in the last hour (limit ${details.limit ?? "?"}).`;
+  }
+  return null;
+}
+
 export default async function AdminRiskPage(props: { searchParams: Promise<{ view?: string }> }) {
   await requirePagePermission("MANAGE_RISK");
   const searchParams = await props.searchParams;
@@ -76,6 +90,7 @@ export default async function AdminRiskPage(props: { searchParams: Promise<{ vie
             const hot = view === "open" && (e.severity === "HIGH" || e.severity === "CRITICAL");
             const txId = typeof e.details?.transactionId === "string" ? e.details.transactionId : null;
             const note = typeof e.details?.resolutionNote === "string" ? e.details.resolutionNote : null;
+            const reason = describeReason(e.eventType, e.details);
             return (
               <GlassCard key={e.id} className={hot ? "border-danger/30" : ""}>
                 <div className="flex items-start justify-between gap-3">
@@ -87,6 +102,7 @@ export default async function AdminRiskPage(props: { searchParams: Promise<{ vie
                   </div>
                   <StatusBadge status={e.severity} />
                 </div>
+                {reason && <p className="mt-2 text-[13px] text-ink-muted">{reason}</p>}
                 {txId && (
                   <Link href={`/admin/transactions/${txId}`} className="mt-2 inline-block text-[13px] font-medium text-accent">
                     View the transaction
