@@ -2,6 +2,7 @@ import { requirePageSession } from "@/lib/auth/require-page-session";
 import { getPlatformPermissionKeys } from "@/lib/auth/rbac";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { Sidebar } from "@/components/ui/Sidebar";
+import { WelcomePopup } from "@/components/ui/WelcomePopup";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
       </div>
       <BottomNav />
+      <WelcomePopup />
     </div>
   );
 }
