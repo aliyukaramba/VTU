@@ -1,4 +1,4 @@
-import { and, countDistinct, eq, gte, ne } from "drizzle-orm";
+import { and, countDistinct, eq, gte, ne, sql } from "drizzle-orm";
 import { db, type DbTx } from "@/lib/db";
 import { auditLogs, scLedger, users } from "@/lib/db/schema";
 import { getSettings } from "@/lib/settings/service";
@@ -15,6 +15,7 @@ export const WELCOME_END_MS = 14 * DAY_MS;
 const claimReference = (userId: string) => `welcome-bonus:${userId}`;
 const CLAIM_ACTION = "WELCOME_BONUS_CLAIMED";
 const CLUSTER_WINDOW_MS = 7 * DAY_MS;
+const DEVICE_WINDOW_MS = 30 * DAY_MS;
 /**
  * Other accounts that claimed from the same IP before this one is flagged.
  * Mobile carriers share IPs, so a flag means "look at this", not "fraud".
@@ -77,7 +78,7 @@ export async function getWelcomeStatus(userId: string) {
  */
 export async function claimWelcomeBonus(
   userId: string,
-  ip?: string
+  client: { ip?: string; deviceId?: string } = {}
 ): Promise<{ amountSc: number; alreadyClaimed: boolean }> {
   const { bonusEnabled, bonusSc } = (await getSettings()).welcome;
   if (!bonusEnabled || bonusSc <= 0) throw new WelcomeBonusUnavailableError();
@@ -107,15 +108,44 @@ export async function claimWelcomeBonus(
     action: CLAIM_ACTION,
     entity: "user",
     entityId: userId,
-    ipAddress: ip,
-    metadata: { amountSc: bonusSc },
+    ipAddress: client.ip,
+    metadata: { amountSc: bonusSc, deviceId: client.deviceId ?? null },
   });
   // Flagging is best effort: a failed check must never undo or block a valid claim.
-  await flagIpCluster(userId, ip).catch((err) => console.error("[welcome] ip cluster check failed", err));
+  await flagClusters(userId, client).catch((err) => console.error("[welcome] cluster check failed", err));
   return { amountSc: bonusSc, alreadyClaimed: false };
 }
 
-/** Logs a MEDIUM risk event when several other accounts have claimed the welcome bonus from this IP recently. */
+/** Logs risk events when other accounts have claimed the welcome bonus from the same IP or device. */
+async function flagClusters(userId: string, client: { ip?: string; deviceId?: string }): Promise<void> {
+  await flagIpCluster(userId, client.ip);
+  await flagDeviceCluster(userId, client.deviceId);
+}
+
+async function flagDeviceCluster(userId: string, deviceId: string | undefined): Promise<void> {
+  if (!deviceId) return;
+  const since = new Date(Date.now() - DEVICE_WINDOW_MS);
+  const [row] = await db
+    .select({ others: countDistinct(auditLogs.entityId) })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.action, CLAIM_ACTION),
+        sql`${auditLogs.metadata}->>'deviceId' = ${deviceId}`,
+        ne(auditLogs.entityId, userId),
+        gte(auditLogs.createdAt, since)
+      )
+    );
+  const others = Number(row?.others ?? 0);
+  if (others >= 1) {
+    await logRiskEvent(userId, "WELCOME_BONUS_DEVICE_CLUSTER", "MEDIUM", {
+      deviceId,
+      otherAccountsClaimedFromDevice: others,
+      windowDays: 30,
+    });
+  }
+}
+
 async function flagIpCluster(userId: string, ip: string | undefined): Promise<void> {
   if (!ip || ip === "unknown") return;
   const since = new Date(Date.now() - CLUSTER_WINDOW_MS);
