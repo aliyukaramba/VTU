@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { getPlatformPermissionKeys, hasTwoFactorEnabled } from "@/lib/auth/rbac";
 import { AdminTabs } from "@/components/admin/AdminTabs";
+import { AdminSideNav } from "@/components/admin/AdminSideNav";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { IconTile } from "@/components/ui/IconTile";
 
@@ -37,8 +38,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <>
-      <AdminTabs permissions={permissions} />
+    <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <aside className="hidden lg:sticky lg:top-6 lg:block">
+        <AdminSideNav permissions={permissions} />
+      </aside>
+      <div className="min-w-0">
+      <div className="lg:hidden">
+        <AdminTabs permissions={permissions} />
+      </div>
       {!hasTwoFactor && (
         <Link href="/profile#two-factor" className="tap-scale glass-card mb-5 flex items-center gap-3 px-4 py-3">
           <IconTile icon={ShieldAlert} tone="amber" size="sm" />
@@ -49,6 +56,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </Link>
       )}
       {children}
-    </>
+      </div>
+    </div>
   );
 }
