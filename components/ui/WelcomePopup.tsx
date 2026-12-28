@@ -11,6 +11,19 @@ type Welcome = {
   popup: { title: string; message: string; bonus: { amountSc: number; canClaim: boolean } | null } | null;
 };
 
+/** A random ID kept in this browser. Used only to notice several accounts on one device. */
+function webDeviceId(): string {
+  try {
+    const existing = window.localStorage.getItem("device-id");
+    if (existing) return existing;
+    const id = crypto.randomUUID().replace(/-/g, "");
+    window.localStorage.setItem("device-id", id);
+    return id;
+  } catch {
+    return "";
+  }
+}
+
 /** Per-browser memory that this account has finished with the welcome popup. */
 function seenKey(id: string) {
   return `welcome-seen:${id}`;
@@ -69,7 +82,11 @@ export function WelcomePopup() {
     setClaiming(true);
     setError(null);
     try {
-      const res = await safeFetch("/api/welcome/claim", { method: "POST" });
+      const deviceId = webDeviceId();
+      const res = await safeFetch("/api/welcome/claim", {
+        method: "POST",
+        headers: deviceId ? { "X-Device-Id": deviceId } : {},
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(friendlyError(res.status, data, "We couldn't add your bonus just now. Try again."));

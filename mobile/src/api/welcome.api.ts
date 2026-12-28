@@ -1,4 +1,5 @@
 import { api, call } from "./client";
+import { getDeviceId } from "@/storage/device-id";
 
 export type WelcomeResponse = {
   id: string;
@@ -10,5 +11,8 @@ export type ClaimWelcomeResponse = { claimed: true; amountSc: number; alreadyCla
 
 export const welcomeApi = {
   get: () => call(api.get<WelcomeResponse>("/api/welcome")),
-  claim: () => call(api.post<ClaimWelcomeResponse>("/api/welcome/claim", {})),
+  claim: async () => {
+    const deviceId = await getDeviceId();
+    return call(api.post<ClaimWelcomeResponse>("/api/welcome/claim", {}, { headers: { "X-Device-Id": deviceId } }));
+  },
 };
