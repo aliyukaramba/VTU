@@ -17,6 +17,8 @@ export const GET = withAdminAuth("MANAGE_PRICING", async (req) => {
       userId: merchants.userId,
       email: users.email,
       businessName: merchants.businessName,
+      ownerName: merchants.ownerName,
+      shopAddress: merchants.shopAddress,
       status: merchants.status,
       dataDiscountPercent: merchants.dataDiscountPercent,
       adminNote: merchants.adminNote,

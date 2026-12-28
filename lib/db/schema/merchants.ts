@@ -20,6 +20,10 @@ export const merchants = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
     businessName: text("business_name").notNull(),
+    /** Full name of the person behind the shop. Required on new applications. */
+    ownerName: text("owner_name"),
+    /** Where the shop is. Required on new applications. */
+    shopAddress: text("shop_address"),
     status: text("status").$type<MerchantStatus>().notNull().default("PENDING"),
     /** Percentage off the consumer price for data plans with no per-product price. 0–100. */
     dataDiscountPercent: integer("data_discount_percent").notNull().default(0),
