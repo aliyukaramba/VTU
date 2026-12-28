@@ -30,6 +30,10 @@ function describeReason(eventType: string, details: Record<string, unknown> | nu
     const ip = typeof details.ipAddress === "string" ? details.ipAddress : "this IP";
     return `${n} other account${n === 1 ? "" : "s"} claimed the welcome bonus from ${ip} in the last ${details.windowDays ?? 7} days. Carriers share IPs, so check before acting.`;
   }
+  if (eventType === "WELCOME_BONUS_DEVICE_CLUSTER") {
+    const n = Number(details.otherAccountsClaimedFromDevice ?? 0);
+    return `${n} other account${n === 1 ? "" : "s"} claimed the welcome bonus from this same device in the last ${details.windowDays ?? 30} days.`;
+  }
   if (eventType === "VELOCITY_LIMIT_EXCEEDED" && typeof details.hourlyCount === "number") {
     return `${details.hourlyCount} transactions in the last hour (limit ${details.limit ?? "?"}).`;
   }
