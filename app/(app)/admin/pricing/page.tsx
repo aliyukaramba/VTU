@@ -11,6 +11,7 @@ import { PlanStatusButton } from "@/components/admin/PlanStatusButton";
 import { PlanBrowser, type BrowserItem } from "@/components/admin/PlanBrowser";
 import { CableBrowser } from "@/components/admin/CableBrowser";
 import { EmptyState, Pill } from "@/components/admin/ui";
+import { PricingServiceTabs } from "@/components/admin/PricingServiceTabs";
 import { requirePagePermission } from "@/lib/auth/page-permission";
 import { groupOf, planKind } from "@/lib/data/plan-groups";
 
@@ -52,34 +53,47 @@ export default async function AdminPricingPage() {
             {products.length} plans{unpriced > 0 ? ` · ${unpriced} not priced yet` : " · all priced"}
           </p>
 
-          {items.length > 0 && <PlanBrowser items={items} />}
-
-          {SERVICE_SECTIONS.map((section) => {
-            const list = otherServices.filter((p) => p.serviceType === section.serviceType);
-            if (list.length === 0) return null;
-            return (
-              <section key={section.serviceType} className="flex flex-col gap-3">
-                <h2 className="font-display text-[16px] font-semibold">
-                  {section.label} <span className="text-[13px] font-normal text-ink-muted">· {list.length}</span>
-                </h2>
-                {section.serviceType === "CABLE" ? (
-                  <CableBrowser
-                    groups={CABLE_PROVIDERS.map((cp) => ({
-                      key: cp.key,
-                      label: cp.label,
-                      items: list
-                        .filter((p) => cableProviderOf(p) === cp.key)
-                        .map((p) => ({ id: p.id, node: renderCard(p, ruleByProduct.get(p.id)) })),
-                    })).filter((g) => g.items.length > 0)}
-                  />
-                ) : (
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {list.map((p) => renderCard(p, ruleByProduct.get(p.id)))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
+          <PricingServiceTabs
+            tabs={[
+              {
+                key: "DATA",
+                label: "Data",
+                count: dataPlans.length,
+                content:
+                  items.length > 0 ? (
+                    <PlanBrowser items={items} />
+                  ) : (
+                    <EmptyState icon={Tag} title="No data plans yet" hint="Run “Sync plans” to pull the data catalogue." />
+                  ),
+              },
+              ...SERVICE_SECTIONS.map((section) => {
+                const list = otherServices.filter((p) => p.serviceType === section.serviceType);
+                return {
+                  key: section.serviceType,
+                  label: section.label,
+                  count: list.length,
+                  content:
+                    list.length === 0 ? (
+                      <EmptyState icon={Tag} title={`No ${section.label.toLowerCase()} plans yet`} hint="Run “Sync plans” to pull the catalogue for this service." />
+                    ) : section.serviceType === "CABLE" ? (
+                      <CableBrowser
+                        groups={CABLE_PROVIDERS.map((cp) => ({
+                          key: cp.key,
+                          label: cp.label,
+                          items: list
+                            .filter((p) => cableProviderOf(p) === cp.key)
+                            .map((p) => ({ id: p.id, node: renderCard(p, ruleByProduct.get(p.id)) })),
+                        })).filter((g) => g.items.length > 0)}
+                      />
+                    ) : (
+                      <div className="grid gap-3 md:grid-cols-2">
+                        {list.map((p) => renderCard(p, ruleByProduct.get(p.id)))}
+                      </div>
+                    ),
+                };
+              }),
+            ]}
+          />
         </>
       )}
     </div>
