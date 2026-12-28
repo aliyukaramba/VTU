@@ -3,7 +3,7 @@ import { api, call } from "./client";
 export type WelcomeResponse = {
   id: string;
   /** Null when the popup is off, the account is too old, or the bonus was already claimed. */
-  popup: { title: string; message: string; bonus: { amountSc: number } | null } | null;
+  popup: { title: string; message: string; bonus: { amountSc: number; canClaim: boolean } | null } | null;
 };
 
 export type ClaimWelcomeResponse = { claimed: true; amountSc: number; alreadyClaimed: boolean };

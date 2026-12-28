@@ -13,18 +13,21 @@ export const WELCOME_END_MS = 14 * DAY_MS;
 const claimReference = (userId: string) => `welcome-bonus:${userId}`;
 
 export class WelcomeBonusUnavailableError extends Error {
-  constructor() {
-    super("The welcome bonus isn't available on this account.");
+  constructor(message = "The welcome bonus isn't available on this account.") {
+    super(message);
     this.name = "WelcomeBonusUnavailableError";
   }
 }
 
-/** True when the account is old enough for the welcome popup, and not too old. */
-async function isInWelcomeWindow(userId: string): Promise<boolean> {
-  const user = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { createdAt: true } });
-  if (!user) return false;
+/** Whether the account is in the popup's time window, and whether its email is verified. */
+async function loadWelcomeUser(userId: string): Promise<{ inWindow: boolean; emailVerified: boolean }> {
+  const user = await db.query.users.findFirst({
+    where: eq(users.id, userId),
+    columns: { createdAt: true, emailVerifiedAt: true },
+  });
+  if (!user) return { inWindow: false, emailVerified: false };
   const age = Date.now() - new Date(user.createdAt).getTime();
-  return age >= WELCOME_START_MS && age < WELCOME_END_MS;
+  return { inWindow: age >= WELCOME_START_MS && age < WELCOME_END_MS, emailVerified: !!user.emailVerifiedAt };
 }
 
 async function hasClaimed(userId: string): Promise<boolean> {
@@ -38,13 +41,15 @@ async function hasClaimed(userId: string): Promise<boolean> {
 
 /**
  * What the welcome popup should show this account right now. Null means no popup:
- * it's off, the account is too old, or the bonus was already claimed.
+ * it's off, the account is outside the window, or the bonus was already claimed.
+ * `canClaim` is false until the email address is verified.
  */
 export async function getWelcomeStatus(userId: string) {
   const { popupEnabled, popupTitle, popupMessage, bonusEnabled, bonusSc } = (await getSettings()).welcome;
   const offerBonus = bonusEnabled && bonusSc > 0;
+  const { inWindow, emailVerified } = await loadWelcomeUser(userId);
 
-  if (!popupEnabled || !(await isInWelcomeWindow(userId))) return { id: userId, popup: null };
+  if (!popupEnabled || !inWindow) return { id: userId, popup: null };
   if (offerBonus && (await hasClaimed(userId))) return { id: userId, popup: null };
 
   return {
@@ -52,19 +57,22 @@ export async function getWelcomeStatus(userId: string) {
     popup: {
       title: popupTitle,
       message: popupMessage,
-      bonus: offerBonus ? { amountSc: bonusSc } : null,
+      bonus: offerBonus ? { amountSc: bonusSc, canClaim: emailVerified } : null,
     },
   };
 }
 
 /**
- * Pays the welcome bonus into the SC wallet, once per account. Clicking twice,
- * or from two devices, can't pay twice: the reference is unique.
+ * Pays the welcome bonus into the SC wallet, once per account, and only after the email is verified.
+ * Clicking twice, or from two devices, can't pay twice: the reference is unique.
  */
 export async function claimWelcomeBonus(userId: string): Promise<{ amountSc: number; alreadyClaimed: boolean }> {
   const { bonusEnabled, bonusSc } = (await getSettings()).welcome;
   if (!bonusEnabled || bonusSc <= 0) throw new WelcomeBonusUnavailableError();
-  if (!(await isInWelcomeWindow(userId))) throw new WelcomeBonusUnavailableError();
+
+  const { inWindow, emailVerified } = await loadWelcomeUser(userId);
+  if (!inWindow) throw new WelcomeBonusUnavailableError();
+  if (!emailVerified) throw new WelcomeBonusUnavailableError("Verify your email address to claim your welcome bonus.");
 
   try {
     await db.transaction((tx: DbTx) =>

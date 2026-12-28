@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Gift, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { safeFetch, friendlyError } from "@/lib/errors/client";
 
 type Welcome = {
   id: string;
-  popup: { title: string; message: string; bonus: { amountSc: number } | null } | null;
+  popup: { title: string; message: string; bonus: { amountSc: number; canClaim: boolean } | null } | null;
 };
 
 /** Per-browser memory that this account has finished with the welcome popup. */
@@ -118,9 +119,16 @@ export function WelcomePopup() {
       <div className="mt-6 flex flex-col gap-2">
         {bonus ? (
           <>
-            <Button onClick={claim} disabled={claiming} fullWidth>
-              {claiming ? "Adding…" : `Claim ${fmt(bonus.amountSc)} SC`}
-            </Button>
+            {bonus.canClaim ? (
+              <Button onClick={claim} disabled={claiming} fullWidth>
+                {claiming ? "Adding…" : `Claim ${fmt(bonus.amountSc)} SC`}
+              </Button>
+            ) : (
+              <>
+                <p className="text-[13px] text-ink-muted">Verify your email address to claim your bonus.</p>
+                <Link href="/profile" className="tap-scale inline-flex w-full items-center justify-center rounded-pill bg-accent px-5 py-3 text-[15px] font-semibold text-white">Verify email</Link>
+              </>
+            )}
             <button type="button" onClick={() => setWelcome(null)} className="py-2 text-[13px] font-medium text-ink-muted hover:text-ink">
               Maybe later
             </button>
