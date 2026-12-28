@@ -57,7 +57,7 @@ export function AdminTabs({ permissions }: { permissions: string[] }) {
 
   return (
     <nav aria-label="Admin sections" className="-mx-5 mb-5 md:-mx-8 lg:-mx-10">
-      <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-1 md:px-8 lg:px-10">
+      <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 py-1 md:flex-wrap md:overflow-visible md:px-8 lg:px-10">
         {items.map(({ href, label, icon: Icon }) => {
           const active = href === "/admin" ? pathname === "/admin" : pathname === href || !!pathname?.startsWith(`${href}/`);
           return (
