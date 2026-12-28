@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { clsx } from "clsx";
-import { desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { ShieldCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { riskEvents, users } from "@/lib/db/schema";
@@ -59,6 +59,29 @@ export default async function AdminRiskPage(props: { searchParams: Promise<{ vie
     .orderBy(desc(riskEvents.createdAt))
     .limit(100);
 
+  // Verdict counts per rule, so you can see which checks create real cases and which mostly raise false alarms.
+  const verdictExpr = sql<string | null>`${riskEvents.details}->>'verdict'`;
+  const tallyRows =
+    view === "resolved"
+      ? await db
+          .select({
+            eventType: riskEvents.eventType,
+            verdict: verdictExpr,
+            count: sql<number>`count(*)::int`,
+          })
+          .from(riskEvents)
+          .where(isNotNull(riskEvents.resolvedAt))
+          .groupBy(riskEvents.eventType, verdictExpr)
+      : [];
+  const tally = new Map<string, { real: number; falseAlarm: number; unlabelled: number }>();
+  for (const row of tallyRows) {
+    const t = tally.get(row.eventType) ?? { real: 0, falseAlarm: 0, unlabelled: 0 };
+    if (row.verdict === "REAL_CASE") t.real += row.count;
+    else if (row.verdict === "FALSE_ALARM") t.falseAlarm += row.count;
+    else t.unlabelled += row.count;
+    tally.set(row.eventType, t);
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Risk events" backHref="/admin" />
@@ -78,6 +101,26 @@ export default async function AdminRiskPage(props: { searchParams: Promise<{ vie
           </Link>
         ))}
       </nav>
+
+      {view === "resolved" && tally.size > 0 && (
+        <GlassCard className="flex flex-col gap-3">
+          <p className="text-[14px] font-semibold">How the checks are doing</p>
+          {[...tally.entries()].map(([type, t]) => {
+            const labelled = t.real + t.falseAlarm;
+            const falsePct = labelled > 0 ? Math.round((t.falseAlarm / labelled) * 100) : null;
+            return (
+              <div key={type} className="flex items-center justify-between gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0">
+                <p className="min-w-0 truncate text-[13px] font-medium">{label(type)}</p>
+                <p className="shrink-0 text-right text-[12px] text-ink-muted">
+                  {t.real} real · {t.falseAlarm} false alarm{t.falseAlarm === 1 ? "" : "s"}
+                  {falsePct !== null ? ` (${falsePct}% false)` : ""}
+                  {t.unlabelled > 0 ? ` · ${t.unlabelled} unlabelled` : ""}
+                </p>
+              </div>
+            );
+          })}
+        </GlassCard>
+      )}
 
       {events.length === 0 ? (
         <EmptyState
