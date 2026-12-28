@@ -3,13 +3,15 @@ import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter, type Href } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { QrCode, Settings, UserRound, KeyRound, Fingerprint, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, Trash2, RotateCcw, FileText, type LucideIcon } from "lucide-react-native";
+import { BadgeCheck, QrCode, Settings, UserRound, KeyRound, Fingerprint, Lock, ShieldCheck, Bell, LogOut, ChevronRight, Info, Smartphone, LifeBuoy, Trash2, RotateCcw, FileText, type LucideIcon } from "lucide-react-native";
 import { LEGAL_URLS } from "@/config/legal";
 import { Screen } from "@/components/Screen";
 import { Skeleton } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ErrorState";
 import { TINT_COLORS, tintBackground, type Tint } from "@/components/ServiceTile";
 import { useMe, useReferrals } from "@/query/hooks";
+import { useQuery } from "@tanstack/react-query";
+import { merchantApi } from "@/api/merchant.api";
 import { queryKeys } from "@/query/keys";
 import { accountApi } from "@/api/account.api";
 import { toApiError } from "@/api/errors";
@@ -35,6 +37,8 @@ export default function ProfileScreen() {
   const qc = useQueryClient();
   const me = useMe();
   const referrals = useReferrals();
+  const merchant = useQuery({ queryKey: ["merchant"], queryFn: () => merchantApi.me(), staleTime: 5 * 60_000 });
+  const isMerchant = merchant.data?.data?.status === "APPROVED";
   const signOut = useAuthStore((s) => s.signOut);
   const [tab, setTab] = useState<Tab>("account");
 
@@ -99,6 +103,12 @@ export default function ProfileScreen() {
             <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
               {fullName}
             </Text>
+            {isMerchant ? (
+              <View style={[styles.pill, { backgroundColor: colors.successSoft }]}>
+                <BadgeCheck size={14} color={colors.success} />
+                <Text style={[styles.pillText, { color: colors.success }]}>Approved merchant</Text>
+              </View>
+            ) : null}
             <View style={[styles.pill, { backgroundColor: colors.surfaceStrong }]}>
               <View style={[styles.dot, { backgroundColor: verified ? colors.success : colors.warning }]} />
               <Text style={[styles.pillText, { color: colors.textMuted }]}>{verified ? "Email verified" : "Email not verified"}</Text>
