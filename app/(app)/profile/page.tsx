@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { eq } from "drizzle-orm";
-import { Building2, ChevronDown, ChevronRight, Code2, FileText, KeyRound, Settings, ShieldCheck, Check, Trash2, type LucideIcon } from "lucide-react";
+import { and, eq } from "drizzle-orm";
+import { Building2, ChevronDown, ChevronRight, Code2, FileText, KeyRound, Settings, ShieldCheck, Check, Store, Trash2, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
-import { profiles, users } from "@/lib/db/schema";
+import { merchants, profiles, users } from "@/lib/db/schema";
+import { MerchantBadge } from "@/components/merchant/MerchantBadge";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -67,11 +68,12 @@ export default async function ProfilePage(props: { searchParams: Promise<{ verif
   const searchParams = await props.searchParams;
   const session = await requirePageSession();
 
-  const [user, profile, twoFactor, platformPermissions] = await Promise.all([
+  const [user, profile, twoFactor, platformPermissions, approvedMerchant] = await Promise.all([
     db.query.users.findFirst({ where: eq(users.id, session.user.id) }),
     db.query.profiles.findFirst({ where: eq(profiles.userId, session.user.id) }),
     getTwoFactorStatus(session.user.id),
     getPlatformPermissionKeys(session.user.id),
+    db.query.merchants.findFirst({ where: and(eq(merchants.userId, session.user.id), eq(merchants.status, "APPROVED")) }),
   ]);
   if (!user) {
     // Session points at an account that no longer exists.
@@ -102,6 +104,7 @@ export default async function ProfilePage(props: { searchParams: Promise<{ verif
           <Avatar name={fullName || user.email} className="!h-14 !w-14 !text-[18px]" />
           <div className="min-w-0 flex-1">
             <p className="font-display truncate text-[18px] font-bold tracking-tight">{fullName || "Your account"}</p>
+            {approvedMerchant ? <div className="mt-1"><MerchantBadge /></div> : null}
             <p className="truncate text-[13px] text-ink-muted">{user.email}</p>
             <p className="mt-0.5 text-[12px] text-ink-faint">Member since {memberSince}</p>
           </div>
@@ -172,6 +175,7 @@ export default async function ProfilePage(props: { searchParams: Promise<{ verif
         <h2 className="px-1 text-[13px] font-semibold uppercase tracking-wide text-ink-muted">Workspace</h2>
         <GlassCard className="divide-y divide-border overflow-hidden p-0">
           <NavRow href="/business" label="Business mode" hint="Team access and business accounts" icon={Building2} tone="mint" />
+          <NavRow href="/merchant" label="Merchant account" hint="Buy data at merchant prices" icon={Store} tone="mint" />
           <NavRow href="/developers" label="Developer API" hint="Keys and integration docs" icon={Code2} tone="sky" />
           <NavRow href="/settings" label="Settings" hint="Preferences and app settings" icon={Settings} tone="blue" />
           {isStaff ? <NavRow href="/admin" label="Admin panel" hint="Staff tools and reports" icon={ShieldCheck} tone="violet" /> : null}
