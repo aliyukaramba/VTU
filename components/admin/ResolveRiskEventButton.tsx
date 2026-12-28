@@ -9,14 +9,25 @@ import { ErrorText, TextField } from "./ui";
 
 const QUICK_NOTES = ["False alarm", "Customer contacted", "Handled", "Duplicate event"];
 
+type Verdict = "REAL_CASE" | "FALSE_ALARM";
+const VERDICTS: { value: Verdict; label: string }[] = [
+  { value: "REAL_CASE", label: "Real case" },
+  { value: "FALSE_ALARM", label: "False alarm" },
+];
+
 export function ResolveRiskEventButton({ riskEventId }: { riskEventId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleResolve() {
+    if (!verdict) {
+      setError("Choose whether this was a real case or a false alarm.");
+      return;
+    }
     if (note.trim().length < 3) {
       setError("Add a short note saying how this was handled.");
       return;
@@ -26,7 +37,7 @@ export function ResolveRiskEventButton({ riskEventId }: { riskEventId: string })
     const res = await safeFetch("/api/admin/risk", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ riskEventId, resolution: note }),
+      body: JSON.stringify({ riskEventId, resolution: note, verdict }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -48,6 +59,26 @@ export function ResolveRiskEventButton({ riskEventId }: { riskEventId: string })
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-2">
+        {VERDICTS.map((v) => (
+          <button
+            key={v.value}
+            type="button"
+            aria-pressed={verdict === v.value}
+            onClick={() => {
+              setVerdict(v.value);
+              setError(null);
+            }}
+            className={
+              verdict === v.value
+                ? "rounded-tile bg-accent px-3 py-2 text-[13px] font-semibold text-white"
+                : "rounded-tile bg-surface-strong px-3 py-2 text-[13px] font-medium text-ink-muted hover:text-ink"
+            }
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-1.5">
         {QUICK_NOTES.map((q) => (
           <button

@@ -20,6 +20,8 @@ const VIEWS = [
 
 const label = (s: string) => s.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
+const VERDICT_LABEL: Record<string, string> = { REAL_CASE: "Real case", FALSE_ALARM: "False alarm" };
+
 /** A plain sentence saying why an event fired, for the event types that record enough detail. */
 function describeReason(eventType: string, details: Record<string, unknown> | null): string | null {
   if (!details) return null;
@@ -91,6 +93,7 @@ export default async function AdminRiskPage(props: { searchParams: Promise<{ vie
             const txId = typeof e.details?.transactionId === "string" ? e.details.transactionId : null;
             const note = typeof e.details?.resolutionNote === "string" ? e.details.resolutionNote : null;
             const reason = describeReason(e.eventType, e.details);
+            const verdict = typeof e.details?.verdict === "string" ? VERDICT_LABEL[e.details.verdict] : null;
             return (
               <GlassCard key={e.id} className={hot ? "border-danger/30" : ""}>
                 <div className="flex items-start justify-between gap-3">
@@ -114,6 +117,7 @@ export default async function AdminRiskPage(props: { searchParams: Promise<{ vie
                   </div>
                 ) : (
                   <div className="mt-3 border-t border-border pt-3 text-[13px]">
+                    {verdict && <p className="font-semibold text-ink">{verdict}</p>}
                     <p className="text-ink-muted">{note ?? "Resolved without a note."}</p>
                     <p className="mt-1 text-[11px] text-ink-faint">
                       {e.resolverEmail ?? "An admin"}
