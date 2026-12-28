@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Gift, PartyPopper } from "lucide-react-native";
 import { Text } from "@/components/Text";
@@ -15,6 +16,7 @@ import { useTheme, fontSize, radius, spacing } from "@/theme";
  */
 export function WelcomePopup() {
   const { colors } = useTheme();
+  const router = useRouter();
   const q = useQuery({ queryKey: ["welcome"], queryFn: welcomeApi.get, staleTime: Infinity, retry: false });
   const [open, setOpen] = useState(false);
   const [claimedSc, setClaimedSc] = useState<number | null>(null);
@@ -89,7 +91,22 @@ export function WelcomePopup() {
               <View style={{ height: spacing.lg }} />
               {bonus ? (
                 <>
-                  <Button title={claiming ? "Adding…" : `Claim ${fmt(bonus.amountSc)} SC`} onPress={claim} loading={claiming} />
+                  {bonus.canClaim ? (
+                    <Button title={claiming ? "Adding…" : `Claim ${fmt(bonus.amountSc)} SC`} onPress={claim} loading={claiming} />
+                  ) : (
+                    <>
+                      <Text style={[styles.message, { color: colors.textMuted, marginTop: 0, marginBottom: spacing.md }]}>
+                        Verify your email address to claim your bonus.
+                      </Text>
+                      <Button
+                        title="Verify email"
+                        onPress={() => {
+                          setOpen(false);
+                          router.push("/profile/verify");
+                        }}
+                      />
+                    </>
+                  )}
                   <Button title="Maybe later" variant="ghost" onPress={() => setOpen(false)} />
                 </>
               ) : (
