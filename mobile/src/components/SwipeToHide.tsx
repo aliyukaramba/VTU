@@ -8,11 +8,13 @@ import { tapHaptic } from "@/components/motion";
 import { useTheme, radius, spacing } from "@/theme";
 
 const THRESHOLD = 110;
-const REVEAL_MAX = 140;
+/** Width of the red Hide strip once fully revealed. */
+const REVEAL_MAX = 110;
 
 /**
- * Swipe a row left to hide it. Past the threshold it slides out and calls onHide;
- * otherwise it springs back. Vertical scrolling is left alone.
+ * Swipe a row left and a red Hide strip slides in from the right edge behind it.
+ * Past the threshold the row slides out and onHide is called; otherwise it springs back.
+ * Vertical scrolling is left alone.
  */
 export function SwipeToHide({ onHide, children, label = "Hide" }: { onHide: () => void; children: ReactNode; label?: string }) {
   const { colors } = useTheme();
@@ -36,15 +38,19 @@ export function SwipeToHide({ onHide, children, label = "Hide" }: { onHide: () =
     });
 
   const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
-  const hintStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(x.value, [-THRESHOLD, -20], [1, 0], Extrapolation.CLAMP),
+  // The strip is exactly as wide as the row has been pulled, so it looks like it slides in from the right.
+  const stripStyle = useAnimatedStyle(() => ({ width: Math.min(-x.value, REVEAL_MAX) }));
+  const contentStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(x.value, [-REVEAL_MAX * 0.4, -REVEAL_MAX * 0.8], [0, 1], Extrapolation.CLAMP),
   }));
 
   return (
     <View style={styles.wrap}>
-      <Animated.View style={[styles.behind, { backgroundColor: colors.danger }, hintStyle]} pointerEvents="none">
-        <EyeOff size={18} color="#FFFFFF" />
-        <Text style={styles.hintText}>{label}</Text>
+      <Animated.View style={[styles.strip, { backgroundColor: colors.danger }, stripStyle]} pointerEvents="none">
+        <Animated.View style={[styles.content, contentStyle]}>
+          <EyeOff size={18} color="#FFFFFF" />
+          <Text style={styles.hintText}>{label}</Text>
+        </Animated.View>
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View style={rowStyle}>{children}</Animated.View>
@@ -55,14 +61,15 @@ export function SwipeToHide({ onHide, children, label = "Hide" }: { onHide: () =
 
 const styles = StyleSheet.create({
   wrap: { borderRadius: radius.md, overflow: "hidden" },
-  behind: {
-    ...StyleSheet.absoluteFillObject,
-    flexDirection: "row",
+  strip: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: 0,
     alignItems: "center",
-    justifyContent: "flex-end",
-    gap: spacing.xs,
-    paddingRight: spacing.lg,
-    borderRadius: radius.md,
+    justifyContent: "center",
+    overflow: "hidden",
   },
-  hintText: { color: "#FFFFFF", fontWeight: "700" },
+  content: { alignItems: "center", justifyContent: "center", gap: spacing.xxs, width: REVEAL_MAX },
+  hintText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
 });
