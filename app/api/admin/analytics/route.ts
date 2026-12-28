@@ -18,7 +18,8 @@ export const GET = withAdminAuth("VIEW_ALL_TRANSACTIONS", async (req) => {
   if (fromParam) {
     since = new Date(fromParam);
   } else {
-    const days = RANGE_DAYS[rangeParam] ?? 7;
+    // "all" maps to null on purpose (no lower bound). Only unknown keys fall back to 7 days.
+    const days = rangeParam in RANGE_DAYS ? RANGE_DAYS[rangeParam] ?? null : 7;
     since = days === null ? new Date(0) : new Date(Date.now() - days * 24 * 60 * 60_000);
     if (rangeParam === "today") since.setHours(0, 0, 0, 0);
   }
