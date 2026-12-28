@@ -1,8 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, countDistinct, eq, gte, ne } from "drizzle-orm";
 import { db, type DbTx } from "@/lib/db";
-import { scLedger, users } from "@/lib/db/schema";
+import { auditLogs, scLedger, users } from "@/lib/db/schema";
 import { getSettings } from "@/lib/settings/service";
 import { postScEntry } from "@/lib/referrals/service";
+import { logRiskEvent } from "@/lib/risk/velocity";
+import { recordAuditLog } from "@/lib/security/audit";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The welcome popup and its bonus start this long after signup... */
@@ -11,6 +13,13 @@ export const WELCOME_START_MS = 3 * DAY_MS;
 export const WELCOME_END_MS = 14 * DAY_MS;
 
 const claimReference = (userId: string) => `welcome-bonus:${userId}`;
+const CLAIM_ACTION = "WELCOME_BONUS_CLAIMED";
+const CLUSTER_WINDOW_MS = 7 * DAY_MS;
+/**
+ * Other accounts that claimed from the same IP before this one is flagged.
+ * Mobile carriers share IPs, so a flag means "look at this", not "fraud".
+ */
+const CLUSTER_OTHER_ACCOUNTS = 2;
 
 export class WelcomeBonusUnavailableError extends Error {
   constructor(message = "The welcome bonus isn't available on this account.") {
@@ -66,7 +75,10 @@ export async function getWelcomeStatus(userId: string) {
  * Pays the welcome bonus into the SC wallet, once per account, and only after the email is verified.
  * Clicking twice, or from two devices, can't pay twice: the reference is unique.
  */
-export async function claimWelcomeBonus(userId: string): Promise<{ amountSc: number; alreadyClaimed: boolean }> {
+export async function claimWelcomeBonus(
+  userId: string,
+  ip?: string
+): Promise<{ amountSc: number; alreadyClaimed: boolean }> {
   const { bonusEnabled, bonusSc } = (await getSettings()).welcome;
   if (!bonusEnabled || bonusSc <= 0) throw new WelcomeBonusUnavailableError();
 
@@ -85,9 +97,45 @@ export async function claimWelcomeBonus(userId: string): Promise<{ amountSc: num
         description: "Welcome bonus",
       })
     );
-    return { amountSc: bonusSc, alreadyClaimed: false };
   } catch (err) {
     if ((err as { code?: string }).code === "23505") return { amountSc: bonusSc, alreadyClaimed: true };
     throw err;
+  }
+
+  await recordAuditLog({
+    actor: `USER:${userId}`,
+    action: CLAIM_ACTION,
+    entity: "user",
+    entityId: userId,
+    ipAddress: ip,
+    metadata: { amountSc: bonusSc },
+  });
+  // Flagging is best effort: a failed check must never undo or block a valid claim.
+  await flagIpCluster(userId, ip).catch((err) => console.error("[welcome] ip cluster check failed", err));
+  return { amountSc: bonusSc, alreadyClaimed: false };
+}
+
+/** Logs a MEDIUM risk event when several other accounts have claimed the welcome bonus from this IP recently. */
+async function flagIpCluster(userId: string, ip: string | undefined): Promise<void> {
+  if (!ip || ip === "unknown") return;
+  const since = new Date(Date.now() - CLUSTER_WINDOW_MS);
+  const [row] = await db
+    .select({ others: countDistinct(auditLogs.entityId) })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.action, CLAIM_ACTION),
+        eq(auditLogs.ipAddress, ip),
+        ne(auditLogs.entityId, userId),
+        gte(auditLogs.createdAt, since)
+      )
+    );
+  const others = Number(row?.others ?? 0);
+  if (others >= CLUSTER_OTHER_ACCOUNTS) {
+    await logRiskEvent(userId, "WELCOME_BONUS_IP_CLUSTER", "MEDIUM", {
+      ipAddress: ip,
+      otherAccountsClaimedFromIp: others,
+      windowDays: 7,
+    });
   }
 }
