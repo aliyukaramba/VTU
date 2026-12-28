@@ -26,6 +26,8 @@ export const GET = withAdminAuth("MANAGE_RISK", async (req) => {
 const resolveSchema = z.object({
   riskEventId: z.string().min(1),
   resolution: z.string().trim().min(3, "Add a short note saying how this was handled.").max(280, "Keep the note under 280 characters."),
+  // Whether the flag was a real case or a false alarm. Kept in details so tuning can use it later.
+  verdict: z.enum(["REAL_CASE", "FALSE_ALARM"]).optional(),
 });
 
 export const POST = withAdminAuth("MANAGE_RISK", async (req, session) => {
@@ -45,7 +47,11 @@ export const POST = withAdminAuth("MANAGE_RISK", async (req, session) => {
       resolvedAt: new Date().toISOString(),
       resolvedByUserId: session.user.id,
       // Kept on the event so the Resolved view can show what was decided and why.
-      details: { ...(event.details ?? {}), resolutionNote: parsed.data.resolution },
+      details: {
+        ...(event.details ?? {}),
+        resolutionNote: parsed.data.resolution,
+        ...(parsed.data.verdict ? { verdict: parsed.data.verdict } : {}),
+      },
     })
     .where(eq(riskEvents.id, event.id));
 
@@ -54,7 +60,7 @@ export const POST = withAdminAuth("MANAGE_RISK", async (req, session) => {
     action: "RISK_EVENT_RESOLVED",
     entity: "risk_event",
     entityId: event.id,
-    metadata: { resolution: parsed.data.resolution },
+    metadata: { resolution: parsed.data.resolution, verdict: parsed.data.verdict ?? null },
   });
 
   return NextResponse.json({ resolved: true });
