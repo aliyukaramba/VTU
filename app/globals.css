@@ -180,6 +180,28 @@ textarea::placeholder {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+/* Slim, quiet scroller for the admin menu. Thumb is faint and only grows a little on hover. */
+.slim-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.slim-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.slim-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(18, 63, 120, 0.4);
+}
+.slim-scroll {
+  scrollbar-gutter: stable;
+}
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
