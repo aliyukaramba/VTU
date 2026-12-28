@@ -32,6 +32,7 @@ interface Plan {
   capacity: string;
   validity: string;
   priceKobo: number;
+  merchantPrice?: boolean;
 }
 
 export default function DataPurchasePage() {
@@ -206,7 +207,12 @@ export default function DataPurchasePage() {
               >
                 <span className="font-display text-[16px] font-semibold">{plan.capacity}</span>
                 <span className="text-[12px] text-ink-faint">{plan.validity}</span>
-                <span className="mt-1 text-[14px] font-medium text-accent">{formatNaira(plan.priceKobo)}</span>
+                <span className="mt-1 flex items-center gap-2 text-[14px] font-medium text-accent">
+                  {formatNaira(plan.priceKobo)}
+                  {plan.merchantPrice ? (
+                    <span className="rounded-pill bg-emerald-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald">Merchant</span>
+                  ) : null}
+                </span>
               </button>
             ))}
             {plans.length === 0 && (

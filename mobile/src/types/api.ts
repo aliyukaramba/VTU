@@ -80,6 +80,7 @@ export type DataPlan = {
   validity: string;
   priceKobo: number;
   isPromotional: boolean;
+  merchantPrice?: boolean;
 };
 
 export type CablePackage = { id: string; name: string; priceKobo: number; isPromotional: boolean };

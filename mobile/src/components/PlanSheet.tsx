@@ -124,6 +124,7 @@ export function PlanSheet({ visible, onClose, network, plans, selectedId, onSele
                           <Text style={[styles.planName, { color: colors.text }]}>{p.name}</Text>
                           <Text style={[styles.planSub, { color: colors.textMuted }]}>{[p.capacity, p.validity].filter(Boolean).join(" · ")}</Text>
                           {p.isPromotional ? <Text style={[styles.promo, { color: colors.success }]}>Promo</Text> : null}
+                          {p.merchantPrice ? <Text style={[styles.promo, { color: colors.primary }]}>Merchant price</Text> : null}
                         </View>
                         <Text style={[styles.price, { color: colors.primary }]}>{formatKobo(p.priceKobo)}</Text>
                         {active ? <CheckCircle2 size={20} color={colors.primary} /> : null}

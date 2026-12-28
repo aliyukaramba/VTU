@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { Store } from "lucide-react-native";
+import { BadgeCheck, Store } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -62,6 +62,12 @@ export default function MerchantScreen() {
           <Store size={22} color={colors.primary} />
           <Text style={[styles.title, { color: colors.text }]}>{m ? m.businessName : "Merchant account"}</Text>
         </View>
+        {approved ? (
+          <View style={[styles.badge, { backgroundColor: colors.successSoft }]}>
+            <BadgeCheck size={14} color={colors.success} />
+            <Text style={{ color: colors.success, fontSize: fontSize.caption, fontWeight: "700" }}>Approved merchant</Text>
+          </View>
+        ) : null}
 
         {m?.status === "APPROVED" ? (
           <Text style={[styles.body, { color: colors.textMuted }]}>
@@ -125,6 +131,7 @@ export default function MerchantScreen() {
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.sm },
   title: { fontSize: fontSize.subtitle, fontWeight: "700", flexShrink: 1 },
+  badge: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: radius.pill, marginBottom: spacing.sm },
   body: { fontSize: fontSize.body, lineHeight: 21 },
   section: { fontSize: fontSize.subtitle, fontWeight: "700", marginBottom: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
