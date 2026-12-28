@@ -59,6 +59,14 @@ export const settingsSchema = z.object({
     rewardSc: z.number().int().min(0).max(100_000),
     maxRewardsPerReferrer: z.number().int().min(0).max(100_000),
   }),
+  // Welcome message shown once to new accounts, and an optional SC bonus granted at signup.
+  welcome: z.object({
+    popupEnabled: z.boolean(),
+    popupTitle: z.string().trim().max(80, "Keep the title under 80 characters."),
+    popupMessage: z.string().trim().max(400, "Keep the message under 400 characters."),
+    bonusEnabled: z.boolean(),
+    bonusSc: z.number().int().min(0).max(10_000),
+  }),
   // "Follow us" links shown on the mobile home slider. A blank link hides that button.
   social: z.object({
     whatsapp: socialLink,
@@ -86,6 +94,13 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     lowBalanceThresholdKobo: 5_000_00,
   },
   referrals: { enabled: false, rewardSc: 50, maxRewardsPerReferrer: 50 },
+  welcome: {
+    popupEnabled: false,
+    popupTitle: "Welcome to SC Data",
+    popupMessage: "Buy airtime and data at the best prices. Your wallet is ready.",
+    bonusEnabled: false,
+    bonusSc: 0,
+  },
   social: { whatsapp: "", instagram: "", facebook: "", x: "" },
 };
 
@@ -99,6 +114,7 @@ function merge(stored: Record<string, unknown> | undefined): PlatformSettings {
     services: { ...DEFAULT_SETTINGS.services, ...(s.services ?? {}) },
     limits: { ...DEFAULT_SETTINGS.limits, ...(s.limits ?? {}) },
     referrals: { ...DEFAULT_SETTINGS.referrals, ...(s.referrals ?? {}) },
+    welcome: { ...DEFAULT_SETTINGS.welcome, ...(s.welcome ?? {}) },
     social: { ...DEFAULT_SETTINGS.social, ...(s.social ?? {}) },
   };
   const parsed = settingsSchema.safeParse(candidate);
@@ -126,6 +142,7 @@ export async function updateSettings(patch: SettingsPatch, adminUserId: string):
     services: { ...before.services, ...(patch.services ?? {}) },
     limits: { ...before.limits, ...(patch.limits ?? {}) },
     referrals: { ...before.referrals, ...(patch.referrals ?? {}) },
+    welcome: { ...before.welcome, ...(patch.welcome ?? {}) },
     social: { ...before.social, ...(patch.social ?? {}) },
   });
 

@@ -23,6 +23,7 @@ import { formatKobo } from "@/utils/money";
 import { useTheme, spacing, fontSize, radius } from "@/theme";
 import { CountText, Enter } from "@/components/motion";
 import { useAuthStore } from "@/store/auth.store";
+import { WelcomePopup } from "@/components/WelcomePopup";
 
 /** Signed-in home. Its data hooks only mount when there is a session, so no request goes out while signed out. */
 function SignedInHome() {
@@ -57,6 +58,7 @@ function SignedInHome() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh} topInset floatingTabBar>
+      <WelcomePopup />
       <View style={styles.topBar}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.greet, { color: colors.textMuted }]}>{greeting()}</Text>

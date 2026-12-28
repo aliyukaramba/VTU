@@ -11,7 +11,7 @@ import { normalizeNigerianPhone } from "@/lib/security/phone";
 import { sendVerificationCode } from "@/lib/verification/service";
 import { sendWelcomeEmail } from "@/lib/verification/delivery";
 import { validationResponse } from "@/lib/http/validation";
-import { attachReferral, findReferrerIdByCode, InvalidReferralCodeError } from "@/lib/referrals/service";
+import { attachReferral, findReferrerIdByCode, grantWelcomeBonus, InvalidReferralCodeError } from "@/lib/referrals/service";
 
 const signupSchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(255, "That email address is too long."),
@@ -116,6 +116,9 @@ export async function POST(req: Request) {
   // fails, the user still exists and a retried/backfill job can create
   // the wallet without re-running signup.
   await getOrCreateWallet("USER", user.id);
+
+  // Welcome SC bonus, if the admin has it on. Best effort: a failure must not block signup.
+  await grantWelcomeBonus(user.id).catch((err) => console.error("[signup] welcome bonus failed", err));
 
   if (referrerId) {
     // Best effort: a failure here must not block signup. The user just won't be linked to the referrer.

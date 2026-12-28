@@ -164,6 +164,57 @@ export function SettingsForm({ initial }: { initial: PlatformSettings }) {
         </p>
       </GlassCard>
 
+      <section>
+        <SectionTitle>Welcome</SectionTitle>
+        <GlassCard className="flex flex-col gap-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold">Welcome popup</p>
+              <p className="text-[12px] text-ink-faint">Shown once in the middle of the app to accounts created in the last 14 days.</p>
+            </div>
+            <Toggle
+              label="Welcome popup"
+              checked={s.welcome.popupEnabled}
+              onChange={(v) => setS({ ...s, welcome: { ...s.welcome, popupEnabled: v } })}
+            />
+          </div>
+          <TextField
+            label="Popup title"
+            maxLength={80}
+            value={s.welcome.popupTitle}
+            onChange={(e) => setS({ ...s, welcome: { ...s.welcome, popupTitle: e.target.value } })}
+          />
+          <TextField
+            label="Popup message"
+            maxLength={400}
+            value={s.welcome.popupMessage}
+            onChange={(e) => setS({ ...s, welcome: { ...s.welcome, popupMessage: e.target.value } })}
+          />
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold">Welcome bonus (SC)</p>
+              <p className="text-[12px] text-ink-faint">Added to the SC wallet of every new account at signup.</p>
+            </div>
+            <Toggle
+              label="Welcome bonus"
+              checked={s.welcome.bonusEnabled}
+              onChange={(v) => setS({ ...s, welcome: { ...s.welcome, bonusEnabled: v } })}
+            />
+          </div>
+          <TextField
+            label="Bonus amount (SC, 1 SC = ₦1)"
+            type="number"
+            min={0}
+            max={10000}
+            value={s.welcome.bonusSc}
+            onChange={(e) => setS({ ...s, welcome: { ...s.welcome, bonusSc: Number(e.target.value) || 0 } })}
+          />
+          <p className="text-[12px] text-ink-muted">
+            The bonus only applies to accounts created after you turn it on. Turning it off stops new grants but doesn&apos;t take back SC already given.
+          </p>
+        </GlassCard>
+      </section>
+
       {message && (message.ok ? (
         <p role="status" className="rounded-tile bg-emerald-soft px-3 py-2 text-[13px] text-emerald">{message.text}</p>
       ) : (
