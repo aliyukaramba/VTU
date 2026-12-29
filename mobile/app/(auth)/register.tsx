@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
 import { useForm, useWatch } from "react-hook-form";
@@ -16,6 +16,7 @@ import { registerSchema } from "@/validation/schemas";
 import { useSubmitGuard } from "@/hooks/useSubmitGuard";
 import { useToast } from "@/components/Toast";
 import { useTheme, fontSize, spacing, radius } from "@/theme";
+import { LEGAL_URLS } from "@/config/legal";
 
 type Values = { firstName: string; lastName: string; email: string; phoneNumber: string; password: string; referralCode?: string };
 
@@ -115,6 +116,17 @@ export default function RegisterScreen() {
 
       <View style={styles.footer}>
         <Button title="Create account" icon={UserPlus} onPress={onSubmit} loading={submitting} />
+        <Text style={[styles.legal, { color: colors.textMuted }]}>
+          By registering, you agree to our{" "}
+          <Text style={[styles.legalLink, { color: colors.primary }]} onPress={() => Linking.openURL(LEGAL_URLS.terms).catch(() => {})}>
+            Terms of Service
+          </Text>{" "}
+          and{" "}
+          <Text style={[styles.legalLink, { color: colors.primary }]} onPress={() => Linking.openURL(LEGAL_URLS.privacy).catch(() => {})}>
+            Privacy Policy
+          </Text>
+          .
+        </Text>
         <OrDivider />
         <GoogleSignInButton label="Sign up with Google" />
       </View>
@@ -140,4 +152,6 @@ const styles = StyleSheet.create({
   banner: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
   bannerText: { flex: 1, fontSize: fontSize.caption, fontWeight: "600", lineHeight: 18 },
   footer: { marginTop: spacing.xs, gap: spacing.md },
+  legal: { fontSize: 12, lineHeight: 18, textAlign: "center" },
+  legalLink: { fontWeight: "600" },
 });

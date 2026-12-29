@@ -114,6 +114,17 @@ export default function SignupPage() {
         <Button type="submit" fullWidth disabled={loading}>
           {loading ? "Creating account…" : "Create account"}
         </Button>
+        <p className="text-center text-[12px] leading-relaxed text-ink-muted">
+          By registering, you agree to our{" "}
+          <Link href="/terms" className="text-accent">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-accent">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
 
       <p className="mt-6 text-center text-[13px] text-ink-muted">
