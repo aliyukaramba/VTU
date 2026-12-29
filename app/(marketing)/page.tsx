@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Briefcase, Code, Gift, Phone, Send, Store, Tv, Wifi, Zap, type LucideIcon } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { getCurrentSession } from "@/lib/auth/session";
 import { env } from "@/lib/env";
@@ -18,16 +19,16 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "Airtime, data and bills" },
 };
 
-const SERVICES: { name: string; body: string }[] = [
-  { name: "Airtime", body: "Top up MTN, Glo, Airtel and 9mobile numbers from your wallet." },
-  { name: "Data", body: "Plans for each network, with the validity period shown before you pay." },
-  { name: "Electricity", body: "Prepaid and postpaid meter payments for distribution companies across Nigeria." },
-  { name: "Cable TV", body: "DSTV, GOtv and Startimes subscriptions and renewals." },
-  { name: "Send to many", body: "Send airtime or data to a list of numbers in one transaction. Duplicates are removed and numbers are checked first." },
-  { name: "Refer and earn", body: "Invite people to the app and earn SC credit for each referral." },
-  { name: "Merchant accounts", body: "Approved shops buy data at merchant prices." },
-  { name: "Business accounts", body: "A separate workspace for a business's purchases and records." },
-  { name: "Developer API", body: "Resell airtime, data and bills from your own product with an API key." },
+const SERVICES: { name: string; body: string; icon: LucideIcon }[] = [
+  { name: "Airtime", icon: Phone, body: "Top up MTN, Glo, Airtel and 9mobile numbers from your wallet." },
+  { name: "Data", icon: Wifi, body: "Plans for each network, with the validity period shown before you pay." },
+  { name: "Electricity", icon: Zap, body: "Prepaid and postpaid meter payments for distribution companies across Nigeria." },
+  { name: "Cable TV", icon: Tv, body: "DSTV, GOtv and Startimes subscriptions and renewals." },
+  { name: "Send to many", icon: Send, body: "Send airtime or data to a list of numbers in one transaction. Duplicates are removed and numbers are checked first." },
+  { name: "Refer and earn", icon: Gift, body: "Invite people to the app and earn SC credit for each referral." },
+  { name: "Merchant accounts", icon: Store, body: "Approved shops buy data at merchant prices." },
+  { name: "Business accounts", icon: Briefcase, body: "A separate workspace for a business's purchases and records." },
+  { name: "Developer API", icon: Code, body: "Resell airtime, data and bills from your own product with an API key." },
 ];
 
 const STEPS = [
@@ -75,7 +76,10 @@ export default async function LandingPage() {
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {SERVICES.map((s) => (
             <GlassCard key={s.name}>
-              <h3 className="font-display text-[17px] font-semibold text-ink">{s.name}</h3>
+              <div className="flex items-center gap-2.5">
+                <s.icon size={18} strokeWidth={1.8} className="shrink-0 text-accent" aria-hidden />
+                <h3 className="font-display text-[17px] font-semibold text-ink">{s.name}</h3>
+              </div>
               <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">{s.body}</p>
             </GlassCard>
           ))}
