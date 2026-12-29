@@ -9,13 +9,24 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
           <Link href="/" aria-label="Home" className="flex shrink-0 items-center">
             <Image src="/brand/logo.svg" alt="Logo" width={120} height={34} priority className="h-auto w-[88px] sm:w-[110px]" />
           </Link>
-          <nav className="flex items-center gap-3 text-[14px] text-ink-muted sm:gap-5">
-            <Link href="/services" className="hidden sm:inline">Services</Link>
-            <Link href="/pricing" className="hidden sm:inline">Pricing</Link>
-            <Link href="/about" className="hidden sm:inline">About</Link>
+          <nav aria-label="Main" className="flex items-center gap-3 text-[14px] text-ink-muted sm:gap-5">
+            <Link href="/services" className="hidden hover:text-ink sm:inline">Services</Link>
+            <Link href="/pricing" className="hidden hover:text-ink sm:inline">Pricing</Link>
+            <Link href="/about" className="hidden hover:text-ink sm:inline">About</Link>
             <Link href="/login" className="rounded-pill bg-accent px-4 py-2 font-semibold text-white">
               Sign in
             </Link>
+            <details className="relative sm:hidden [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center rounded-pill border border-border-strong px-3 py-2 font-semibold text-ink">
+                Menu
+              </summary>
+              <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-card border border-border bg-surface p-2 shadow-card">
+                <Link href="/services" className="block rounded-tile px-3 py-2.5 text-ink hover:bg-surface-strong">Services</Link>
+                <Link href="/pricing" className="block rounded-tile px-3 py-2.5 text-ink hover:bg-surface-strong">Pricing</Link>
+                <Link href="/about" className="block rounded-tile px-3 py-2.5 text-ink hover:bg-surface-strong">About</Link>
+                <Link href="/contact" className="block rounded-tile px-3 py-2.5 text-ink hover:bg-surface-strong">Contact</Link>
+              </div>
+            </details>
           </nav>
         </div>
       </header>
