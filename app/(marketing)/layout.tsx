@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Menu } from "lucide-react";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,8 +19,8 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
               Sign in
             </Link>
             <details className="relative sm:hidden [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center rounded-pill border border-border-strong px-3 py-2 font-semibold text-ink">
-                Menu
+              <summary aria-label="Open menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-pill border border-border-strong text-ink">
+                <Menu size={18} strokeWidth={1.9} aria-hidden />
               </summary>
               <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-card border border-border bg-surface p-2 shadow-card">
                 <Link href="/services" className="block rounded-tile px-3 py-2.5 text-ink hover:bg-surface-strong">Services</Link>
