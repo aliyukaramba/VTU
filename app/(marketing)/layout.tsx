@@ -4,7 +4,7 @@ import Image from "next/image";
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-bg/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-border bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-[960px] items-center justify-between px-6 py-3">
           <Link href="/" aria-label="Home" className="flex shrink-0 items-center">
             <Image src="/brand/logo.svg" alt="Logo" width={120} height={34} priority className="logo-day h-auto w-[88px] sm:w-[110px]" />
