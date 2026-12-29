@@ -36,18 +36,18 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <div className="mx-auto max-w-[960px] px-6">
       <main>{children}</main>
 
-      <footer className="mt-24 flex flex-wrap justify-between gap-4 border-t border-border py-8 text-[13px] text-ink-faint">
-        <div className="flex flex-col gap-1">
+      <footer className="mt-24 border-t border-border py-8 text-[13px] text-ink-faint">
+        <div className="flex flex-wrap justify-between gap-4">
           <span>© {new Date().getFullYear()} SC Data. All rights reserved.</span>
-          <span>Powered by SentinelCore Technologies</span>
+          <div className="flex gap-5">
+            <Link href="/about">About</Link>
+            <Link href="/contact">Contact</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/login">Sign in</Link>
+          </div>
         </div>
-        <div className="flex gap-5">
-          <Link href="/about">About</Link>
-          <Link href="/contact">Contact</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/login">Sign in</Link>
-        </div>
+        <p className="mt-6 text-center">Powered by SentinelCore Technologies</p>
       </footer>
       </div>
     </div>
