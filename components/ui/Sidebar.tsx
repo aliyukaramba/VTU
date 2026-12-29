@@ -120,7 +120,8 @@ export function Sidebar({
       <div className={clsx("mb-6 flex items-center", collapsed ? "justify-center" : "justify-between gap-2")}>
         {!collapsed && (
           <Link href="/dashboard" aria-label="Home" className="flex min-h-10 items-center px-4">
-            <Image src="/brand/logo.svg" alt="Your brand logo" width={120} height={34} priority className="h-auto w-[110px] max-w-full" />
+            <Image src="/brand/logo.svg" alt="Your brand logo" width={120} height={34} priority className="logo-day h-auto w-[110px] max-w-full" />
+            <Image src="/brand/logo-dark.svg" alt="" aria-hidden width={120} height={34} priority className="logo-night h-auto w-[110px] max-w-full" />
           </Link>
         )}
         {onToggleCollapse && (

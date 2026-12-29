@@ -7,7 +7,8 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <header className="sticky top-0 z-40 border-b border-border/60 bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-[960px] items-center justify-between px-6 py-3">
           <Link href="/" aria-label="Home" className="flex shrink-0 items-center">
-            <Image src="/brand/logo.svg" alt="Logo" width={120} height={34} priority className="h-auto w-[88px] sm:w-[110px]" />
+            <Image src="/brand/logo.svg" alt="Logo" width={120} height={34} priority className="logo-day h-auto w-[88px] sm:w-[110px]" />
+            <Image src="/brand/logo-dark.svg" alt="" aria-hidden width={120} height={34} priority className="logo-night h-auto w-[88px] sm:w-[110px]" />
           </Link>
           <nav aria-label="Main" className="flex items-center gap-3 text-[14px] text-ink-muted sm:gap-5">
             <Link href="/services" className="hidden hover:text-ink sm:inline">Services</Link>
