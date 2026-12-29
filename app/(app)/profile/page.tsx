@@ -6,6 +6,7 @@ import { merchants, profiles, users } from "@/lib/db/schema";
 import { MerchantBadge } from "@/components/merchant/MerchantBadge";
 import { requirePageSession } from "@/lib/auth/require-page-session";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { IconTile, type TileTone } from "@/components/ui/IconTile";
 import { Avatar } from "@/components/ui/Avatar";
@@ -190,6 +191,7 @@ export default async function ProfilePage(props: { searchParams: Promise<{ verif
           <NavRow href="/profile/delete" label="Delete account" hint="Remove your account after a 30-day grace period" icon={Trash2} tone="rose" danger />
         </GlassCard>
       </section>
+      <SignOutButton />
     </div>
   );
 }
