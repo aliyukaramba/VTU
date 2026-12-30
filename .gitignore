@@ -12,3 +12,5 @@ mobile/node_modules/
 mobile/.expo/
 mobile/.env
 mobile/.env.local
+
+.env.test
